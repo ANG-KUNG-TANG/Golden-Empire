@@ -17,6 +17,7 @@ const sources = [
   'Cargo.lock',
   'rust-toolchain.toml',
   'content/campaigns/B01.json',
+  'content/campaigns/B01-board.json',
   ...readdirSync('crates', { recursive: true })
     .filter((n) => n.endsWith('.rs') || n.endsWith('.toml'))
     .map((n) => `crates/${n.replaceAll('\\', '/')}`),

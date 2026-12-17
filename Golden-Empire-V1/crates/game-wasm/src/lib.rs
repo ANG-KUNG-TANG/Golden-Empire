@@ -1,4 +1,5 @@
 //! The wire adapter owns parsing only. All decisions belong to game-core.
+mod battle;
 use game_core::{Command, Engine, Response};
 use wasm_bindgen::prelude::*;
 

@@ -2,7 +2,15 @@ import { ArrowRight, Shield } from 'lucide-react'
 import { character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
-export function General({ close, inspect }: { close: () => void; inspect: () => void }) {
+export function General({
+  unlocked,
+  close,
+  inspect,
+}: {
+  unlocked: boolean
+  close: () => void
+  inspect: () => void
+}) {
   return (
     <Dialog title={character.name} onClose={close}>
       <span className="eyebrow">
@@ -20,8 +28,9 @@ export function General({ close, inspect }: { close: () => void; inspect: () => 
         ))}
       </dl>
       <p className="note">
-        These six attributes are starting game values. The {sword.name.toLowerCase()} unlocks after{' '}
-        {mission.id}.
+        {unlocked
+          ? 'Command and W01 unlocked. B01 replays use starting attributes.'
+          : `The ${sword.name.toLowerCase()} unlocks after ${mission.id}.`}
       </p>
       <button type="button" className="primary" onClick={inspect}>
         Inspect equipment <ArrowRight />

@@ -1,16 +1,33 @@
+import { Battlefield } from './features/battle/Battlefield'
+import type { Order } from './adapters/wasm/battle'
 import { useState } from 'react'
 import { Map as CampaignMap, Settings2, Swords } from 'lucide-react'
 import type { Client, Action } from './adapters/wasm'
 import { mission, asset } from './catalog'
-import { preferences, type Preferences } from './persistence/preferences'
+import { saveBattle, preferences, type Preferences } from './persistence/preferences'
 import { Crest } from './state/ui/Crest'
 import { Dialog } from './state/ui/Dialog'
 import { Campaign, Briefing } from './features/campaign/Campaign'
 import { General } from './features/generals/General'
 import { Armory } from './features/armory/Armory'
 
-type Props = { game: Client; initial: Preferences; db?: IDBDatabase }
-export function App({ game, initial, db }: Props) {
+type Props = { corrupt: boolean; game: Client; initial: Preferences; db?: IDBDatabase }
+export function App({ game, initial, db, corrupt }: Props) {
+  const [match, setMatch] = useState(() => game.battle.read())
+  const [playing, setPlaying] = useState(false)
+  const [warning, setWarning] = useState(corrupt)
+  const [storageError, setStorageError] = useState(!db)
+  function order(action: Order) {
+    const response = game.battle.send(match.revision, action)
+    if (!response.ok) {
+      setError(response.error.messageKey)
+      return false
+    }
+    setMatch(response)
+    setError('')
+    if (db) void saveBattle(db, game.battle.save()).catch(() => setStorageError(true))
+    return true
+  }
   const [view, setView] = useState(() => game.read())
   const [prefs, setPrefs] = useState(initial)
   const [saved, setSaved] = useState(!!db)
@@ -41,6 +58,18 @@ export function App({ game, initial, db }: Props) {
         () => setSaved(false),
       )
   }
+  const current = match.snapshot.battle
+  if (playing && current)
+    return (
+      <Battlefield
+        battle={current}
+        view={match}
+        order={order}
+        back={() => setPlaying(false)}
+        reduced={prefs.reduced}
+        error={error || (storageError ? 'Autosave unavailable. Keep this tab open.' : '')}
+      />
+    )
   return (
     <div
       className={`app ${page === 'Campaign' ? 'home' : 'workshop'}${prefs.reduced ? ' reduced' : ''}`}
@@ -66,7 +95,7 @@ export function App({ game, initial, db }: Props) {
           </button>
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.1</span>
+          <span className="build">V1 · Preview 0.2</span>
           <button
             type="button"
             className="icon"
@@ -78,18 +107,52 @@ export function App({ game, initial, db }: Props) {
         </div>
       </header>
       {page === 'Campaign' ? (
-        <Campaign onSelect={() => send('SelectMission')} onGeneral={() => setPanel('General')} />
+        <Campaign
+          progress={
+            current?.result === 'victory'
+              ? 'Victory · Replay'
+              : current?.result === 'defeat'
+                ? 'Defeat · Retry mission'
+                : current
+                  ? 'Resume mission'
+                  : match.snapshot.command
+                    ? 'Command and W01 unlocked'
+                    : 'Mission briefing'
+          }
+          onSelect={() => send('SelectMission')}
+          onGeneral={() => setPanel('General')}
+        />
       ) : (
         <Armory prefs={prefs} />
       )}
+      {warning && (
+        <Dialog title="Save unavailable" onClose={() => setWarning(false)}>
+          <p>The saved mission is unreadable. Starting B01 will replace it.</p>
+          <button type="button" className="secondary" onClick={() => setWarning(false)}>
+            Continue
+          </button>
+        </Dialog>
+      )}
       {error && <p role="alert">{error}</p>}
       {view.snapshot.selectedMissionId === mission.id && (
-        <Briefing close={() => send('ClearMission')} inspect={inspect} />
+        <Briefing
+          resume={!!current}
+          unlocked={match.snapshot.command}
+          begin={() => {
+            if (!send('ClearMission')) return
+            if (current || order({ type: 'Start', payload: { mission: mission.id } }))
+              setPlaying(true)
+          }}
+          close={() => send('ClearMission')}
+          inspect={inspect}
+        />
       )}
-      {panel === 'General' && <General close={() => setPanel(null)} inspect={inspect} />}
+      {panel === 'General' && (
+        <General unlocked={match.snapshot.command} close={() => setPanel(null)} inspect={inspect} />
+      )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.1</div>
+          <div className="eyebrow">Golden Empires · 0.2</div>
           <h2>Display</h2>
           <label>
             Reduce motion

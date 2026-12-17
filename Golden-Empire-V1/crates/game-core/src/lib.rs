@@ -1,4 +1,5 @@
-//! P1 command boundary. This crate never imports Wasm, rendering or storage code.
+pub mod battle;
+// P1 command boundary. This crate never imports Wasm, rendering or storage code.
 mod content;
 mod protocol;
 use content::first_mission;

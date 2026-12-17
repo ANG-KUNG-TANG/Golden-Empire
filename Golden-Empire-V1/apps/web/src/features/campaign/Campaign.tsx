@@ -2,7 +2,15 @@ import { ArrowRight, Flag, MapPin, ScrollText, Sword, UserRound } from 'lucide-r
 import { asset, character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
-export function Campaign({ onSelect, onGeneral }: { onSelect: () => void; onGeneral: () => void }) {
+export function Campaign({
+  progress,
+  onSelect,
+  onGeneral,
+}: {
+  progress: string
+  onSelect: () => void
+  onGeneral: () => void
+}) {
   return (
     <main className="campaign">
       <div className="hero">
@@ -14,7 +22,7 @@ export function Campaign({ onSelect, onGeneral }: { onSelect: () => void; onGene
         <p className="story">{mission.story}</p>
         <div className="actions">
           <button type="button" className="primary" onClick={onSelect}>
-            <ScrollText /> Mission briefing <ArrowRight />
+            <ScrollText /> {progress} <ArrowRight />
           </button>
           <button type="button" className="secondary" onClick={onGeneral}>
             <UserRound /> View general
@@ -62,7 +70,19 @@ export function Campaign({ onSelect, onGeneral }: { onSelect: () => void; onGene
   )
 }
 
-export function Briefing({ close, inspect }: { close: () => void; inspect: () => void }) {
+export function Briefing({
+  resume,
+  unlocked,
+  begin,
+  close,
+  inspect,
+}: {
+  resume: boolean
+  unlocked: boolean
+  begin: () => void
+  close: () => void
+  inspect: () => void
+}) {
   return (
     <Dialog title="Mission briefing" onClose={close}>
       <span className="eyebrow">
@@ -83,10 +103,14 @@ export function Briefing({ close, inspect }: { close: () => void; inspect: () =>
         {sword.attackBonus} attack).
       </p>
       <p className="note">
-        This encounter and dialogue are dramatized. The foundation build includes the briefing and
-        equipment preview. Battles begin in the next phase.
+        Move Bayinnaung once. Bring the cart to I3 by turn 8. Losing either unit ends the mission.
+        This encounter is dramatized.
+        {unlocked && ' Command and W01 already earned. Replays give no extra reward.'}
       </p>
-      <button type="button" className="primary" onClick={inspect}>
+      <button type="button" className="primary" onClick={begin}>
+        {resume ? 'Continue battle' : 'Begin mission'}
+      </button>
+      <button type="button" className="secondary" onClick={inspect}>
         Inspect equipment <ArrowRight />
       </button>
     </Dialog>

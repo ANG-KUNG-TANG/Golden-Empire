@@ -1,5 +1,14 @@
 /* tslint:disable */
 /* eslint-disable */
+export class BattleSession {
+  free(): void;
+  [Symbol.dispose](): void;
+  constructor();
+  view(): string;
+  dispatch(raw: string): string;
+  save(): string;
+  load(raw: string): boolean;
+}
 export class Game {
   free(): void;
   [Symbol.dispose](): void;
@@ -12,6 +21,12 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
   readonly memory: WebAssembly.Memory;
+  readonly __wbg_battlesession_free: (a: number, b: number) => void;
+  readonly battlesession_new: () => number;
+  readonly battlesession_view: (a: number, b: number) => void;
+  readonly battlesession_dispatch: (a: number, b: number, c: number, d: number) => void;
+  readonly battlesession_save: (a: number, b: number) => void;
+  readonly battlesession_load: (a: number, b: number, c: number) => number;
   readonly __wbg_game_free: (a: number, b: number) => void;
   readonly game_new: () => number;
   readonly game_view: (a: number, b: number) => void;
