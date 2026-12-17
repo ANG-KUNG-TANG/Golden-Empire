@@ -1,0 +1,416 @@
+import { clamp, smooth, impact } from './playback'
+
+export type Context = CanvasRenderingContext2D
+const tau = 2 * Math.PI
+const edge = '#291e16'
+const gold = '#e5a33a'
+const gleam = '#ffed99'
+const iron = '#475465'
+const steel = '#d8e5e9'
+export function oval(
+  c: Context,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string | CanvasGradient,
+  outline?: string,
+  weight = 1,
+) {
+  c.beginPath()
+  c.ellipse(x, y, w, h, 0, 0, tau)
+  c.fillStyle = fill
+  c.fill()
+  if (outline) {
+    c.strokeStyle = outline
+    c.lineWidth = weight
+    c.stroke()
+  }
+}
+function shape(c: Context, d: number[], fill: string | CanvasGradient, stroke?: string, width = 1) {
+  c.beginPath()
+  c.moveTo(d[0], d[1])
+  for (let i = 2; i < d.length; i += 2) c.lineTo(d[i], d[i + 1])
+  c.closePath()
+  c.fillStyle = fill
+  c.fill()
+  if (stroke) {
+    c.strokeStyle = stroke
+    c.lineWidth = width
+    c.stroke()
+  }
+}
+export function line(c: Context, d: number[], stroke: string, width: number) {
+  c.beginPath()
+  c.moveTo(d[0], d[1])
+  for (let i = 2; i < d.length; i += 2) c.lineTo(d[i], d[i + 1])
+  c.strokeStyle = stroke
+  c.lineWidth = width
+  c.stroke()
+}
+function shade(c: Context, x: number, y: number, x2: number, y2: number, ...colors: string[]) {
+  const gradient = c.createLinearGradient(x, y, x2, y2)
+  colors.forEach((color, i) => {
+    gradient.addColorStop(i / (colors.length - 1), color)
+  })
+  return gradient
+}
+export function shadow(c: Context, x: number, y: number, w: number, h: number) {
+  for (let k = 0; k < 3; k++)
+    oval(c, x + k * 1.4, y + k * 0.5, w * (0.7 + k * 0.2), h * (0.7 + k * 0.2), '#1e180f38')
+}
+export function standard(c: Context, time: number, enemy: boolean, royal = false, goal = false) {
+  const pole = goal ? 47 : 52
+  line(c, [0, 1, 0, -pole - 1], edge, 2.65)
+  line(c, [-0.35, 0, -0.35, -pole - 2], gold, 1.1)
+  shape(c, [-2, -pole, 0, -pole - 6, 2, -pole, 0, -pole + 3], gleam, '#723713', 0.85)
+  c.save()
+  c.translate(0, -pole + 1)
+  const cloth = enemy
+    ? ['#fe6736', '#ae1e10', '#79140e', '#ec3216']
+    : goal
+      ? ['#fdcd4d', '#f99c0f', '#cc6300', '#ffe76c']
+      : ['#43deea', '#147dbc', '#103676', '#27a9ef']
+  const wind = (p: number) => Math.sin(time * 4.2 + p) * 1.3
+  const a = wind(2),
+    b = wind(4),
+    h = wind(5)
+  shape(
+    c,
+    [0, 0, -9, a - 1, -17, b, -25, h - 1, -21, h + 7, -25, h + 15, -15, b + 15, -8, a + 13, 0, 15],
+    shade(c, 0, 0, -25, 4, ...cloth),
+    edge,
+    1.3,
+  )
+  line(c, [0, 0, -9, a - 1, -17, b, -25, h - 1], gleam, 0.85)
+  line(c, [0, 14, -8, a + 12, -15, b + 14, -24, h + 14], gold, 1)
+  const symbol = royal || goal ? gleam : '#fffbde'
+  if (enemy) {
+    line(c, [-7, 3 + a, -15, 11 + a], symbol, 1.7)
+    line(c, [-7, 11 + a, -15, 3 + a], symbol, 1.7)
+  } else {
+    shape(c, [-11, 2 + a, -6, 7 + a, -11, 11 + a, -16, 7 + a], symbol)
+    oval(c, -11, 7 + a, 1.8, 1.8, goal ? '#9d430c' : '#16547a')
+  }
+  c.restore()
+}
+
+export type Motion = {
+  time: number
+  walk: number
+  stride: number
+  attack: number
+  hurt: number
+  fall: number
+  direction: number
+  slope: number
+  hp: number
+  initialHp: number
+  loss: number
+}
+
+function soldier(
+  c: Context,
+  m: Motion,
+  side: boolean,
+  chief: boolean,
+  spear: boolean,
+  index: number,
+) {
+  const clock = m.time * 3 + index * 2.7
+  const step = m.stride + index * 0.9
+  const stride = Math.sin(step) * m.walk
+  const p = m.attack - (index % 3) * 0.017
+  const windup = smooth(p / 0.29) - smooth((p - 0.29) / 0.13)
+  const cut = smooth((p - 0.3) / 0.15) - smooth((p - 0.56) / 0.31)
+  const lean = 4 * cut - 2 * windup - m.hurt * 4 + 1.1 * m.walk
+  const drop =
+    Math.sin(clock) * 0.47 + 1.7 * windup - Math.abs(Math.sin(step)) * m.walk * 1.9 + 1.4 * m.hurt
+  const light = side ? '#ff7040' : '#44daff',
+    cloth = side ? '#c72914' : '#0c72b9',
+    dark = side ? '#711510' : '#132d5a'
+  const plate = chief ? gold : iron
+  const highlight = chief ? gleam : steel
+  c.save()
+  c.rotate(-m.fall * 1.42)
+  if (chief) c.scale(1.14, 1.14)
+  // Feet stay planted through the backswing. The knees bend into the strike.
+  for (const foot of [-1, 1]) {
+    const heelX = foot * (3.6 + stride * 4.3) + cut * 1.8
+    const heelY = -1 - Math.max(0, foot * Math.cos(step)) * m.walk * 3
+    const leg = [
+      foot * 2,
+      -11 + drop,
+      foot * 3.1 + 2 + stride * foot * 2,
+      -6 + drop,
+      heelX,
+      heelY,
+      heelX + 2.1,
+      heelY,
+    ]
+    line(c, leg, edge, 4.4)
+    line(c, leg, '#64412a', 2.4)
+    line(c, [heelX, -3 + heelY, heelX + 1, -3 + heelY], gold, 1.2)
+  }
+  c.translate(0, drop)
+  shape(
+    c,
+    [-5, -20, -10 - 2 * m.walk, -8 + Math.sin(clock) * 1.1, -2, -10, 3, -19],
+    chief ? '#b13416' : dark,
+    edge,
+  )
+  shape(
+    c,
+    [-4, -14, -6, -7, 0, -5, 6, -7, 4, -14],
+    shade(c, -6, 0, 6, 0, dark, cloth, light, cloth, dark),
+    edge,
+    0.9,
+  )
+  line(c, [-5, -8, 0, -6, 5, -8], gold, 1)
+  c.translate(lean * 0.25, -12)
+  c.rotate(lean * 0.068)
+  // Forward arm and weapon pivot around the shoulder.
+  c.save()
+  c.translate(3, -7)
+  c.rotate(-windup * 0.46 + cut * 0.52)
+  line(c, [0, 0, 4, 3, 7 + cut * 2, 0], edge, 5.6)
+  line(c, [0, 0, 4, 3, 7 + cut * 2, 0], '#c5854d', 3.3)
+  c.translate(7 + cut * 2, 0)
+  c.rotate(
+    (spear ? 0.38 : 0.25) +
+      Math.sin(clock) * 0.05 +
+      stride * 0.14 -
+      windup * 1.45 +
+      cut * (1.56 + m.slope * 0.55),
+  )
+  if (spear) {
+    line(c, [0, 13, 0, -14], edge, 2.5)
+    line(c, [0, 13, 0, -14], '#d99245', 1.1)
+    shape(c, [-2.1, -14, 0, -22, 2.1, -14, 0, -12], steel, edge, 0.85)
+    line(c, [0.5, -15, 0, -19], iron, 0.8)
+    line(c, [-1, -11, 1, -11], cloth, 2)
+  } else {
+    line(c, [0, 4, 0, -4], edge, 2.8)
+    shape(
+      c,
+      [-1.25, -3, -1.4, -14, 0.6, -19, 2, -15, 1.6, -3],
+      shade(c, -1, 0, 2, 0, iron, steel, '#ffffff'),
+      edge,
+      0.95,
+    )
+    line(c, [1, -5, 1, -15], '#fffbd2', 0.8)
+    line(c, [-2.6, -3, 2.6, -3], gold, 1.7)
+  }
+  oval(c, 0, 0, 2, 2.1, '#d6985d', edge, 0.75)
+  c.restore()
+  shape(
+    c,
+    [-5, -9, -3, -12, 4, -11, 5, -7, 4, 0, -4, 0],
+    shade(c, -5, 0, 5, 0, edge, plate, highlight, plate, edge),
+    edge,
+    1,
+  )
+  for (let i = 0; i < 3; i++) line(c, [-4, -6 + 2 * i, 1, -5 + 2 * i, 4, -6 + 2 * i], edge, 0.75)
+  line(c, [-4.5, 0, 4.5, 0], gold, 1.5)
+  oval(c, -4, -8, 3.8, 3.25, plate, edge)
+  line(c, [-7, -9, -5, -11, -2, -10], highlight, 1.05)
+  // Head, scarf and helmet.
+  c.translate(0, -14)
+  oval(c, 1, 0, 4.1, 4.75, '#ad6033', edge)
+  shape(c, [2, -1, 5, -1, 6, 1.6, 4, 2, 3, 3], '#f5b574')
+  line(c, [2.8, -0.25, 4.4, -0.5], edge, 1.1)
+  shape(c, [-4, -1, -1, 1, 0, 5, -5, 3], edge)
+  if (side) {
+    oval(c, 0, -3, 5.25, 3.7, '#352323', edge)
+    oval(c, -2, -6, 2.6, 2.8, edge)
+    line(c, [-5, -2, -2, -3, 4, -2], light, 2.6)
+    line(c, [-4, -2, -8, Math.cos(clock), -10, 2 + Math.sin(clock)], cloth, 2)
+  } else {
+    shape(
+      c,
+      [-5, 0, -4, -5, 0, -9, 4, -5, 5, -1],
+      shade(c, -5, 0, 5, 0, edge, plate, highlight, plate, edge),
+      edge,
+    )
+    line(c, [-6, 0.3, 0, -1, 6, -1], edge, 2.8)
+    line(c, [-6, -0.3, 0, -1.6, 6, -1.6], gold, 1.3)
+    if (chief)
+      shape(c, [-1, -8, -1, -12, -5, -15, -9, -13, -4, -12, 0, -7], '#fa481d', '#7a240c', 0.85)
+  }
+  line(c, [-3, 4, 2, 5], cloth, 2.4)
+  c.translate(-3 + 2.4 * cut + stride, 12)
+  c.rotate(-0.19)
+  oval(c, 0, 0, 5.85, 7.25, shade(c, -3, -6, 4, 6, gleam, gold, '#753114'), edge, 1.1)
+  oval(c, 0, 0, 4.65, 5.95, shade(c, 0, -6, 0, 5, light, cloth, dark), edge, 0.85)
+  oval(c, 0, 0, 2.2, 2.8, gold, edge, 0.7)
+  oval(c, -0.5, -1, 0.8, 1, gleam)
+  c.restore()
+}
+function ox(c: Context, m: Motion, index: number) {
+  const step = m.stride * 0.7 + index * 1.9
+  for (const leg of [-1, 1])
+    for (const hoof of [-1, 1]) {
+      const x = leg * 7
+      const dx = Math.sin(step + leg) * 4 * m.walk * hoof
+      const y = -1 + Math.min(0, Math.cos(step + leg) * hoof) * 3 * m.walk
+      const d = [x, -11, x + dx * 0.45 + 1, -6, x + dx, y]
+      line(c, d, edge, 3.5)
+      line(c, d, hoof === 1 ? '#d2a56a' : '#68452d', 2)
+    }
+  const hide = shade(c, -2, -22, 3, -7, '#fff3c6', '#d09a5f', '#75411e')
+  oval(c, 0, -14, 12.2, 6.9, hide, edge)
+  oval(c, 6, -18, 4.5, 4.5, hide)
+  line(c, [-10, -16, -14, -11, -14, -6], edge, 1.4)
+  c.translate(13, -14 + Math.sin(step) * 1.2 * m.walk + Math.sin(m.time * 2 + index) * 0.55)
+  oval(c, 0, 0, 5.6, 5.2, hide, edge)
+  shape(c, [0, -4, 6, -2, 9, 5, 5, 7, 0, 3], '#dbb482', edge)
+  oval(c, 7, 5, 2.8, 1.9, '#35211b')
+  oval(c, 3, 0, 1.05, 1.05, edge)
+  line(c, [1, -3, -3, -6, -5, -11], edge, 2.6)
+  line(c, [1, -3, -3, -6, -5, -11], gleam, 1.3)
+  line(c, [3, -3, 5, -6, 5, -9], edge, 1.7)
+  line(c, [-6, -6, -5, 3], '#9c3316', 2.9)
+}
+function wagon(c: Context, m: Motion) {
+  c.save()
+  c.rotate(m.hurt * -0.11 + m.fall * -0.7)
+  c.translate(-20, 4)
+  const oak = shade(c, -14, -20, 14, 0, '#db903f', '#683417', '#af6929')
+  line(c, [6, -10, 44, -12], edge, 4.5)
+  line(c, [6, -11, 44, -13], gold, 1.7)
+  shape(c, [-16, -15, 9, -14, 17, -18, 16, -9, 7, -5, -15, -6], oak, edge, 1.5)
+  c.beginPath()
+  c.moveTo(-16, -15)
+  c.quadraticCurveTo(-19, -37, -8, -37)
+  c.lineTo(14, -35)
+  c.quadraticCurveTo(6, -32, 8, -14)
+  c.closePath()
+  c.fillStyle = shade(c, 0, -36, -4, -16, '#fff0b6', '#daa654', '#98562e')
+  c.fill()
+  c.strokeStyle = edge
+  c.lineWidth = 1.3
+  c.stroke()
+  for (const x of [-15, -8, 0, 7]) {
+    c.beginPath()
+    c.moveTo(x, -15)
+    c.quadraticCurveTo(x - 1, -34, x + 6, -35)
+    c.strokeStyle = '#754625'
+    c.lineWidth = 1.35
+    c.stroke()
+  }
+  shape(c, [8, -14, 9, -29, 14, -35, 18, -30, 19, -18], '#3d2317', edge)
+  for (const y of [-18, -22]) oval(c, 14, y, 4.7, 2.2, '#c99756', '#573019')
+  line(c, [-16, -15, 8, -14, 19, -18], gold, 1.55)
+  c.save()
+  c.translate(-6, -6)
+  c.scale(0.94, 1)
+  c.rotate(m.stride * 0.65)
+  oval(c, 0, 0, 9, 9, '#462811', edge, 1.5)
+  for (let i = 0; i < 10; i++) {
+    c.rotate(tau / 10)
+    line(c, [0, 0, 0, 8], '#d89442', 1.5)
+  }
+  oval(c, 0, 0, 8.2, 8.2, 'transparent', '#a35f2a', 1.9)
+  oval(c, 0, 0, 3, 3, gold, edge)
+  c.restore()
+  c.translate(33, -7)
+  ox(c, m, 0)
+  c.translate(6, 13)
+  ox(c, m, 1)
+  c.restore()
+}
+export function formation(c: Context, id: string, enemy: boolean, m: Motion) {
+  const cart = id === 'cart'
+  const royal = id === 'bayin'
+  shadow(c, 3, 8, cart ? 47 : 42, 15)
+  c.save()
+  c.scale(m.direction, 1)
+  c.translate(-28, -4)
+  standard(c, m.time, enemy, royal)
+  c.translate(28, 4)
+  if (cart) wagon(c, m)
+  else {
+    const positions = royal
+      ? [
+          [-20, -7],
+          [1, -9],
+          [21, -6],
+          [-14, 10],
+          [21, 10],
+          [3, 16],
+        ]
+      : [
+          [-19, -7],
+          [2, -7],
+          [23, -7],
+          [-24, 10],
+          [-3, 10],
+          [18, 10],
+        ]
+    // Keep the front rank visible as strength falls. A casualty is a visual
+    // indication of HP loss, never a new game entity.
+    const thresholds = [83, 50, 17, 67, 33, 0]
+    positions.forEach(([x, y], i) => {
+      if (m.initialHp <= thresholds[i]) return
+      const fall = m.hp <= thresholds[i] ? m.loss : 0
+      if (fall === 1) return
+      const surge = smooth((m.attack - 0.2 - i * 0.012) / 0.16) - smooth((m.attack - 0.57) / 0.32)
+      c.save()
+      c.translate(x + surge * (i % 3 === 2 ? 8 : 4), y + surge * m.slope * 4 + Math.cos(i) * 1.4)
+      oval(c, 1, 0, 10, 3.2, '#211a1482')
+      c.globalAlpha *= 1 - fall
+      soldier(c, { ...m, fall }, enemy, royal && i === 5, i < 3 && id !== 'raider', i)
+      c.restore()
+    })
+  }
+  c.restore()
+}
+
+export function clash(c: Context, dx: number, dy: number, p: number, damage: number) {
+  const t = p - impact
+  const angle = Math.atan2(dy, dx)
+  c.save()
+  c.rotate(angle)
+  c.translate(-31, 0)
+  if (t > -0.14 && t < 0.12) {
+    c.save()
+    c.translate(-31, 0)
+    c.rotate(-0.65 + smooth((t + 0.14) / 0.2) * 1.5)
+    c.globalAlpha = 1 - clamp(t / 0.12)
+    c.beginPath()
+    c.arc(0, 0, 40, -1.8, 0.45)
+    c.quadraticCurveTo(38, -20, -9, -39)
+    c.fillStyle = shade(c, -9, -35, 40, 14, '#ffc13200', '#fff19acc', '#fff')
+    c.fill()
+    c.restore()
+  }
+  if (t >= 0 && t < 0.27) {
+    const k = t / 0.27
+    c.globalAlpha = 1 - k
+    const glow = c.createRadialGradient(0, 0, 1, 0, 0, 32)
+    glow.addColorStop(0, '#fff')
+    glow.addColorStop(0.25, '#ffe994')
+    glow.addColorStop(1, '#ff9a0000')
+    oval(c, 0, 0, 32, 32, glow)
+    for (let i = 0; i < 19; i++) {
+      c.rotate(2.4)
+      const r = 6 + Math.sqrt(k) * (24 + (i % 5) * 7)
+      line(c, [r, 0, r - 10 * (1 - k), 0], i % 2 ? '#fffbd7' : '#ffba30', 2.35)
+    }
+  }
+  c.restore()
+  if (t < 0) return
+  c.save()
+  c.translate(4, -23 - 35 * smooth(t / 0.55))
+  c.globalAlpha = 1 - smooth((t - 0.39) / 0.16)
+  const scale = 1 + 0.33 * Math.sin(Math.PI * clamp(t / 0.18))
+  c.scale(scale, scale)
+  c.font = 'bold 25px Inter, sans-serif'
+  c.textAlign = 'center'
+  c.fillStyle = '#ffead2'
+  c.strokeStyle = '#701707'
+  c.lineWidth = 4.8
+  c.strokeText(`−${damage}`, 0, 0)
+  c.fillText(`−${damage}`, 0, 0)
+  c.restore()
+}

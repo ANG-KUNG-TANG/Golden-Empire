@@ -5,7 +5,9 @@ import validator from 'gltf-validator'
 
 const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
+const battleArt = ['valley', 'terrain', 'escort']
 const inventory = [
+  ...battleArt.map((name) => [name, `/assets/art/${name}.webp`, ['B01']]),
   ['toungoo-portrait', '/assets/art/toungoo.webp', ['CHR-B01']],
   ['act-one-road', '/assets/art/act-one.webp', ['B01']],
   ['rig-h-practice', `${modelPrefix}rig_h_practice_v001.glb`, ['U02', 'U03', 'U04']],
@@ -26,10 +28,14 @@ async function describe([assetId, url, relatedContentIds]) {
     era: 'Toungoo prologue',
     sourceRefs: model
       ? ['assets/source/build_kits.py', 'GE-VIS-001 / 3D-02']
-      : ['Act I workspace artwork'],
+      : battleArt.includes(assetId)
+        ? ['Original generated B01 concept art']
+        : ['Act I workspace artwork'],
     license: model
       ? 'Original project blockout, MIT'
-      : 'Existing project illustration, rights review pending',
+      : battleArt.includes(assetId)
+        ? 'Project prototype art, rights review pending'
+        : 'Existing project illustration, rights review pending',
     status: model ? 'blockout' : 'concept',
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,

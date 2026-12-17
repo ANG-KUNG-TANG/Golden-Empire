@@ -41,3 +41,8 @@ html = html.replace(
 assert.ok(!html.includes('src="/assets/'))
 mkdirSync('dist', { recursive: true })
 writeFileSync('dist/Golden_Empires_V1_Preview.html', html)
+
+writeFileSync(
+  'dist/Golden_Empires_P2_Battle.html',
+  html.replace('<head>', '<head><meta name="battle-preview" content="B01">'),
+)

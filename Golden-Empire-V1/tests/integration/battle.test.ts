@@ -1,3 +1,4 @@
+import { sequence } from '../../apps/web/src/features/battle/playback'
 import { readFileSync } from 'node:fs'
 import { beforeAll, expect, test } from 'vitest'
 import { initSync } from '../../apps/web/src/adapters/wasm/generated/game_wasm'
@@ -79,5 +80,35 @@ test('malformed or incompatible save cannot overwrite a session', () => {
   for (const raw of ['{', g.save().replace('"seed":0', '"seed":1'), g.save().replace('B01', 'B02')])
     expect(g.load(raw)).toBe(false)
   expect(g.read()).toEqual(before)
+  g.dispose()
+})
+
+test('each move and impact is sequenced once from the previous visible positions', () => {
+  const { g, send } = session()
+  send({ type: 'Move', payload: { actor: 'bayin', to: 22 } })
+  const previous = g.read()
+  const before = JSON.stringify(previous)
+  const committed = send({ type: 'EndTurn' })
+  if (!committed.ok) throw new Error('Battle order failed')
+  const beats = sequence(previous, committed)
+  expect(beats.map((b) => b.id)).toEqual(committed.events.map((e) => e.id))
+  expect(beats.map((b) => b.type)).toEqual(['move', 'attack', 'move', 'attack'])
+  for (const [i, beat] of beats.entries()) {
+    expect(beat.before).toEqual(i ? beats[i - 1].after : previous.snapshot.battle?.units)
+    if (beat.type === 'attack') {
+      expect(beat.after.find((u) => u.id === beat.victim.id)?.hp).toEqual(
+        beat.victim.hp - beat.damage,
+      )
+    }
+  }
+  const positions = (troops: NonNullable<typeof previous.snapshot.battle>['units'] | undefined) =>
+    troops?.map(({ id, hp, at }) => ({ id, hp, at }))
+  expect(positions(beats.at(-1)?.after)).toEqual(positions(committed.snapshot.battle?.units))
+  expect(sequence(committed, committed)).toEqual([])
+  expect(
+    sequence(previous, { ...committed, events: [{ ...committed.events[0], actorId: 'invalid' }] }),
+  ).toEqual([])
+  expect(JSON.stringify(previous)).toEqual(before)
+  expect(g.read().snapshot).toEqual(committed.snapshot)
   g.dispose()
 })

@@ -1,6 +1,6 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Phase 2 · 0.2.0**
+**V1 · Phase 2 · 0.2.1**
 
 B01 is playable. Select Mission briefing, then Begin mission. Move Bayinnaung once and escort your cart to the flag at I3 by turn eight. Select a blue unit, choose a dotted tile and confirm the action. After moving, infantry can strike an adjacent enemy. End turn lets both raiders act. The cart cannot attack. See [P2 development notes](docs/P2.md) for rules and tests.
 
@@ -19,7 +19,9 @@ npm run dev
 
 Choose **Mission briefing** to see both objectives. Close with Escape. Select **View general** for the starting attributes. In **Armory**, select Infantry, drag the figure, zoom and choose **Test swing**. Switch to Spearmen or Archers to compare stats and the attachments. Settings lets you reduce motion or use an illustration. The browser also saves the mission after each accepted order. Use Resume mission and Continue battle to return.
 
-For a single-file demo, run `npm run standalone` and open `dist/Golden_Empires_V1_Preview.html` in a browser. The normal Vite entry point in `apps/web` needs the development server.
+Open [the battle directly](http://localhost:5173/#battle) on the default Vite port. To see the first clash, choose E3 with Bayinnaung selected, confirm the move and end your turn. For an escort victory, follow the route in [P2](docs/P2.md#optional-walkthrough).
+
+Run `npm run standalone` for two portable files. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
 
 ## Where to work
 
@@ -27,6 +29,7 @@ For a single-file demo, run `npm run standalone` and open `dist/Golden_Empires_V
 | --- | --- | --- |
 | `apps/web/src` | React entry point, navigation and current snapshot | [App.tsx](apps/web/src/App.tsx) |
 | `apps/web/src/features` | Campaign, general, armory and battlefield screens | [Campaign.tsx](apps/web/src/features/campaign/Campaign.tsx) |
+| `apps/web/src/features/battle` | Presentation queue, map camera and articulated formations | [Battlefield.tsx](apps/web/src/features/battle/Battlefield.tsx) |
 | `apps/web/src/adapters/wasm` | Only TypeScript entry point to Rust | [index.ts](apps/web/src/adapters/wasm/index.ts) |
 | `apps/web/src/rendering` | GLB loading, cleanup, camera and motion | [Viewer.tsx](apps/web/src/rendering/scene/Viewer.tsx) |
 | `apps/web/src/state/ui` and `styles` | Shared UI and responsive styling | [Dialog.tsx](apps/web/src/state/ui/Dialog.tsx) |
