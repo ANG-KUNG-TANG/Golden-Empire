@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "assetId": "toungoo-portrait",
+      "url": "/assets/art/toungoo.webp",
+      "relatedContentIds": [
+        "CHR-B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Act I workspace artwork"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 300486,
+      "fileHash": "sha256:790974af5c5e1d2acfb8c7dfd43a23ba2d0fd44f2cc8f0413c941e4f804643e4",
+      "fallbackId": null
+    },
+    {
+      "assetId": "act-one-road",
+      "url": "/assets/art/act-one.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Act I workspace artwork"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 435060,
+      "fileHash": "sha256:7280c30e9d83f27237a99d08538c2eb391d3d7adeafeb47cbea73cf3ec555f93",
+      "fallbackId": null
+    },
+    {
+      "assetId": "rig-h-practice",
+      "url": "/assets/models/rig_h_practice_v001.glb",
+      "relatedContentIds": [
+        "U02",
+        "U03",
+        "U04"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "assets/source/build_kits.py",
+        "GE-VIS-001 / 3D-02"
+      ],
+      "license": "Original project blockout, MIT",
+      "status": "blockout",
+      "bytes": 232128,
+      "fileHash": "sha256:0fe2ae1965a8cb06ba5609337917c7d3a0b9cb2d34cd3b9a6ee2e83b30ca7477",
+      "fallbackId": "toungoo-portrait",
+      "skeletonId": "RIG-H",
+      "sockets": [
+        "socket_head",
+        "socket_weapon_r",
+        "socket_weapon_l",
+        "socket_shield_l",
+        "socket_banner",
+        "socket_quiver",
+        "socket_mount"
+      ],
+      "clips": [
+        {
+          "id": "attack_melee",
+          "duration": 0.8333333333333334,
+          "loop": false,
+          "blend": 0.1,
+          "cues": [
+            {
+              "id": "impact",
+              "time": 0.36
+            }
+          ]
+        },
+        {
+          "id": "idle",
+          "duration": 3.033333333333333,
+          "loop": true,
+          "blend": 0.15,
+          "cues": []
+        }
+      ],
+      "lods": [
+        0
+      ],
+      "triangles": 2108,
+      "materialCount": 4,
+      "materials": [
+        "Crimson linen",
+        "Burnished brass",
+        "Blue steel",
+        "Carved teak"
+      ],
+      "textures": 0
+    },
+    {
+      "assetId": "w01-sword",
+      "url": "/assets/models/w01_sword_v001.glb",
+      "relatedContentIds": [
+        "W01",
+        "U02"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "assets/source/build_kits.py",
+        "GE-VIS-001 / 3D-02"
+      ],
+      "license": "Original project blockout, MIT",
+      "status": "blockout",
+      "bytes": 10316,
+      "fileHash": "sha256:19b6a9fa3ff9d7c9e58edfef808387c71cccd47deea6f9aa2c252a476050acdf",
+      "fallbackId": "toungoo-portrait",
+      "skeletonId": null,
+      "sockets": [],
+      "clips": [],
+      "lods": [
+        0
+      ],
+      "triangles": 160,
+      "materialCount": 3,
+      "materials": [
+        "Carved teak",
+        "Burnished brass",
+        "Honed steel"
+      ],
+      "textures": 0
+    },
+    {
+      "assetId": "kit-spear",
+      "url": "/assets/models/kit_spear_v001.glb",
+      "relatedContentIds": [
+        "U03"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "assets/source/build_kits.py",
+        "GE-VIS-001 / 3D-02"
+      ],
+      "license": "Original project blockout, MIT",
+      "status": "blockout",
+      "bytes": 7768,
+      "fileHash": "sha256:d090eae1a1abd75810744553ea2a49d0796fb0f0ec5a11f1265a80f41107e049",
+      "fallbackId": "toungoo-portrait",
+      "skeletonId": null,
+      "sockets": [],
+      "clips": [],
+      "lods": [
+        0
+      ],
+      "triangles": 104,
+      "materialCount": 3,
+      "materials": [
+        "Carved teak",
+        "Burnished brass",
+        "Honed steel"
+      ],
+      "textures": 0
+    },
+    {
+      "assetId": "kit-bow",
+      "url": "/assets/models/kit_bow_v001.glb",
+      "relatedContentIds": [
+        "U04"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "assets/source/build_kits.py",
+        "GE-VIS-001 / 3D-02"
+      ],
+      "license": "Original project blockout, MIT",
+      "status": "blockout",
+      "bytes": 22780,
+      "fileHash": "sha256:cb98f5caa305f4f834fd9f2db671e6e681bd7dfbd8dfa7758fed6ef6392f15c5",
+      "fallbackId": "toungoo-portrait",
+      "skeletonId": null,
+      "sockets": [],
+      "clips": [],
+      "lods": [
+        0
+      ],
+      "triangles": 380,
+      "materialCount": 3,
+      "materials": [
+        "Carved teak",
+        "Burnished brass",
+        "Honed steel"
+      ],
+      "textures": 0
+    }
+  ]
+}

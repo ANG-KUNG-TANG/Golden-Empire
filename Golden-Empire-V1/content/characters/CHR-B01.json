@@ -1,0 +1,13 @@
+{
+  "id": "CHR-B01",
+  "name": "Bayinnaung",
+  "stage": 1,
+  "attributes": {
+    "command": 98,
+    "attack": 92,
+    "defense": 85,
+    "diplomacy": 97,
+    "administration": 91,
+    "resilience": 95
+  }
+}

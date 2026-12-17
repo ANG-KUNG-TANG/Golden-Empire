@@ -1,0 +1,132 @@
+.workshop .backdrop {
+  opacity: 0.14;
+  filter: grayscale(0.55);
+}
+.workshop:before {
+  background: linear-gradient(90deg, #0b1010, transparent);
+}
+.armory {
+  min-height: calc(100svh - var(--head));
+  display: grid;
+  grid-template-columns: minmax(400px, 0.85fr) 1.15fr;
+  align-items: center;
+  gap: 6vw;
+  padding: 4vh var(--pad);
+}
+.kit {
+  display: grid;
+  gap: 20px;
+}
+.kit h1 {
+  margin: 0;
+  font-size: clamp(54px, 6vw, 108px);
+}
+.kit > p {
+  line-height: 1.6;
+  color: #ebe2d5;
+}
+.kits {
+  display: flex;
+  gap: 8px;
+}
+.kits button {
+  border: 1px solid var(--line);
+  min-height: 54px;
+  flex: 1;
+  gap: 7px;
+  font-size: 14px;
+}
+.kits button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #6d4e285c;
+  color: #ffdfa2;
+}
+.stage {
+  position: relative;
+  height: clamp(485px, 76svh, 870px);
+  background: radial-gradient(ellipse at 50% 43%, #9a805340, transparent 69%);
+  isolation: isolate;
+}
+.viewer,
+.portrait {
+  position: absolute;
+  inset: 0;
+}
+.viewer {
+  cursor: grab;
+  touch-action: pan-y;
+  bottom: 56px;
+}
+.viewer:active {
+  cursor: grabbing;
+}
+.portrait {
+  background: 83% center/cover;
+  display: flex;
+  align-items: end;
+}
+.portrait > div {
+  padding: 20px;
+  width: 100%;
+  background: #0f1717cf;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.camera {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0e1114a8;
+  border: 1px solid var(--line);
+}
+.reset {
+  padding: 0 15px;
+  font-size: 13px;
+  white-space: nowrap;
+  border-left: 1px solid var(--line);
+}
+.loading {
+  position: absolute;
+  top: 45%;
+  width: 100%;
+  text-align: center;
+  color: var(--gold);
+}
+@media (max-width: 880px) {
+  .armory {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 24px var(--pad);
+  }
+  .stage {
+    grid-row: 1;
+    height: clamp(345px, 48svh, 510px);
+  }
+  .kit {
+    gap: 13px;
+  }
+  .kit .eyebrow {
+    display: none;
+  }
+  .kit h1 {
+    font-size: 45px;
+  }
+  .kits button {
+    font-size: 12px;
+  }
+  .kits button svg {
+    width: 16px;
+  }
+}
+@media (max-width: 390px) {
+  .kits button {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .kit .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

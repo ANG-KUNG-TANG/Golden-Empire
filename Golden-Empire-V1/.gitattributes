@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.wasm binary
+*.webp binary
+*.glb binary
+apps/web/src/adapters/wasm/generated/** linguist-generated=true

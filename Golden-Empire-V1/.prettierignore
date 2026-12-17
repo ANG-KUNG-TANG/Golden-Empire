@@ -1,0 +1,7 @@
+apps/web/src/adapters/wasm/generated
+node_modules
+target
+apps/web/dist
+test-results
+package-lock.json
+content/manifest.json

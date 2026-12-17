@@ -1,0 +1,32 @@
+[
+  {
+    "id": "U02",
+    "name": "Infantry",
+    "attack": 55,
+    "defense": 65,
+    "move": 3,
+    "range": 1,
+    "gold": 100,
+    "assetId": "w01-sword"
+  },
+  {
+    "id": "U03",
+    "name": "Spearmen",
+    "attack": 60,
+    "defense": 80,
+    "move": 2,
+    "range": 1,
+    "gold": 120,
+    "assetId": "kit-spear"
+  },
+  {
+    "id": "U04",
+    "name": "Archers",
+    "attack": 65,
+    "defense": 30,
+    "move": 3,
+    "range": 3,
+    "gold": 140,
+    "assetId": "kit-bow"
+  }
+]

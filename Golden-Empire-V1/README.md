@@ -1,0 +1,92 @@
+# Golden Empires · Chronicles of Myanmar
+
+**V1 foundation • P0–P1 • browser build 0.1.0**
+
+The first development milestone proves the journey from a React click to a Rust decision and back. Open the B01 briefing, read the objectives, check the commander's six starting attributes and inspect equipment in 3D. The first playable escort battle belongs to P2.
+
+## Run the project
+
+Use Node.js 24.24.0 with npm. The ZIP includes the compiled WebAssembly bindings and models. You can run the web app without a Rust or Blender installation.
+
+1. Unzip the project. Open the **Golden-Empire-V1** folder in VS Code.
+2. In its terminal, run the two commands below. Install dependencies once. The initial install needs internet access.
+3. Open the local URL printed by Vite, normally [http://localhost:5173](http://localhost:5173). Stop the development server with Ctrl+C.
+
+```sh
+npm ci
+npm run dev
+```
+
+Choose **Mission briefing** to see both objectives. Close with Escape. Select **View general** for the starting attributes. In **Armory**, select Infantry, drag the figure, zoom and choose **Test swing**. Switch to Spearmen or Archers to compare stats and the attachments. Settings lets you reduce motion or use an illustration. Only display preferences persist.
+
+For a single-file demo, run `npm run standalone` and open `dist/Golden_Empires_V1_Preview.html` in a browser. The normal Vite entry point in `apps/web` needs the development server.
+
+## Where to work
+
+| Path | Responsibility | Start here |
+| --- | --- | --- |
+| `apps/web/src` | React entry point, navigation and current snapshot | [App.tsx](apps/web/src/App.tsx) |
+| `apps/web/src/features` | Campaign, general sheet and armory screens | [Campaign.tsx](apps/web/src/features/campaign/Campaign.tsx) |
+| `apps/web/src/adapters/wasm` | Only TypeScript entry point to Rust | [index.ts](apps/web/src/adapters/wasm/index.ts) |
+| `apps/web/src/rendering` | GLB loading, cleanup, camera and motion | [Viewer.tsx](apps/web/src/rendering/scene/Viewer.tsx) |
+| `apps/web/src/state/ui` and `styles` | Shared UI and responsive styling | [Dialog.tsx](apps/web/src/state/ui/Dialog.tsx) |
+| `apps/web/src/persistence` | IndexedDB preferences and session fallback | [preferences.ts](apps/web/src/persistence/preferences.ts) |
+| `crates/game-core` | Pure Rust state, validation, commands and events | [lib.rs](crates/game-core/src/lib.rs) |
+| `crates/game-wasm` | Bounded JSON input and binding exports | [lib.rs](crates/game-wasm/src/lib.rs) |
+| `content` | Authored records, schema and generated asset inventory | [B01.json](content/campaigns/B01.json) |
+| `assets/source` | Editable Blender generator | [build_kits.py](assets/source/build_kits.py) |
+| `apps/web/public/assets` | Browser-ready art and four GLB files | [Manifest](content/manifest.json) |
+| `scripts` | Compile, validate, package and measure | [validate.mjs](scripts/validate.mjs) |
+| `tests` | Integration tests, browser cases and performance fixture | [Browser tests](tests/browser/foundation.spec.ts) |
+| `.github/workflows` | Clean build and test workflow | [verify.yml](.github/workflows/verify.yml) |
+| `docs` | Scope, decisions, backlog, test evidence | [V1 plan](docs/V1.md) |
+
+Read the [architecture notes](docs/decisions/001-foundation.md) before changing a command, content ID or socket. The [verification report](docs/verification.md) records the initial test environment and limits.
+
+## Work on the Rust engine
+
+Install Rust through rustup. On an Apple Silicon Mac, use a native ARM64 terminal. If the linker is missing, install the Xcode command line tools with `xcode-select --install`. Run from the repository root. The pinned toolchain selects Rust 1.88.0 and the browser target.
+
+```sh
+rustup show
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.105 --locked
+cargo fmt --all --check
+cargo test --workspace --locked
+npm run wasm
+```
+
+Rebuild Wasm after editing Rust, Cargo inputs or B01. The bindings and input fingerprint under `apps/web/src/adapters/wasm/generated` are generated together. Commit them together. The browser build checks input freshness, and CI recompiles from source. Use `cargo fmt --all` to format Rust.
+
+## Verify or build
+
+| Command | What it checks or produces |
+| --- | --- |
+| `npm run validate` | Input fingerprint, schemas, IDs, GLBs, hashes, clips and attachment points |
+| `npm run format` | Prettier formatting of authored web code, tests, scripts and content |
+| `npm run lint` | Biome code and accessibility checks |
+| `npm test` | Vitest against real Wasm, preferences and content |
+| `npm run build` | Validation, TypeScript checks and production files in `apps/web/dist` |
+| `npm run preview` | Local server for a previously built production bundle |
+| `npx playwright install chromium --only-shell` | One-time Chromium setup for browser checks |
+| `npm run verify` | Format check, lint, Vitest, build and Playwright in order |
+| `npm run benchmark` | Local 12 × 12 scene with 20 practice figures |
+| `npm run test:rust` | Core and binding tests, requires Rust |
+
+On Linux CI, use `npx playwright install --with-deps chromium --only-shell`. If a compatible Chromium is already installed you can set `CHROMIUM_PATH` to its executable. The site uses local files only. There is no API server, database, login, secret or cloud account to configure.
+
+## Rebuild the visual fixtures
+
+Only run these steps after editing the practice figure or gear. Use Blender 4.3.2 on your PATH. On macOS the Blender executable is typically inside the app bundle under `Contents/MacOS/Blender`.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python assets/source/build_kits.py
+npm run manifest
+npm run validate
+```
+
+Review the binary and manifest changes before committing. Keep the source generator outside the public assets directory. The illustrations and practice kits are development references pending art and historical review. Project and dependency notices are in `LICENSE` and `apps/web/public/NOTICES.txt`.
+
+## Static preview
+
+The repository contains a Vercel configuration for the root project. It installs from the lockfile and builds `apps/web/dist`. GitHub Actions is configured to upload the tested static artifact. Publishing is a separate step. This package has no linked Vercel project or deployment credentials.
