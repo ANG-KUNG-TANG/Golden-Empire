@@ -1,0 +1,37 @@
+import { createRoot } from 'react-dom/client'
+import { openGame } from './adapters/wasm'
+import { openPreferences, parsePreferences, preferences } from './persistence/preferences'
+import { App } from './App'
+import '@fontsource/cinzel/latin-600.css'
+import '@fontsource/eb-garamond/latin-500.css'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-600.css'
+import './styles/global.css'
+
+const element = document.getElementById('root')
+if (!element) throw new Error('Missing application root')
+const root = createRoot(element)
+async function boot() {
+  const game = await openGame()
+  let db: IDBDatabase | undefined
+  let raw: unknown
+  try {
+    db = await openPreferences()
+    raw = await preferences(db)
+  } catch {
+    db = undefined
+  }
+  const initial = parsePreferences(raw, matchMedia('(prefers-reduced-motion: reduce)').matches)
+  root.render(<App game={game} initial={initial} db={db} />)
+}
+boot().catch(() =>
+  root.render(
+    <main className="boot-error">
+      <h1>Game unavailable</h1>
+      <p>Check the connection and WebAssembly support in this browser.</p>
+      <button className="primary" type="button" onClick={() => location.reload()}>
+        Retry
+      </button>
+    </main>,
+  ),
+)

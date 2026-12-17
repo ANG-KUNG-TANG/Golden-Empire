@@ -1,0 +1,32 @@
+name: V1 foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check the pinned Rust workspace
+        run: |
+          rustup show
+          cargo fmt --all --check
+          cargo check --locked --workspace
+          cargo test --locked --workspace
+      - name: Compile the browser bindings
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          node scripts/wasm.mjs
+          npm run wasm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golden-empires-static
+          path: apps/web/dist
+          if-no-files-found: error

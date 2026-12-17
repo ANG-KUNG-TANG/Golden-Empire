@@ -1,0 +1,16 @@
+{
+  "id": "B01",
+  "title": "A Commander Rises",
+  "act": "The making of a commander",
+  "period": "1530s",
+  "region": "Toungoo",
+  "classification": "D",
+  "commanderId": "CHR-B01",
+  "story": "Take your first command under King Tabinshwehti. Guide a supply column through the foothills of Toungoo and bring your soldiers home.",
+  "opening": "The crown belongs to my king. My duty is to bring our soldiers home.",
+  "objectives": [
+    { "id": "escort", "text": "Escort the supply column to safety." },
+    { "id": "movement", "text": "Complete the movement tutorial." }
+  ],
+  "firstClear": { "unlock": "Command", "equipmentId": "W01" }
+}

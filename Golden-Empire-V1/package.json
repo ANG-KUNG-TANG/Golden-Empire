@@ -1,0 +1,51 @@
+{
+  "name": "golden-empires",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/wasm.mjs && vite apps/web",
+    "wasm": "node scripts/wasm.mjs --build",
+    "manifest": "node scripts/assets.mjs --write",
+    "validate": "node scripts/wasm.mjs && node scripts/validate.mjs",
+    "check": "tsc -p apps/web --noEmit",
+    "lint": "biome lint apps/web/src scripts tests --error-on-warnings",
+    "format": "prettier --write apps/web scripts tests content package.json playwright.config.ts",
+    "format:check": "prettier --check apps/web scripts tests content package.json playwright.config.ts",
+    "test:rust": "cargo test --locked --workspace",
+    "test": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "build": "npm run validate && npm run check && vite build apps/web",
+    "verify": "npm run format:check && npm run lint && npm test && npm run build && npm run test:e2e",
+    "preview": "vite preview apps/web",
+    "benchmark": "node scripts/benchmark.mjs",
+    "standalone": "npm run validate && node scripts/standalone.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "5.2.5",
+    "@fontsource/eb-garamond": "5.2.5",
+    "@fontsource/inter": "5.2.5",
+    "@react-three/fiber": "9.3.0",
+    "lucide-react": "0.525.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "three": "0.179.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.8",
+    "@playwright/test": "1.56.1",
+    "@types/react": "19.1.9",
+    "@types/react-dom": "19.1.7",
+    "@types/three": "0.179.0",
+    "ajv": "8.17.1",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2",
+    "vite": "7.3.2",
+    "vitest": "3.2.6"
+  },
+  "version": "0.1.0",
+  "packageManager": "npm@11.21.3"
+}

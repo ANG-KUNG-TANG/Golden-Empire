@@ -1,0 +1,4 @@
+{
+ "files":{"includes":["apps/web/src/**","scripts/**","tests/**","!apps/web/src/adapters/wasm/generated/**"]},
+ "linter":{"enabled":true,"rules":{"recommended":true}}
+}

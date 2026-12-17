@@ -1,0 +1,8 @@
+{
+  "id": "W01",
+  "name": "Commander’s sword",
+  "slot": "weapon",
+  "socket": "socket_weapon_r",
+  "attackBonus": 3,
+  "assetId": "w01-sword"
+}

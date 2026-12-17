@@ -1,0 +1,9 @@
+{
+ "framework": "vite",
+ "installCommand": "npm ci",
+ "buildCommand": "npm run build",
+ "outputDirectory": "apps/web/dist",
+ "headers": [
+   {"source": "/assets/(.*)\\.wasm", "headers":[{"key":"Content-Type","value":"application/wasm"}]}
+ ]
+}
