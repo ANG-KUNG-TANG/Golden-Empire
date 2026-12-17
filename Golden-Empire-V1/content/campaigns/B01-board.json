@@ -1,0 +1,15 @@
+[
+  {
+    "terrain": ["hff...f.h", ".f..f....", "....rrrro", "rrrr...f.", ".f..hf..f", "h..f...hh"],
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["cart", "Cart", 27],
+      ["guard", "U02", 37],
+      ["scout", "U01", 14],
+      ["raider", "U01", 43]
+    ],
+    "limit": 8,
+    "goals": [26],
+    "protect": "cart"
+  }
+]

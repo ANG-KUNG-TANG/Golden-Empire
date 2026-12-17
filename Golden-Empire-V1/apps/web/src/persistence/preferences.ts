@@ -18,12 +18,51 @@ export function openPreferences() {
     request.onsuccess = () => resolve(request.result)
   })
 }
-export function preferences(db: IDBDatabase, write?: Preferences) {
+export function preferences(db: IDBDatabase, write?: Preferences | string, key = 'display') {
   return new Promise<unknown>((resolve, reject) => {
     const transaction = db.transaction('preferences', write ? 'readwrite' : 'readonly')
     const store = transaction.objectStore('preferences')
-    const request = write ? store.put(write, 'display') : store.get('display')
+    const request = write ? store.put(write, key) : store.get(key)
     transaction.oncomplete = () => resolve(request.result)
     transaction.onabort = () => reject(transaction.error)
   })
+}
+
+// Preserve the last committed order during a reload before IndexedDB completes.
+const pendingKey = 'golden-empires:B01:pending'
+export async function saveBattle(db: IDBDatabase, raw: string) {
+  try {
+    localStorage.setItem(pendingKey, raw)
+  } catch {
+    /* IndexedDB still works without localStorage. */
+  }
+  await preferences(db, raw, 'B01')
+  try {
+    if (localStorage.getItem(pendingKey) === raw) localStorage.removeItem(pendingKey)
+  } catch {
+    /* Storage restricted. */
+  }
+}
+export async function restoreBattle(db: IDBDatabase, load: (raw: string) => boolean) {
+  const durable = await preferences(db, undefined, 'B01')
+  let pending: string | null = null
+  try {
+    pending = localStorage.getItem(pendingKey)
+  } catch {
+    /* Read the durable save. */
+  }
+  const valid = typeof durable === 'string' && load(durable)
+  if (pending) {
+    try {
+      if (!valid || JSON.parse(pending).revision > JSON.parse(String(durable)).revision) {
+        if (load(pending)) {
+          await saveBattle(db, pending)
+          return true
+        }
+      }
+    } catch {
+      /* A malformed pending save cannot replace the durable one. */
+    }
+  }
+  return valid || (durable === undefined && !pending)
 }

@@ -1,8 +1,8 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 foundation • P0–P1 • browser build 0.1.0**
+**V1 · Phase 2 · 0.2.0**
 
-The first development milestone proves the journey from a React click to a Rust decision and back. Open the B01 briefing, read the objectives, check the commander's six starting attributes and inspect equipment in 3D. The first playable escort battle belongs to P2.
+B01 is playable. Select Mission briefing, then Begin mission. Move Bayinnaung once and escort your cart to the flag at I3 by turn eight. Select a blue unit, choose a dotted tile and confirm the action. After moving, infantry can strike an adjacent enemy. End turn lets both raiders act. The cart cannot attack. See [P2 development notes](docs/P2.md) for rules and tests.
 
 ## Run the project
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Choose **Mission briefing** to see both objectives. Close with Escape. Select **View general** for the starting attributes. In **Armory**, select Infantry, drag the figure, zoom and choose **Test swing**. Switch to Spearmen or Archers to compare stats and the attachments. Settings lets you reduce motion or use an illustration. Only display preferences persist.
+Choose **Mission briefing** to see both objectives. Close with Escape. Select **View general** for the starting attributes. In **Armory**, select Infantry, drag the figure, zoom and choose **Test swing**. Switch to Spearmen or Archers to compare stats and the attachments. Settings lets you reduce motion or use an illustration. The browser also saves the mission after each accepted order. Use Resume mission and Continue battle to return.
 
 For a single-file demo, run `npm run standalone` and open `dist/Golden_Empires_V1_Preview.html` in a browser. The normal Vite entry point in `apps/web` needs the development server.
 
@@ -26,11 +26,11 @@ For a single-file demo, run `npm run standalone` and open `dist/Golden_Empires_V
 | Path | Responsibility | Start here |
 | --- | --- | --- |
 | `apps/web/src` | React entry point, navigation and current snapshot | [App.tsx](apps/web/src/App.tsx) |
-| `apps/web/src/features` | Campaign, general sheet and armory screens | [Campaign.tsx](apps/web/src/features/campaign/Campaign.tsx) |
+| `apps/web/src/features` | Campaign, general, armory and battlefield screens | [Campaign.tsx](apps/web/src/features/campaign/Campaign.tsx) |
 | `apps/web/src/adapters/wasm` | Only TypeScript entry point to Rust | [index.ts](apps/web/src/adapters/wasm/index.ts) |
 | `apps/web/src/rendering` | GLB loading, cleanup, camera and motion | [Viewer.tsx](apps/web/src/rendering/scene/Viewer.tsx) |
 | `apps/web/src/state/ui` and `styles` | Shared UI and responsive styling | [Dialog.tsx](apps/web/src/state/ui/Dialog.tsx) |
-| `apps/web/src/persistence` | IndexedDB preferences and session fallback | [preferences.ts](apps/web/src/persistence/preferences.ts) |
+| `apps/web/src/persistence` | Display preferences and battle save recovery | [preferences.ts](apps/web/src/persistence/preferences.ts) |
 | `crates/game-core` | Pure Rust state, validation, commands and events | [lib.rs](crates/game-core/src/lib.rs) |
 | `crates/game-wasm` | Bounded JSON input and binding exports | [lib.rs](crates/game-wasm/src/lib.rs) |
 | `content` | Authored records, schema and generated asset inventory | [B01.json](content/campaigns/B01.json) |

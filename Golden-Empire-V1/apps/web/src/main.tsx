@@ -1,6 +1,11 @@
 import { createRoot } from 'react-dom/client'
 import { openGame } from './adapters/wasm'
-import { openPreferences, parsePreferences, preferences } from './persistence/preferences'
+import {
+  restoreBattle,
+  openPreferences,
+  parsePreferences,
+  preferences,
+} from './persistence/preferences'
 import { App } from './App'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/eb-garamond/latin-500.css'
@@ -15,14 +20,16 @@ async function boot() {
   const game = await openGame()
   let db: IDBDatabase | undefined
   let raw: unknown
+  let corrupt = false
   try {
     db = await openPreferences()
     raw = await preferences(db)
+    corrupt = !(await restoreBattle(db, game.battle.load))
   } catch {
     db = undefined
   }
   const initial = parsePreferences(raw, matchMedia('(prefers-reduced-motion: reduce)').matches)
-  root.render(<App game={game} initial={initial} db={db} />)
+  root.render(<App corrupt={corrupt} game={game} initial={initial} db={db} />)
 }
 boot().catch(() =>
   root.render(

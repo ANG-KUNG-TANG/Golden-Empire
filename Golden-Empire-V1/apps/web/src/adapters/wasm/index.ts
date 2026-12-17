@@ -1,3 +1,4 @@
+import { openBattle } from './battle'
 import init, { Game } from './generated/game_wasm'
 
 export type Action = 'SelectMission' | 'ClearMission'
@@ -31,6 +32,7 @@ function decode(raw: string): Reply {
 export async function openGame() {
   await init()
   const engine = new Game()
+  const battle = openBattle()
   return {
     read: () => decode(engine.view()),
     send: (revision: number, type: Action, missionId: string) =>
@@ -45,7 +47,11 @@ export async function openGame() {
           }),
         ),
       ),
-    dispose: () => engine.free(),
+    battle,
+    dispose: () => {
+      battle.dispose()
+      engine.free()
+    },
   }
 }
 export type Client = Awaited<ReturnType<typeof openGame>>

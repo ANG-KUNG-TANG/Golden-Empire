@@ -1,6 +1,12 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_battlesession_free: (a: number, b: number) => void;
+export const battlesession_new: () => number;
+export const battlesession_view: (a: number, b: number) => void;
+export const battlesession_dispatch: (a: number, b: number, c: number, d: number) => void;
+export const battlesession_save: (a: number, b: number) => void;
+export const battlesession_load: (a: number, b: number, c: number) => number;
 export const __wbg_game_free: (a: number, b: number) => void;
 export const game_new: () => number;
 export const game_view: (a: number, b: number) => void;
