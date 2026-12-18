@@ -1,41 +1,32 @@
-import { useEffects } from './useEffects'
 import { useState } from 'react'
 import {
   ChevronLeft,
   Flag,
   Shield,
-  ShoppingCart,
   Swords,
   Crown,
-  Trees,
-  Mountain,
   Volume2,
   VolumeX,
   RotateCcw,
+  ScrollText,
+  SkipForward,
+  Footprints,
+  Heart,
+  X,
+  ChevronsRight,
+  CircleHelp,
+  Sun,
+  CornerDownRight,
 } from 'lucide-react'
-import maps from '../../../../../content/campaigns/B01-board.json'
 import type { Battle, BattleView, Order } from '../../adapters/wasm/battle'
+import { asset } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { cue } from './audio'
+import { useEffects } from './useEffects'
+import { coord, goal, ground, map, names, terrain } from './field'
+import { MapView } from './MapView'
 import './board.css'
-const map = maps[0]
-const names: Record<string, string> = {
-  bayin: 'Bayinnaung',
-  guard: 'Infantry',
-  cart: 'Supply cart',
-  scout: 'Scouts',
-  raider: 'Raiders',
-}
-const terrain: Record<string, string> = {
-  '.': 'Plain',
-  r: 'Road',
-  o: 'Gate',
-  f: 'Forest',
-  h: 'Hill',
-}
-function coord(n: number) {
-  return String.fromCharCode(65 + (n % 9)) + (1 + Math.floor(n / 9))
-}
+
 type Props = {
   view: BattleView
   battle: Battle
@@ -44,259 +35,349 @@ type Props = {
   reduced: boolean
   error: string
 }
+
+function describe(e: BattleView['events'][number]) {
+  const actor = names[e.actorId]
+  if (Array.isArray(e.payload))
+    return `${actor} moved to ${coord(e.payload[e.payload.length - 1])}.`
+  if (e.type === 'attack') return `${actor} hit ${names[e.targetIds[0]]} for ${e.payload} damage.`
+  return e.type === 'victory' ? 'The cart reached the gate.' : 'Your escort fell.'
+}
+
 export function Battlefield({ view, battle: b, order, back, reduced, error }: Props) {
   const [actor, select] = useState('bayin')
   const [target, aim] = useState<number>()
   const [restart, confirm] = useState(false)
-  const [sound, mute] = useState(false)
-  const [skip, setSkip] = useState(false)
-  const board = useEffects(view, reduced || skip)
-  const unit = b.units.find((u) => u.id === actor && u.hp > 0)
+  const [sound, setSound] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [info, setInfo] = useState(false)
+  const [focus, focusOn] = useState<{ at: number }>()
+  const { pose, active, struck, skip } = useEffects(view, reduced, speed, sound)
+  const busy = !!active
+  const visible = active ? (struck ? active.after : active.before) : b.units
+  const unit = visible.find((u) => u.id === actor && u.hp > 0)
   const at = (n?: number) => b.units.find((u) => u.at === n && u.hp > 0)
   const options = view.options?.[actor]
   const move = options?.moves.find((m) => m.path.at(-1) === target)
   const hit = options?.attacks.find((a) => a.target === at(target)?.id)
+  const enemy = at(target)
+  const destination = target === undefined ? '' : coord(target)
+  const previousTurn = active?.actor.enemy && !b.result
+  const portrait = asset('escort').url
   function issue(action: Order) {
-    if (!order(action)) return
-    if (sound) cue(action.type === 'Attack' ? 'attack' : action.type === 'Move' ? 'move' : 'turn')
+    if (busy || !order(action)) return
+    if (sound && (action.type === 'EndTurn' || reduced))
+      cue(action.type === 'Attack' ? 'attack' : action.type === 'Move' ? 'move' : 'turn')
     aim(undefined)
-    if (action.type === 'Restart') select('bayin')
+    focusOn(undefined)
+    if (action.type === 'Restart') {
+      select('bayin')
+      focusOn({ at: 19 })
+    }
   }
   function replay() {
     issue({ type: 'Restart' })
     confirm(false)
   }
-  const goal = map.goals[0]
-  const destination = target === undefined ? '' : coord(target)
+  function choose(n: number, center = false) {
+    if (busy) return
+    const ally = at(n)
+    if (ally && !ally.enemy) {
+      select(ally.id)
+      aim(undefined)
+    } else aim(n)
+    if (sound) cue('select')
+    focusOn(center ? { at: n } : undefined)
+  }
+  const hint =
+    target !== undefined
+      ? destination +
+        ' · ' +
+        ground[terrain[target]] +
+        ' · ' +
+        (enemy ? `${names[enemy.id]} is out of reach.` : 'No legal move here.')
+      : !unit
+        ? 'Choose a surviving unit.'
+        : options?.attacks.length
+          ? 'Choose a red target to preview your attack.'
+          : !options?.moves.length
+            ? 'Select another unit or end your turn.'
+            : !b.tutorial && actor === 'bayin'
+              ? 'Choose a blue dot to move your commander.'
+              : 'Choose a blue dot to preview the route.'
   return (
-    <main className={`field ${skip || reduced ? 'still' : ''}`}>
+    <main className={`field ${reduced ? 'still' : ''}`} data-action={active?.type ?? 'idle'}>
       <div className="orders">
-        <button type="button" onClick={back}>
-          <ChevronLeft />
-          Campaign
-        </button>
-        <b>B01 · A Commander Rises</b>
+        <div className="mission-title">
+          <button
+            type="button"
+            className="round-tool"
+            aria-label="Campaign"
+            title="Back to campaign"
+            onClick={back}
+          >
+            <ChevronLeft />
+          </button>
+          <div>
+            <small>Act I　·　Battle 01</small>
+            <h1>A Commander Rises</h1>
+          </div>
+        </div>
+        <div className={`turn ${active?.actor.enemy ? 'enemy-phase' : ''}`}>
+          <span className="sunmark">
+            <Sun />
+          </span>
+          <div>
+            <strong>
+              Turn {previousTurn ? b.turn - 1 : b.turn} / {map.limit}
+            </strong>
+            <small>
+              {active?.actor.enemy ? 'Enemy turn' : b.result && !busy ? 'Battle over' : 'Your turn'}
+            </small>
+          </div>
+        </div>
+        <div className="battle-tools">
+          <button
+            type="button"
+            aria-label="Battle guide and log"
+            title="Battle guide and log"
+            disabled={busy}
+            onClick={() => setInfo(true)}
+          >
+            <ScrollText />
+          </button>
+          <button
+            type="button"
+            aria-label={sound ? 'Mute' : 'Enable sound'}
+            title={sound ? 'Mute' : 'Enable sound'}
+            onClick={() => {
+              if (!sound) cue('select')
+              setSound(!sound)
+            }}
+          >
+            {sound ? <Volume2 /> : <VolumeX />}
+          </button>
+          {!reduced && (
+            <button
+              type="button"
+              className="pace"
+              aria-label="Battle speed"
+              title="Battle speed"
+              onClick={() => setSpeed(speed === 1 ? 2 : 1)}
+            >
+              {speed}×
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Restart"
+            title="Restart"
+            disabled={busy}
+            onClick={() => confirm(true)}
+          >
+            <RotateCcw />
+          </button>
+        </div>
+      </div>
+      <div className="theatre">
+        <MapView
+          actor={actor}
+          target={target}
+          units={b.units}
+          options={options}
+          busy={busy}
+          focusCell={focus}
+          reduced={reduced}
+          pose={pose}
+          onCell={choose}
+        />
         <button
           type="button"
-          aria-label={sound ? 'Mute' : 'Enable sound'}
-          onClick={() => mute(!sound)}
+          className="objective"
+          aria-label="Mission objectives"
+          disabled={busy}
+          onClick={() => setInfo(true)}
         >
-          {sound ? <Volume2 /> : <VolumeX />}
+          <Flag /> Escort the cart to I3 <CircleHelp />
         </button>
-        {!reduced && (
-          <button type="button" aria-pressed={skip} onClick={() => setSkip(!skip)}>
-            {skip ? 'Effects off' : 'Effects on'}
-          </button>
-        )}
-        <button type="button" onClick={() => confirm(true)}>
-          <RotateCcw />
-          Restart
-        </button>
-      </div>
-      <div className="war">
-        <section className="front">
-          <div className="turn">
-            <h2>Supply escort</h2>
-            <strong>
-              Turn {b.turn} / {map.limit}
-            </strong>
-          </div>
-          <p>
-            {b.tutorial ? 'Commander moved ✓' : 'Move Bayinnaung once.'} Escort the cart to the gold
-            flag at {coord(goal)}. Protect both.
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
           </p>
-          <div ref={board} className="hexmap">
-            {map.terrain
-              .join('')
-              .split('')
-              .map((tile, i) => {
-                const u = at(i),
-                  row = Math.floor(i / 9),
-                  key = coord(i)
-                const reachable = options?.moves.some((m) => m.path.at(-1) === i)
-                const hostile = options?.attacks.some((a) => a.target === u?.id)
-                const Icon = u
-                  ? u.enemy
-                    ? Swords
-                    : u.id === 'cart'
-                      ? ShoppingCart
-                      : u.id === 'bayin'
-                        ? Crown
-                        : Shield
-                  : i === goal
-                    ? Flag
-                    : tile === 'f'
-                      ? Trees
-                      : tile === 'h'
-                        ? Mountain
-                        : null
-                const flash = view.events.find(
-                  (e) =>
-                    (e.type === 'attack' && e.targetIds.includes(u?.id ?? '')) ||
-                    (e.type === 'move' && e.actorId === u?.id),
-                )
-                return (
-                  <button
-                    type="button"
-                    key={key}
-                    aria-label={[
-                      key,
-                      terrain[tile],
-                      u && names[u.id],
-                      u?.hp,
-                      reachable && 'Move',
-                      hostile && 'Attack',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    className={[
-                      'hex',
-                      terrain[tile],
-                      u?.enemy ? 'foe' : '',
-                      reachable ? 'reach' : '',
-                      hostile ? 'hostile' : '',
-                      u?.id === actor ? 'active' : '',
-                      move?.path.includes(i) ? 'route' : '',
-                      target === i ? 'aim' : '',
-                    ].join(' ')}
-                    style={{
-                      left: `${(((i % 9) + (row % 2) * 0.5) * 100) / 9.5}%`,
-                      top: `${((row * 3) / 19) * 100}%`,
-                    }}
-                    onClick={() => {
-                      if (u && !u.enemy) {
-                        select(u.id)
-                        aim(undefined)
-                      } else aim(i)
-                    }}
-                  >
-                    <small>{key}</small>
-                    {u && Icon ? (
-                      <span className="piece" key={flash?.id || u.id} data-fx={flash?.type}>
-                        <Icon />
-                        <b>{u.hp}</b>
-                      </span>
-                    ) : Icon ? (
-                      <Icon />
-                    ) : null}
-                    {reachable && <i />}
-                    {hostile && <strong>!</strong>}
-                  </button>
-                )
-              })}
-          </div>
-          <div className="legend">
-            ● Reachable　 ⚔ Enemy　 ◆ Gold gate　 ·　 Forest & hills cost 2
-          </div>
-        </section>
-        <aside>
-          <div className="eyebrow">Your column</div>
-          {b.units
-            .filter((u) => !u.enemy)
-            .map((u) => (
+        )}
+      </div>
+      <div className="battle-bar">
+        <div className="roster">
+          {['bayin', 'guard', 'cart'].map((id) => {
+            const u = visible.find((item) => item.id === id)
+            if (!u) return null
+            const done =
+              !busy && !view.options?.[id]?.moves.length && !view.options?.[id]?.attacks.length
+            const label = `${names[id]} · ${u.hp} HP${u.hp === 0 ? ' · Fallen' : done ? ' · Done' : ''}`
+            return (
               <button
                 type="button"
-                key={u.id}
-                className="soldier"
-                disabled={!u.hp}
-                aria-pressed={actor === u.id}
-                onClick={() => {
-                  select(u.id)
-                  aim(undefined)
-                }}
+                key={id}
+                className={`soldier ${id} ${done ? 'spent' : ''}`}
+                aria-pressed={id === actor}
+                aria-label={label}
+                title={label}
+                disabled={!u.hp || busy}
+                onClick={() => choose(u.at, true)}
               >
-                <span>
-                  {names[u.id]}
-                  <small>
-                    {!u.hp
-                      ? 'Fallen'
-                      : u.attacked
-                        ? 'Done'
-                        : u.moved
-                          ? u.range === 0
-                            ? 'Done'
-                            : 'Moved'
-                          : 'Ready'}
-                  </small>
+                <span className="portrait" style={{ backgroundImage: `url(${portrait})` }} />
+                <span className="strength">
+                  <i style={{ width: `${u.hp}%` }} />
                 </span>
-                {u.hp} HP
+                {id === 'bayin' && <Crown />}
               </button>
-            ))}
-          <div className="decision">
-            {unit && (
-              <small>
-                ATK {unit.atk}　 DEF {unit.def}　 Move {unit.speed}　 Morale {unit.morale}
-              </small>
-            )}
-            {move ? (
-              <>
-                <p>
-                  {move.path.map(coord).join(' → ')} · Cost {move.cost}
-                </p>
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() =>
-                    issue({ type: 'Move', payload: { actor, to: move.path[move.path.length - 1] } })
-                  }
-                >
-                  Move to {destination}
-                </button>
-              </>
-            ) : hit ? (
-              <>
-                <p>
-                  {names[hit.target]} · {at(target)?.hp} HP
-                </p>
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => issue({ type: 'Attack', payload: { actor, target: hit.target } })}
-                >
-                  Attack · {hit.damage} damage
-                </button>
-              </>
-            ) : (
+            )
+          })}
+        </div>
+        <div className="unit-data">
+          {unit ? (
+            <>
+              <div className="unit-title">
+                {names[unit.id]}{' '}
+                <span>
+                  <Heart />
+                  {unit.hp}
+                </span>
+              </div>
+              <div className="figures">
+                <span title="Attack">
+                  <Swords /> {unit.atk}
+                </span>
+                <span title="Defense">
+                  <Shield /> {unit.def}
+                </span>
+                <span title="Movement">
+                  <Footprints /> {unit.speed}
+                </span>
+                <span title="Morale">
+                  <Flag /> {unit.morale}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="unit-title">Unit fallen</div>
+          )}
+        </div>
+        <div className="decision" aria-live="polite">
+          {active ? (
+            <div className="resolution">
+              <small>{active.actor.enemy ? 'Enemy action' : 'In progress'}</small>
               <p>
-                {target !== undefined
-                  ? destination +
-                    ' · ' +
-                    (at(target)
-                      ? `${names[at(target)?.id ?? '']} is out of reach.`
-                      : 'No legal move here.')
-                  : !unit
-                    ? 'Select another unit.'
-                    : unit.attacked || (unit.moved && unit.range === 0)
-                      ? 'Choose another unit or end turn.'
-                      : unit.moved
-                        ? 'Attack an adjacent enemy or select another unit.'
-                        : 'Choose a dotted hex to move or an enemy marked ! to attack.'}
+                {names[active.actor.id]}{' '}
+                {active.type === 'move'
+                  ? `→ ${coord(active.path[active.path.length - 1])}`
+                  : `vs. ${names[active.victim.id]}`}
               </p>
-            )}
-            {target !== undefined && (
-              <button type="button" className="cancel" onClick={() => aim(undefined)}>
-                Cancel
+            </div>
+          ) : move ? (
+            <>
+              <div>
+                <small>
+                  Cost {move.cost} · {ground[terrain[move.path[move.path.length - 1]]]}
+                </small>
+                <p>{move.path.map(coord).join(' → ')}</p>
+              </div>
+              <button
+                type="button"
+                className="primary"
+                onClick={() =>
+                  issue({ type: 'Move', payload: { actor, to: move.path[move.path.length - 1] } })
+                }
+              >
+                Move to {destination}
               </button>
-            )}
-          </div>
-          <button type="button" className="secondary" onClick={() => issue({ type: 'EndTurn' })}>
-            End turn
+            </>
+          ) : hit ? (
+            <>
+              <div className="forecast">
+                <span style={{ backgroundImage: `url(${portrait})` }} />
+                <div>
+                  <small>{names[hit.target]}</small>
+                  <p>{enemy?.hp} HP</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="primary strike"
+                onClick={() => issue({ type: 'Attack', payload: { actor, target: hit.target } })}
+              >
+                Attack · {hit.damage} damage
+              </button>
+            </>
+          ) : (
+            <div className="guidance">
+              <small>{!b.tutorial ? 'Move Bayinnaung once' : 'Supply escort'}</small>
+              <p>{hint}</p>
+            </div>
+          )}
+          {target !== undefined && !busy && (
+            <button
+              type="button"
+              className="cancel"
+              aria-label="Cancel"
+              onClick={() => aim(undefined)}
+            >
+              <X />
+            </button>
+          )}
+        </div>
+        {busy ? (
+          <button type="button" className="end-turn" onClick={skip}>
+            Skip <SkipForward />
           </button>
-          {error && <p role="alert">{error}</p>}
-          <div className="log" aria-live="polite">
-            {view.events.map((e) => (
-              <p key={e.id}>
-                {names[e.actorId]}{' '}
-                {Array.isArray(e.payload)
-                  ? `moved to ${coord(e.payload[e.payload.length - 1])}`
-                  : e.type === 'attack'
-                    ? `hit ${names[e.targetIds[0]]} for ${e.payload}`
-                    : e.type}
-              </p>
-            ))}
-          </div>
-        </aside>
+        ) : (
+          <button
+            type="button"
+            className="end-turn"
+            disabled={!!b.result}
+            onClick={() => issue({ type: 'EndTurn' })}
+          >
+            End turn <ChevronsRight />
+          </button>
+        )}
       </div>
+      <div className="battle-sr" aria-live="polite">
+        {!busy && view.events.map(describe).join(' ')}
+      </div>
+      {info && (
+        <Dialog title="Battle guide" onClose={() => setInfo(false)}>
+          <div className="eyebrow">Battle 01 · {map.limit} turns</div>
+          <h2>Supply escort</h2>
+          <p>
+            {b.tutorial ? 'Commander moved.' : 'Move Bayinnaung once.'} Bring the supply cart to the
+            gold flag at {coord(goal)}. Keep both the cart and commander alive.
+          </p>
+          <p>
+            Choose a blue unit, then a blue dot. Check the route and confirm. Forests and hills cost
+            two movement points. Roads and plains cost one.
+          </p>
+          <p>
+            Strike a red target next to your soldiers before ending your turn. The cart cannot
+            attack. Stay near the commander for stronger attacks.
+          </p>
+          <p>
+            Use + to zoom, drag the map to pan and tap a portrait to find your troops. The numbers
+            below each name show attack, defense, movement and morale.
+          </p>
+          <div className="eyebrow">
+            <CornerDownRight />
+            Last order
+          </div>
+          {view.events.length ? (
+            view.events.map((e) => <p key={e.id}>{describe(e)}</p>)
+          ) : (
+            <p>Awaiting orders.</p>
+          )}
+          <button type="button" className="primary" onClick={() => setInfo(false)}>
+            Return to battle
+          </button>
+        </Dialog>
+      )}
       {restart && (
         <Dialog title="Restart mission" onClose={() => confirm(false)}>
           <h2>Restart mission?</h2>
@@ -306,7 +387,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           </button>
         </Dialog>
       )}
-      {b.result && (
+      {b.result && !busy && (
         <Dialog title={b.result} onClose={back}>
           <div className="eyebrow">B01 · Turn {b.turn}</div>
           <h2>{b.result === 'victory' ? 'Victory' : 'Defeat'}</h2>

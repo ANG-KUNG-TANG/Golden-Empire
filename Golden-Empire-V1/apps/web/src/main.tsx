@@ -6,6 +6,7 @@ import {
   parsePreferences,
   preferences,
 } from './persistence/preferences'
+import { mission } from './catalog'
 import { App } from './App'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/eb-garamond/latin-500.css'
@@ -29,7 +30,17 @@ async function boot() {
     db = undefined
   }
   const initial = parsePreferences(raw, matchMedia('(prefers-reduced-motion: reduce)').matches)
-  root.render(<App corrupt={corrupt} game={game} initial={initial} db={db} />)
+  const battlePreview =
+    !corrupt &&
+    (location.hash === '#battle' || document.querySelector('meta[name="battle-preview"]') !== null)
+  if (battlePreview) {
+    const saved = game.battle.read()
+    if (!saved.snapshot.battle)
+      game.battle.send(saved.revision, { type: 'Start', payload: { mission: mission.id } })
+  }
+  root.render(
+    <App battlePreview={battlePreview} corrupt={corrupt} game={game} initial={initial} db={db} />,
+  )
 }
 boot().catch(() =>
   root.render(

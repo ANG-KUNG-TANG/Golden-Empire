@@ -2,6 +2,60 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "valley",
+      "url": "/assets/art/valley.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Original generated B01 concept art"
+      ],
+      "license": "Project prototype art, rights review pending",
+      "status": "concept",
+      "bytes": 686724,
+      "fileHash": "sha256:2ebe68e0bbda7d497f259f436bbf84a63ae41d238b8b71db3f52aa715a435811",
+      "fallbackId": null
+    },
+    {
+      "assetId": "terrain",
+      "url": "/assets/art/terrain.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Original generated B01 concept art"
+      ],
+      "license": "Project prototype art, rights review pending",
+      "status": "concept",
+      "bytes": 413940,
+      "fileHash": "sha256:a7580e4f3400851834218fcc2d03eddc135c64737dcce633717f7577611fec40",
+      "fallbackId": null
+    },
+    {
+      "assetId": "escort",
+      "url": "/assets/art/escort.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Original generated B01 concept art"
+      ],
+      "license": "Project prototype art, rights review pending",
+      "status": "concept",
+      "bytes": 180704,
+      "fileHash": "sha256:70ae7faebb7764bbc46fec0efe7923bb3c0170ac42de2f51cb8f8e289addfb45",
+      "fallbackId": null
+    },
+    {
       "assetId": "toungoo-portrait",
       "url": "/assets/art/toungoo.webp",
       "relatedContentIds": [

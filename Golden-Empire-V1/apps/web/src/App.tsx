@@ -11,10 +11,16 @@ import { Campaign, Briefing } from './features/campaign/Campaign'
 import { General } from './features/generals/General'
 import { Armory } from './features/armory/Armory'
 
-type Props = { corrupt: boolean; game: Client; initial: Preferences; db?: IDBDatabase }
-export function App({ game, initial, db, corrupt }: Props) {
+type Props = {
+  battlePreview: boolean
+  corrupt: boolean
+  game: Client
+  initial: Preferences
+  db?: IDBDatabase
+}
+export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   const [match, setMatch] = useState(() => game.battle.read())
-  const [playing, setPlaying] = useState(false)
+  const [playing, setPlaying] = useState(battlePreview)
   const [warning, setWarning] = useState(corrupt)
   const [storageError, setStorageError] = useState(!db)
   function order(action: Order) {
@@ -95,7 +101,7 @@ export function App({ game, initial, db, corrupt }: Props) {
           </button>
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.2</span>
+          <span className="build">V1 · Preview 0.2.1</span>
           <button
             type="button"
             className="icon"
@@ -152,7 +158,7 @@ export function App({ game, initial, db, corrupt }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.2</div>
+          <div className="eyebrow">Golden Empires · 0.2.1</div>
           <h2>Display</h2>
           <label>
             Reduce motion
