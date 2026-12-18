@@ -153,7 +153,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     <div
       className="map-window"
       ref={viewport}
-      style={{ backgroundImage: `url(${asset('valley').url})` }}
+      style={{ backgroundImage: `url(${asset(mission >= 4 ? 'delta' : 'valley').url})` }}
       onPointerDown={(e) => {
         moving.current = false
         if (
@@ -196,7 +196,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           height: h,
           left: (size.w - w) / 2,
           top: (size.h - h) / 2,
-          backgroundImage: `url(${asset('valley').url})`,
+          backgroundImage: `url(${asset(mission >= 4 ? 'delta' : 'valley').url})`,
         }}
       >
         <canvas ref={groundLayer} {...resolution} />
@@ -251,7 +251,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           aria-label="Pan to map position"
           title="Tap the map to pan"
           style={{
-            backgroundImage: `linear-gradient(#14221277,#14221277), url(${asset('valley').url})`,
+            backgroundImage: `linear-gradient(#14221277,#14221277), url(${asset(mission >= 4 ? 'delta' : 'valley').url})`,
           }}
           onClick={(e) => {
             if (!e.detail) {

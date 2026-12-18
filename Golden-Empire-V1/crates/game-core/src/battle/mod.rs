@@ -1,5 +1,8 @@
 mod board;
 mod combat;
+mod restoration;
+use restoration::Realm;
+const BASE: [u8; 6] = [98, 92, 85, 97, 91, 95];
 use board::{distance, routes};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -35,6 +38,8 @@ pub struct Unit {
     range: i32,
     moved: bool,
     attacked: bool,
+    grade: &'static str,
+    kit: Vec<String>,
 }
 #[derive(Clone, Serialize, Debug)]
 pub struct Battle {
@@ -42,6 +47,10 @@ pub struct Battle {
     turn: u8,
     cooldown: u8,
     held: u8,
+    rallied: bool,
+    resolved: bool,
+    stability: u8,
+    restored: [bool; 2],
     units: Vec<Unit>,
     tutorial: bool,
     result: Option<&'static str>,
@@ -50,6 +59,7 @@ pub struct Battle {
 #[derive(Clone, Serialize, Debug)]
 pub struct Campaign {
     cleared: usize,
+    realm: Realm,
     command: bool,
     stats: [u8; 6],
     weapon: Option<String>,
@@ -59,8 +69,9 @@ impl Default for Campaign {
     fn default() -> Self {
         Self {
             cleared: 0,
+            realm: Realm::default(),
             command: false,
-            stats: [98, 92, 85, 97, 91, 95],
+            stats: BASE,
             weapon: None,
             battle: None,
         }
@@ -75,6 +86,15 @@ pub enum Action {
     Restart,
     EndTurn,
     Rally,
+    Negotiate,
+    Appoint,
+    Equip { slot: String, item: Option<String> },
+    Upgrade { item: String },
+    Train { stat: u8 },
+    ImproveRally,
+    Recruit { kind: String },
+    Reserve { kind: Option<String> },
+    Trade,
     Move { actor: String, to: usize },
     Attack { actor: String, target: String },
 }
@@ -92,43 +112,58 @@ type Events = Vec<Value>;
 
 impl Campaign {
     fn start(&mut self, m: usize) -> Check<()> {
-        if m >= missions().len() || m > self.cleared || m >= missions().len() {
+        if m >= missions().len() || m > self.cleared {
             return Err("Mission locked");
         }
-        let units = missions()[m]
-            .deployment
-            .iter()
+        let mut deployment = missions()[m].deployment.clone();
+        if m >= 4 {
+            if let Some(kind) = &self.realm.reserve {
+                deployment.push(("reserve".into(), kind.clone(), 18));
+            }
+        }
+        let stats = if m < 4 { BASE } else { self.stats };
+        let units = deployment
+            .into_iter()
             .map(|(id, kind, at)| {
                 let enemy = !matches!(
                     id.as_str(),
-                    "bayin" | "cart" | "guard" | "spear" | "bow" | "king"
+                    "bayin"
+                        | "cart"
+                        | "guard"
+                        | "spear"
+                        | "bow"
+                        | "king"
+                        | "horse"
+                        | "refuge"
+                        | "ward"
+                        | "market"
+                        | "reserve"
                 );
-                let (mut atk, mut def, speed, range) = match kind.as_str() {
-                    "U01" => (35, 35, 3, 1),
-                    "U02" => (55, 65, 3, 1),
-                    "U03" => (60, 80, 2, 1),
-                    "U04" => (65, 30, 3, 3),
-                    "Cart" => (0, 20, 2, 0),
-                    _ => unreachable!(),
-                };
+                let [mut atk, mut def, speed, range] = restoration::attributes(&kind);
                 if id == "bayin" {
-                    atk += self.stats[1] / 10;
-                    def += self.stats[2] / 10;
+                    atk += stats[1] / 10;
+                    def += stats[2] / 10;
                 }
-                Unit {
-                    id: id.clone(),
-                    kind: kind.clone(),
+                let mut unit = Unit {
                     enemy,
-                    at: *at,
+                    at,
                     hp: 100,
                     morale: 80,
                     atk,
                     def,
                     speed: if id == "king" { 0 } else { speed },
-                    range: if id == "king" { 0 } else { range },
+                    range: if id == "king" { 0 } else { range as i32 },
                     moved: false,
                     attacked: false,
+                    grade: "Recruit",
+                    kit: vec![],
+                    id,
+                    kind,
+                };
+                if m >= 4 {
+                    self.realm.prepare_unit(&mut unit);
                 }
+                unit
             })
             .collect();
         self.battle = Some(Battle {
@@ -136,6 +171,14 @@ impl Campaign {
             turn: 1,
             cooldown: 0,
             held: 0,
+            rallied: false,
+            resolved: false,
+            stability: if m == 8 {
+                20 + 2 * (stats[3] - BASE[3] + stats[4] - BASE[4])
+            } else {
+                0
+            },
+            restored: [false; 2],
             units,
             tutorial: false,
             result: None,
@@ -157,6 +200,18 @@ impl Campaign {
                 }
                 self.start(index)?
             }
+            Action::Equip { .. }
+            | Action::Upgrade { .. }
+            | Action::Train { .. }
+            | Action::ImproveRally
+            | Action::Recruit { .. }
+            | Action::Reserve { .. }
+            | Action::Trade => {
+                if self.battle.as_ref().is_some_and(|b| b.result.is_none()) {
+                    return Err("Finish the battle before preparing");
+                }
+                self.realm.prepare(self.cleared, action, &mut self.stats)?;
+            }
             Action::Leave if self.battle.is_some() => self.battle = None,
             Action::Restart => self.start(self.battle.as_ref().ok_or("No battle")?.mission)?,
             _ => {
@@ -165,6 +220,7 @@ impl Campaign {
                     return Err("Battle over");
                 }
                 let map = &missions()[b.mission];
+                let stats = if b.mission < 4 { &BASE } else { &self.stats };
                 match action {
                     Action::Move { actor, to } => {
                         let i = b.friendly(actor)?;
@@ -184,22 +240,29 @@ impl Campaign {
                             .iter()
                             .position(|u| &u.id == target)
                             .ok_or("Unknown target")?;
-                        b.strike(i, j, &self.stats, &mut events)?;
+                        b.strike(i, j, stats, &mut events)?;
                     }
                     Action::Rally => {
                         if b.mission == 0 || b.cooldown > 0 {
                             return Err("Rally unavailable");
                         }
+                        let amount = if b.mission < 4 {
+                            10
+                        } else {
+                            self.realm.rally_amount()
+                        };
                         let origin = b.units[b.friendly("bayin")?].at;
                         let mut targets = Vec::new();
                         for ally in &mut b.units {
                             if !ally.enemy
                                 && ally.id != "bayin"
+                                && ally.kind != "Site"
+                                && ally.kind != "Cart"
                                 && ally.hp > 0
                                 && ally.morale < 100
                                 && distance(origin, ally.at) <= 2
                             {
-                                ally.morale = (ally.morale + 10).min(100);
+                                ally.morale = (ally.morale + amount).min(100);
                                 targets.push(ally.id.clone());
                             }
                         }
@@ -207,10 +270,17 @@ impl Campaign {
                             return Err("No allies in range");
                         }
                         b.cooldown = 3;
-                        events.push(json!({"type":"rally","actorId":"bayin","targetIds":targets,"payload":10}));
+                        b.rallied = true;
+                        events.push(json!({"type":"rally","actorId":"bayin","targetIds":targets,"payload":amount}));
+                    }
+                    Action::Negotiate if b.mission == 5 && b.can_resolve() => {
+                        b.resolved = true;
+                    }
+                    Action::Appoint if b.mission == 8 && b.can_resolve() => {
+                        b.resolved = true;
                     }
                     Action::EndTurn => {
-                        b.enemy_turn(&self.stats, &mut events)?;
+                        b.enemy_turn(stats, &mut events)?;
                         b.cooldown = b.cooldown.saturating_sub(1);
                         if b.mission == 3 {
                             b.held = if b.occupies_goals() { b.held + 1 } else { 0 };
@@ -218,12 +288,14 @@ impl Campaign {
                     }
                     _ => return Err("Unavailable during a battle"),
                 }
+                b.restore_districts();
                 let end = matches!(action, Action::EndTurn);
                 if b.lost() {
                     b.result = Some("defeat")
-                } else if b.won() {
+                } else if b.won(end) {
                     b.result = Some("victory");
                     if self.cleared == b.mission {
+                        self.realm.award(b)?;
                         self.cleared += 1;
                         if self.cleared == 1 {
                             self.weapon = Some("W01".into())
@@ -266,7 +338,7 @@ impl Battle {
                 .any(|u| !u.enemy && u.hp > 0 && u.at == *n)
         })
     }
-    fn won(&self) -> bool {
+    fn won(&self, end: bool) -> bool {
         match self.mission {
             0 => {
                 self.tutorial
@@ -278,6 +350,14 @@ impl Battle {
             1 => self.units.iter().all(|u| !u.enemy || u.hp == 0),
             2 => self.occupies_goals(),
             3 => self.held >= 2,
+            4 => end && self.turn >= 5 && self.rallied,
+            5 | 8 => self.resolved,
+            6 | 7 => self.units.iter().any(|u| {
+                !u.enemy
+                    && u.range > 0
+                    && u.hp > 0
+                    && missions()[self.mission].goals.contains(&u.at)
+            }),
             _ => false,
         }
     }
@@ -322,7 +402,7 @@ pub struct Engine {
 impl Engine {
     pub fn view(&self) -> Value {
         json!({"ok":true,"revision":self.history.len(),"snapshot":self.state,"events":[],
-         "options":self.state.battle.as_ref().map(|b|b.options(&self.state.stats))})
+         "options":self.state.battle.as_ref().map(|b|b.options(if b.mission<4{&BASE}else{&self.state.stats}))})
     }
     pub fn execute(&mut self, command: Command) -> Check<Value> {
         let next = self.history.len() as u32 + 1;
@@ -342,13 +422,25 @@ impl Engine {
             e["sequence"] = json!(index)
         }
         self.state = draft;
-        self.history.push(command.action);
+
         if let Some(b) = &self.state.battle {
-            if let Some(result) = b.result {
+            if let Some(result) = b.result.filter(|_| {
+                !matches!(
+                    command.action,
+                    Action::Equip { .. }
+                        | Action::Upgrade { .. }
+                        | Action::Train { .. }
+                        | Action::ImproveRally
+                        | Action::Recruit { .. }
+                        | Action::Reserve { .. }
+                        | Action::Trade
+                )
+            }) {
                 let index = events.len();
                 events.push(json!({"id":format!("{next}-{index}"),"sequence":index,"type":result,"actorId":"bayin","targetIds":[],"payload":b.reward}));
             }
         }
+        self.history.push(command.action);
         let mut view = self.view();
         view["events"] = json!(events);
         Ok(view)

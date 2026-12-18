@@ -20,6 +20,12 @@ export const pitch = 100,
   hexHeight = 78
 export const names: Record<string, string> = {
   bayin: 'Bayinnaung',
+  horse: 'Cavalry',
+  captain: 'Captain',
+  refuge: 'Refuge',
+  ward: 'Weavers',
+  market: 'Market',
+  reserve: 'Reserve',
   guard: 'Infantry',
   bow: 'Archers',
   king: 'Tabinshwehti',
@@ -176,13 +182,31 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       oval(c, x, y + offset, 4.4, 3.7, '#bdffff', '#105c69', 1.6)
       oval(c, x, y + offset, 6.2, 5.25, 'transparent', '#ccffffb0', 0.9)
     }
-    if (board.goals.includes(n)) {
+    const site = units.find((u) => u.kind === 'Site' && u.hp && u.at === n)
+    if (site && atlas.naturalWidth) {
+      const s = atlas.naturalWidth / 2
+      c.drawImage(atlas, s, s, s, s, x - 37, y - 44, 74, 63)
+    }
+    if (board.goals.includes(n) || site) {
       ring(c, x, y + 4, '#ffdf5b', '#73441a', 40)
       destination(
         c,
         x,
         y + 25,
-        coord(n) + (tile === 'b' ? ' · Bridge' : tile === 'o' ? ' · Gate' : ' · Hold'),
+        coord(n) +
+          (site
+            ? ` · ${names[site.id]}`
+            : marks.mission === 8
+              ? n === 24
+                ? ' · Court'
+                : ' · Trust'
+              : marks.mission === 6
+                ? ' · Prome'
+                : tile === 'b'
+                  ? ' · Bridge'
+                  : tile === 'o'
+                    ? ' · Gate'
+                    : ' · Hold'),
       )
     }
     if (occupied && !busy) {
@@ -280,7 +304,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       dy = b.y - a.y
     if (beat.actor.id === u.id) {
       const amount =
-        u.id === 'bow'
+        u.kind === 'U04'
           ? 0
           : -0.065 * smooth(p / 0.18) +
             0.43 * smooth((p - 0.18) / 0.24) -
@@ -295,7 +319,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       m.stride = p * Math.PI * 5
       m.direction = Math.sign(dx)
       m.slope = dy / 60
-      if (u.id === 'bow') m.walk = 0
+      if (u.kind === 'U04') m.walk = 0
     } else if (beat.victim.id === u.id) {
       if (u.id !== 'cart') m.direction = -Math.sign(dx)
       if (p >= impact) {
@@ -348,7 +372,7 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       }
       c.globalAlpha = 1
     }
-    formation(c, u.id, u.enemy, m)
+    if (u.kind !== 'Site') formation(c, u.id, u.enemy, m, u.kind, u.kit)
     c.restore()
   }
   for (const { x, y, u } of troops) {
@@ -366,7 +390,7 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
     const a = center(beat.actor.at),
       b = center(beat.victim.at)
     c.save()
-    if (beat.actor.id === 'bow' && p > 0.16 && p < impact) {
+    if (beat.actor.kind === 'U04' && p > 0.16 && p < impact) {
       const t = (p - 0.16) / (impact - 0.16)
       for (const k of [-1, 0, 1]) {
         const x = a.x + (b.x - a.x) * t + k * 9,
@@ -381,7 +405,7 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       }
     }
     c.translate(b.x, b.y - 4)
-    clash(c, b.x - a.x, b.y - a.y, p, beat.damage, beat.actor.id === 'bow')
+    clash(c, b.x - a.x, b.y - a.y, p, beat.damage, beat.actor.kind === 'U04')
     c.restore()
   }
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Lock, Check, ChevronRight } from 'lucide-react'
 import type { Battle } from '../../adapters/wasm/battle'
-import boards from '../../../../../content/campaigns/B01-board.json'
+import allBoards from '../../../../../content/campaigns/B01-board.json'
 import './chapters.css'
 import { ArrowRight, Flag, MapPin, ScrollText, Sword, UserRound } from 'lucide-react'
 import { asset, character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
+const boards = allBoards.slice(0, 4)
 export function Campaign({
   progress,
   chapters,
@@ -157,6 +158,11 @@ export function Chapters({
   const resume = inProgress && current.mission === index
   return (
     <Dialog title="Act I missions" onClose={close}>
+      {cleared === 4 && (
+        <button type="button" className="secondary" onClick={close}>
+          Enter Act II <ArrowRight />
+        </button>
+      )}
       <div className="eyebrow">Act I · {cleared} / 4 complete</div>
       <div className="mission-list">
         {boards.map((entry, i) => (

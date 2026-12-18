@@ -1,0 +1,51 @@
+{
+  "gear": [
+    {
+      "id": "W01",
+      "name": "Commander’s sword",
+      "slot": "weapon",
+      "stat": "attack",
+      "bonus": 3,
+      "gate": 1
+    },
+    {
+      "id": "W02",
+      "name": "Royal spear",
+      "slot": "weapon",
+      "stat": "defense",
+      "bonus": 3,
+      "gate": 3
+    },
+    {
+      "id": "W03",
+      "name": "Round shield",
+      "slot": "protection",
+      "stat": "defense",
+      "bonus": 4,
+      "gate": 6
+    },
+    {
+      "id": "W09",
+      "name": "Royal banner",
+      "slot": "banner",
+      "stat": "morale",
+      "bonus": 3,
+      "gate": 4
+    },
+    {
+      "id": "W10",
+      "name": "Court-forged armor",
+      "slot": "protection",
+      "stat": "defense",
+      "bonus": 5,
+      "gate": 8
+    }
+  ],
+  "recruits": [
+    { "id": "U01", "name": "Militia", "price": 60, "stats": [35, 35, 3, 1] },
+    { "id": "U02", "name": "Infantry", "price": 100, "stats": [55, 65, 3, 1] },
+    { "id": "U03", "name": "Spearmen", "price": 120, "stats": [60, 80, 2, 1] },
+    { "id": "U04", "name": "Archers", "price": 140, "stats": [65, 30, 3, 3] },
+    { "id": "U05", "name": "Cavalry", "price": 220, "stats": [80, 55, 5, 1] }
+  ]
+}

@@ -58,3 +58,13 @@ writeFileSync(
       `<head><meta name="battle-preview" content="B02"><script type="application/json" id="act-checkpoint">${checkpoint}</script>`,
   ),
 )
+const actTwo = JSON.stringify(
+  JSON.parse(readFileSync('scripts/b05-checkpoint.json', 'utf8')),
+).replaceAll('<', '\\u003c')
+writeFileSync(
+  'dist/Golden_Empires_P4_B05.html',
+  html.replace(
+    '<head>',
+    () => `<head><script type="application/json" id="restoration-checkpoint">${actTwo}</script>`,
+  ),
+)

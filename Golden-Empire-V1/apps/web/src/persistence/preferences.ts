@@ -12,7 +12,11 @@ export function parsePreferences(raw: unknown, reduced: boolean): Preferences {
 export function openPreferences() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(
-      preview() ? 'golden-empires-demo-b02' : 'golden-empires-preferences',
+      actTwoPreview()
+        ? 'golden-empires-demo-b05'
+        : preview()
+          ? 'golden-empires-demo-b02'
+          : 'golden-empires-preferences',
       1,
     )
     request.onupgradeneeded = () => request.result.createObjectStore('preferences')
@@ -35,7 +39,18 @@ export function preferences(db: IDBDatabase, write?: Preferences | string, key =
 function preview() {
   return typeof document !== 'undefined' && !!document.querySelector('#act-checkpoint')
 }
-const pendingKey = preview() ? 'golden-empires:demo:pending' : 'golden-empires:B01:pending'
+export function actTwoPreview() {
+  return (
+    typeof document !== 'undefined' &&
+    (!!document.querySelector('#restoration-checkpoint') ||
+      new URLSearchParams(location.search).get('act') === '2')
+  )
+}
+const pendingKey = actTwoPreview()
+  ? 'golden-empires:restoration:pending'
+  : preview()
+    ? 'golden-empires:demo:pending'
+    : 'golden-empires:B01:pending'
 export async function saveBattle(db: IDBDatabase, raw: string) {
   try {
     localStorage.setItem(pendingKey, raw)
