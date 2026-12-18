@@ -39,13 +39,47 @@
       "stat": "defense",
       "bonus": 5,
       "gate": 8
+    },
+    {
+      "id": "W04",
+      "name": "Composite bow",
+      "slot": "weapon",
+      "stat": "attack",
+      "bonus": 4,
+      "gate": 10,
+      "only": "U04"
     }
   ],
   "recruits": [
-    { "id": "U01", "name": "Militia", "price": 60, "stats": [35, 35, 3, 1] },
-    { "id": "U02", "name": "Infantry", "price": 100, "stats": [55, 65, 3, 1] },
-    { "id": "U03", "name": "Spearmen", "price": 120, "stats": [60, 80, 2, 1] },
-    { "id": "U04", "name": "Archers", "price": 140, "stats": [65, 30, 3, 3] },
-    { "id": "U05", "name": "Cavalry", "price": 220, "stats": [80, 55, 5, 1] }
+    {
+      "id": "U01",
+      "name": "Militia",
+      "price": 60,
+      "stats": [35, 35, 3, 1]
+    },
+    {
+      "id": "U02",
+      "name": "Infantry",
+      "price": 100,
+      "stats": [55, 65, 3, 1]
+    },
+    {
+      "id": "U03",
+      "name": "Spearmen",
+      "price": 120,
+      "stats": [60, 80, 2, 1]
+    },
+    {
+      "id": "U04",
+      "name": "Archers",
+      "price": 140,
+      "stats": [65, 30, 3, 3]
+    },
+    {
+      "id": "U05",
+      "name": "Cavalry",
+      "price": 220,
+      "stats": [80, 55, 5, 1]
+    }
   ]
 }

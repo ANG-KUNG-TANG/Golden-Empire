@@ -84,14 +84,14 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     const point = center(focusCell.at)
     setCamera((old) => ({ ...old, x: point.x / width, y: point.y / height }))
   }, [focusCell])
-  const { actor, target, options, units, busy, mission } = marks
+  const { actor, target, options, units, busy, mission, north } = marks
   const terrain = maps[mission].terrain.join('').split('')
   useLayoutEffect(() => {
     const base = groundLayer.current?.getContext('2d')
     const c = unitsLayer.current?.getContext('2d')
     const plane = world.current
     if (!base || !c || !plane) return
-    const markers = { mission, actor, target, options, units, busy }
+    const markers = { north, mission, actor, target, options, units, busy }
     for (const ctx of [base, c])
       ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
     paintGround(base, loaded && atlas.current ? atlas.current : new Image(), markers)
@@ -128,6 +128,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     return () => cancelAnimationFrame(raf)
   }, [
     mission,
+    north,
     actor,
     target,
     options,
@@ -210,7 +211,13 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
             const hostile = !busy && options?.attacks.some((a) => a.target === unit?.id)
             const label = [
               key,
-              ground[tile],
+              mission === 9 && n === 12
+                ? north.depot
+                  ? 'Depot depleted'
+                  : 'Depot plus three food'
+                : tile === 't' && north.breached
+                  ? 'Breached fort'
+                  : ground[tile],
               unit && names[unit.id],
               unit && `${unit.hp} HP`,
               reachable && 'Move',

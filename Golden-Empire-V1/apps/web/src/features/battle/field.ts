@@ -1,6 +1,6 @@
 import maps from '../../../../../content/campaigns/B01-board.json'
 import { clamp, smooth, impact } from './playback'
-import type { Unit, BattleView } from '../../adapters/wasm/battle'
+import type { Battle, Unit, BattleView } from '../../adapters/wasm/battle'
 import {
   oval,
   shadow,
@@ -20,6 +20,9 @@ export const pitch = 100,
   hexHeight = 78
 export const names: Record<string, string> = {
   bayin: 'Bayinnaung',
+  watch: 'Relief guard',
+  garrison: 'Garrison',
+  marksmen: 'Hill archers',
   horse: 'Cavalry',
   captain: 'Captain',
   refuge: 'Refuge',
@@ -42,6 +45,8 @@ export const ground: Record<string, string> = {
   w: 'River',
   b: 'Bridge',
   h: 'Hill',
+  m: 'Mountain',
+  t: 'Fort',
   f: 'Forest',
 }
 export const coord = (n: number) => String.fromCharCode(65 + (n % 9)) + (1 + Math.floor(n / 9))
@@ -53,6 +58,7 @@ export function center(n: number) {
   }
 }
 export type Markers = {
+  north: Battle['north']
   mission: number
   actor: string
   target?: number
@@ -109,6 +115,48 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
   const reachable = new Set(busy ? [] : options?.moves.map((m) => m.path.at(-1)))
   c.lineJoin = 'round'
   c.lineCap = 'round'
+  if (marks.mission === 9) {
+    // Keep the current within the six river hexes. Draw both crossings on their centers.
+    const bank = (y: number) =>
+      500 - 18 * Math.cos(((y - center(4).y) * Math.PI) / 58.5) + 3 * Math.sin(y / 14)
+    const river = Array.from({ length: 100 }, (_, j) => j * 5 - 20).flatMap((y) => [bank(y), y])
+    for (const [tone, size] of [
+      ['#493d24', 87],
+      ['#b89652', 82],
+      ['#a0cbb4', 74],
+      ['#3b787b', 69],
+      ['#306a77', 54],
+      ['#265a6a', 29],
+    ] as const)
+      line(c, river, tone, size)
+    for (let j = 0; j < 120; j++) {
+      const y = j * 3.83,
+        offset = 27 * Math.sin(j * 257)
+      line(
+        c,
+        [bank(y) + offset, y, bank(y + 2) + offset + 5, y + 1, bank(y + 3) + offset + 9, y],
+        j % 2 ? '#d6fff057' : '#c3e4d040',
+        1.2,
+      )
+      if (j % 4 === 0) {
+        const x = bank(y) + (j % 8 === 0 ? 42 : -42)
+        oval(c, x, y, 4 + (j % 3), 2 + (j % 3), '#715e32', '#d2b278', 0.7)
+        line(
+          c,
+          [x - 3, y, x - 6, y - 5, x, y, x + 1, y - 9, x + 1, y, x + 5, y - 5],
+          '#535721',
+          1.3,
+        )
+      }
+    }
+    for (const n of [4, 22]) {
+      const { x, y } = center(n)
+      for (let i = -6; i <= 6; i++)
+        line(c, [x + i * 8, y - 14, x + i * 8, y + 14], i % 2 ? '#aa733e' : '#d8a65b', 7)
+      for (const k of [-15, 15]) line(c, [x - 52, y + k, x + 52, y + k], '#482819', 3)
+      destination(c, x, y + 23, `${coord(n)} · Ford`)
+    }
+  }
   if (marks.mission === 2) {
     const bank = (y: number) =>
       500 - 25 * Math.cos(((y - center(4).y) / (hexHeight * 0.75)) * Math.PI)
@@ -162,6 +210,70 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
   for (const [n, tile] of terrain.entries()) {
     const { x, y } = center(n)
     const occupied = units.some((u) => u.hp > 0 && u.at === n)
+    if (tile === 'm') {
+      c.save()
+      c.translate(x, y + 6)
+      for (const [dx, dy, peak] of [
+        [-19, 1, 28],
+        [17, 3, 36],
+        [0, 10, 50],
+      ]) {
+        const apex = dy - peak
+        c.beginPath()
+        c.moveTo(dx - 24, dy)
+        c.lineTo(dx, apex)
+        c.lineTo(dx + 24, dy)
+        c.closePath()
+        c.fillStyle = '#756746'
+        c.fill()
+        c.strokeStyle = '#443c28'
+        c.stroke()
+        c.beginPath()
+        c.moveTo(dx, apex)
+        c.lineTo(dx + 24, dy)
+        c.lineTo(dx - 4, dy)
+        c.closePath()
+        c.fillStyle = '#3e4536'
+        c.fill()
+        line(c, [dx - 13, dy - peak * 0.48, dx, apex, dx + 5, apex + 10], '#e8d8a6', 2)
+      }
+      c.restore()
+      destination(c, x, y + 25, 'Ridge · 3')
+    }
+    if (marks.mission === 9 && n === 12) {
+      if (!marks.north.depot) {
+        for (const [dx, dy] of [
+          [-13, 0],
+          [6, 1],
+          [-3, -14],
+        ]) {
+          c.fillStyle = '#b57637'
+          c.fillRect(x + dx, y + dy - 14, 16, 14)
+          c.strokeStyle = '#4f2c14'
+          c.lineWidth = 1.8
+          c.strokeRect(x + dx, y + dy - 14, 16, 14)
+          line(c, [x + dx, y + dy - 14, x + dx + 16, y + dy], '#f2bf71', 2)
+        }
+      }
+      destination(c, x, y + 22, marks.north.depot ? 'D2 · Empty' : 'D2 · +3')
+    }
+    if (tile === 't' && atlas.naturalWidth) {
+      const s = atlas.naturalWidth / 2
+      c.save()
+      if (marks.north.breached) c.globalAlpha = 0.55
+      c.drawImage(
+        atlas,
+        s,
+        s,
+        s,
+        s,
+        x - 44,
+        y - (marks.north.breached ? 22 : 59),
+        91,
+        marks.north.breached ? 34 : 77,
+      )
+      c.restore()
+    }
     if (tile === 'f' || tile === 'h') {
       const hill = tile === 'h',
         palm = !hill && n % 3 !== 1
@@ -188,25 +300,45 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       c.drawImage(atlas, s, s, s, s, x - 37, y - 44, 74, 63)
     }
     if (board.goals.includes(n) || site) {
-      ring(c, x, y + 4, '#ffdf5b', '#73441a', 40)
+      const control = marks.mission >= 10 ? marks.north.control[board.goals.indexOf(n)] : 0
+      ring(
+        c,
+        x,
+        y + 4,
+        control === 1 ? '#60f3e1' : control === -1 ? '#ff694a' : '#ffdf5b',
+        '#73441a',
+        40,
+      )
       destination(
         c,
         x,
         y + 25,
         coord(n) +
-          (site
-            ? ` · ${names[site.id]}`
-            : marks.mission === 8
-              ? n === 24
-                ? ' · Court'
-                : ' · Trust'
-              : marks.mission === 6
-                ? ' · Prome'
-                : tile === 'b'
-                  ? ' · Bridge'
-                  : tile === 'o'
-                    ? ' · Gate'
-                    : ' · Hold'),
+          (tile === 't'
+            ? marks.north.breached
+              ? ' · Open'
+              : ' · Fort'
+            : marks.mission === 9
+              ? ' · Exit'
+              : marks.mission >= 10
+                ? control === 1
+                  ? ' · Held'
+                  : control === -1
+                    ? ' · Foe'
+                    : ' · Post'
+                : site
+                  ? ` · ${names[site.id]}`
+                  : marks.mission === 8
+                    ? n === 24
+                      ? ' · Court'
+                      : ' · Trust'
+                    : marks.mission === 6
+                      ? ' · Prome'
+                      : tile === 'b'
+                        ? ' · Bridge'
+                        : tile === 'o'
+                          ? ' · Gate'
+                          : ' · Hold'),
       )
     }
     if (occupied && !busy) {

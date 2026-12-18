@@ -12,11 +12,13 @@ export function parsePreferences(raw: unknown, reduced: boolean): Preferences {
 export function openPreferences() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(
-      actTwoPreview()
-        ? 'golden-empires-demo-b05'
-        : preview()
-          ? 'golden-empires-demo-b02'
-          : 'golden-empires-preferences',
+      actThreePreview()
+        ? 'golden-empires-demo-b10'
+        : actTwoPreview()
+          ? 'golden-empires-demo-b05'
+          : preview()
+            ? 'golden-empires-demo-b02'
+            : 'golden-empires-preferences',
       1,
     )
     request.onupgradeneeded = () => request.result.createObjectStore('preferences')
@@ -46,11 +48,20 @@ export function actTwoPreview() {
       new URLSearchParams(location.search).get('act') === '2')
   )
 }
-const pendingKey = actTwoPreview()
-  ? 'golden-empires:restoration:pending'
-  : preview()
-    ? 'golden-empires:demo:pending'
-    : 'golden-empires:B01:pending'
+export function actThreePreview() {
+  return (
+    typeof document !== 'undefined' &&
+    (!!document.querySelector('#north-checkpoint') ||
+      new URLSearchParams(location.search).get('act') === '3')
+  )
+}
+const pendingKey = actThreePreview()
+  ? 'golden-empires:north:pending'
+  : actTwoPreview()
+    ? 'golden-empires:restoration:pending'
+    : preview()
+      ? 'golden-empires:demo:pending'
+      : 'golden-empires:B01:pending'
 export async function saveBattle(db: IDBDatabase, raw: string) {
   try {
     localStorage.setItem(pendingKey, raw)

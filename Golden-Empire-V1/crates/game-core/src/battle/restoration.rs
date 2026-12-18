@@ -10,6 +10,7 @@ struct Gear {
     stat: String,
     bonus: u8,
     gate: usize,
+    only: Option<String>,
 }
 #[derive(Deserialize)]
 struct Recruit {
@@ -68,6 +69,11 @@ pub(super) struct Realm {
     trained: [u8; 6],
     pub(super) equipped: BTreeMap<String, String>,
     upgrades: Vec<String>,
+    masterwork: Vec<String>,
+    pub(super) archers: bool,
+    pub(super) pass_supply: u8,
+    region: Option<north::Region>,
+    siege_workshop: bool,
     hired: Vec<String>,
     pub(super) reserve: Option<String>,
     survivals: BTreeMap<String, u8>,
@@ -91,6 +97,11 @@ impl Default for Realm {
             trained: [0; 6],
             equipped: BTreeMap::new(),
             upgrades: vec![],
+            masterwork: vec![],
+            archers: false,
+            region: None,
+            pass_supply: 0,
+            siege_workshop: false,
             hired: vec![],
             reserve: None,
             survivals: BTreeMap::new(),
@@ -143,6 +154,17 @@ impl Realm {
             self.cap = 20;
             self.council = true;
         }
+        if id == 11 {
+            self.siege_workshop = true;
+        }
+        if id == 12 {
+            self.pass_supply = b.north.food.unwrap_or(0);
+        }
+        if id == 13 {
+            self.rank = "Royal General";
+            self.cap = 30;
+            self.region = Some(b.north.region.clone());
+        }
         for u in &b.units {
             if !u.enemy
                 && u.hp > 0
@@ -165,8 +187,14 @@ impl Realm {
                 .count() as u8;
             optional = self.districts as u32;
         }
-        let finale = u32::from(id == 4 || id == 9);
-        let xp = if id <= 4 { 120 } else { 240 };
+        let finale = u32::from(id == 4 || id == 9 || id == 13);
+        let xp = if id <= 4 {
+            120
+        } else if id <= 9 {
+            240
+        } else {
+            360
+        };
         self.post(
             format!("B{id:02} · First victory"),
             150 + (30 * optional + 100 * finale) as i32,
@@ -185,13 +213,19 @@ impl Realm {
             .find(|g| g.id == id && g.gate <= cleared)
             .ok_or("Item unavailable in this era")
     }
-    pub(super) fn bonus(&self, stat: &str) -> u8 {
+    pub(super) fn bonus(&self, stat: &str, kind: &str) -> u8 {
         catalog()
             .gear
             .iter()
-            .filter(|g| g.stat == stat && self.equipped.get(&g.slot) == Some(&g.id))
+            .filter(|g| {
+                g.only.as_deref().map_or(true, |class| class == kind)
+                    && g.stat == stat
+                    && self.equipped.get(&g.slot) == Some(&g.id)
+            })
             .map(|g| {
-                if self.upgrades.contains(&g.id) {
+                if self.masterwork.contains(&g.id) {
+                    (g.bonus * 3 + 1) / 2
+                } else if self.upgrades.contains(&g.id) {
                     (g.bonus * 5 + 2) / 4
                 } else {
                     g.bonus
@@ -204,10 +238,15 @@ impl Realm {
             return;
         }
         if u.id == "bayin" {
-            u.atk += self.bonus("attack");
-            u.def += self.bonus("defense");
-            u.morale += self.bonus("morale");
-            u.kit = self.equipped.values().cloned().collect();
+            u.atk += self.bonus("attack", &u.kind);
+            u.def += self.bonus("defense", &u.kind);
+            u.morale += self.bonus("morale", &u.kind);
+            u.kit = self
+                .equipped
+                .values()
+                .filter(|s| s.as_str() != "W04" || u.kind == "U04")
+                .cloned()
+                .collect();
             return;
         }
         let survived = self.survivals.get(&u.id).copied().unwrap_or_default();
@@ -233,10 +272,29 @@ impl Realm {
             return Err("Complete B05 to open the treasury");
         }
         match action {
+            Action::Assign { kind, confirm } => {
+                if cleared < 10 || !matches!(kind.as_str(), "U02" | "U04") {
+                    return Err("Unlock archer command in B10");
+                }
+                let next = kind == "U04";
+                if self.archers == next {
+                    return Err("Already commanding this formation");
+                }
+                if !next && self.equipped.get("weapon").is_some_and(|id| id == "W04") {
+                    if !confirm {
+                        return Err("Confirm removal of W04");
+                    }
+                    self.equipped.remove("weapon");
+                }
+                self.archers = next;
+            }
             Action::Equip { slot, item } => {
                 if let Some(id) = item {
                     if self.gear(id, cleared)?.slot != *slot {
                         return Err("Incompatible equipment slot");
+                    }
+                    if self.gear(id, cleared)?.only.is_some() && !self.archers {
+                        return Err("Assign Bayinnaung to archers first");
                     }
                     self.equipped.insert(slot.clone(), id.clone());
                 } else if self.equipped.remove(slot).is_none() {
@@ -248,11 +306,19 @@ impl Realm {
                     return Err("Workshop requires B09");
                 }
                 self.gear(item, cleared)?;
-                if self.upgrades.contains(item) {
-                    return Err("Level 3 requires B13");
+                if self.masterwork.contains(item) {
+                    return Err("Level 4 requires B17");
                 }
-                self.post(format!("{item} · Level 2"), -80, -10, 0)?;
-                self.upgrades.push(item.clone());
+                if self.upgrades.contains(item) {
+                    if cleared < 13 {
+                        return Err("Level 3 requires B13");
+                    }
+                    self.post(format!("{item} · Level 3"), -160, -20, 0)?;
+                    self.masterwork.push(item.clone());
+                } else {
+                    self.post(format!("{item} · Level 2"), -80, -10, 0)?;
+                    self.upgrades.push(item.clone());
+                }
             }
             Action::Train { stat } => {
                 let index = *stat as usize;
@@ -330,5 +396,55 @@ impl Battle {
             .iter()
             .any(|u| u.id == "bayin" && u.hp > 0 && Some(&u.at) == gate)
             && (self.mission == 5 || (self.mission == 8 && self.stability >= 60))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn level_three_cost_and_rounding() {
+        let mut realm = Realm {
+            gold: 159,
+            materials: 20,
+            upgrades: vec!["W01".into()],
+            ..Default::default()
+        };
+        let action = Action::Upgrade { item: "W01".into() };
+        let mut stats = BASE;
+        assert!(realm.prepare(13, &action, &mut stats).is_err());
+        assert_eq!(
+            (realm.gold, realm.materials, realm.ledger.len()),
+            (159, 20, 0)
+        );
+        realm.gold = 160;
+        assert!(realm.prepare(12, &action, &mut stats).is_err());
+        realm.prepare(13, &action, &mut stats).unwrap();
+        assert_eq!((realm.gold, realm.materials), (0, 0));
+        realm.equipped.insert("weapon".into(), "W01".into());
+        assert_eq!(realm.bonus("attack", "U02"), 5);
+        assert!(realm.prepare(13, &action, &mut stats).is_err());
+    }
+    #[test]
+    fn elite_requires_both_gates_and_replaces_veteran_defense() {
+        for (count, cap, grade, attack, defense) in [
+            (3, 30, "Veteran", 65, 32),
+            (4, 20, "Veteran", 65, 32),
+            (4, 30, "Elite", 70, 32),
+        ] {
+            let mut state = Campaign {
+                cleared: 13,
+                ..Default::default()
+            };
+            state.realm.survivals.insert("bow".into(), count);
+            state.realm.cap = cap;
+            state.start(10).unwrap();
+            let battle = state.battle.unwrap();
+            let unit = battle.units.iter().find(|u| u.id == "bow").unwrap();
+            assert_eq!(
+                (unit.grade, unit.atk, unit.def, unit.morale),
+                (grade, attack, defense, 85)
+            )
+        }
     }
 }

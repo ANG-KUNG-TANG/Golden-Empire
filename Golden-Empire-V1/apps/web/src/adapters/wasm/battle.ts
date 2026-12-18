@@ -1,5 +1,19 @@
 import { BattleSession } from './generated/game_wasm'
+export type Region = {
+  owner: string
+  ruler: string
+  relationship: 'Independent' | 'Tributary' | 'Allied'
+  contested: boolean
+  loyalty: number
+  stability: number
+  supply: number
+}
 export type Realm = {
+  masterwork: string[]
+  archers: boolean
+  passSupply: number
+  region: Region | null
+  siegeWorkshop: boolean
   gold: number
   materials: number
   xp: number
@@ -21,6 +35,10 @@ export type Realm = {
   council: boolean
 }
 export type Order =
+  | { type: 'Breach'; payload: { actor: string } }
+  | { type: 'Assign'; payload: { kind: 'U02' | 'U04'; confirm: boolean } }
+  | { type: 'Terms'; payload: { tribute: boolean } }
+  | { type: 'Settle' | 'Oath' | 'Relief' | 'Ratify' }
   | { type: 'Negotiate' | 'Appoint' | 'ImproveRally' | 'Trade' }
   | { type: 'Train'; payload: { stat: number } }
   | { type: 'Upgrade'; payload: { item: string } }
@@ -48,6 +66,15 @@ export type Unit = {
   def: number
 }
 export type Battle = {
+  north: {
+    food: number | null
+    depot: boolean
+    breached: boolean
+    control: number[]
+    region: Region
+    relief: boolean
+    oath: boolean
+  }
   mission: number
   cooldown: number
   held: number
@@ -74,7 +101,11 @@ export type BattleView = {
   }
   options: Record<
     string,
-    { moves: { cost: number; path: number[] }[]; attacks: { target: string; damage: number }[] }
+    {
+      breach: boolean
+      moves: { cost: number; path: number[] }[]
+      attacks: { target: string; damage: number }[]
+    }
   > | null
   events: {
     id: string

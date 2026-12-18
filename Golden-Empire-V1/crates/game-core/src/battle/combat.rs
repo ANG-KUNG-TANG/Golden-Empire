@@ -22,6 +22,7 @@ impl Battle {
         }
         let defense = match tile(&missions()[self.mission], t.at) {
             b'f' => 110,
+            b't' if !self.north.breached => 125,
             b'o' => 115,
             _ => 100,
         };
