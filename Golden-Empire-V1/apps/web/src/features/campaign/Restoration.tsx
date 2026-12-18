@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import {
+  Layers3,
   ArrowRight,
   ChevronLeft,
   Coins,
@@ -21,7 +22,7 @@ import { NorthernAtlas } from './NorthernAtlas'
 import { actTwoPreview } from '../../persistence/preferences'
 import { asset, battleId } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
-import { formation } from '../battle/miniatures'
+import { FormationPreview } from './FormationPreview'
 import boards from '../../../../../content/campaigns/B01-board.json'
 import catalog from '../../../../../content/campaigns/restoration.json'
 import './restoration.css'
@@ -41,62 +42,42 @@ const tabs = [
   ['Barracks', Users],
   ['Workshop', Anvil],
 ] as const
-type Tab = (typeof tabs)[number][0]
+export type Tab = (typeof tabs)[number][0]
 type Proposal = { title: string; details: string; action: Order; gold?: number; materials?: number }
 type Props = {
+  chooseAct: () => void
+  initialIndex?: number
+  initialTab?: Tab
   snapshot: BattleView['snapshot']
   earlier: () => void
   begin: (i: number) => void
   order: (action: Order) => boolean
 }
 
-function Loadout({ items, archers }: { items: Record<string, string>; archers: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const c = ref.current?.getContext('2d')
-    if (!c) return
-    c.setTransform(3.2, 0, 0, 3.2, 180, 192)
-    c.clearRect(-60, -60, 120, 92)
-    c.lineCap = 'round'
-    c.lineJoin = 'round'
-    formation(
-      c,
-      'bayin',
-      false,
-      {
-        time: 1,
-        walk: 0,
-        stride: 0,
-        attack: 0,
-        hurt: 0,
-        fall: 0,
-        direction: 1,
-        slope: 0,
-        hp: 100,
-        initialHp: 100,
-        loss: 0,
-      },
-      archers ? 'U04' : 'U02',
-      Object.values(items),
-    )
-  }, [items, archers])
-  return <canvas width="360" height="270" ref={ref} aria-label="Equipped formation" />
-}
 function signed(n: number) {
   return n > 0 ? `+${n}` : String(n)
 }
-export function Restoration({ snapshot, earlier, begin, order }: Props) {
+export function Restoration({
+  snapshot,
+  earlier,
+  begin,
+  order,
+  chooseAct,
+  initialIndex,
+  initialTab,
+}: Props) {
   const { cleared, battle, realm: r, stats } = snapshot
   const active = battle?.result === null
   const [index, select] = useState(
-    active && battle.mission >= 4
-      ? battle.mission
-      : cleared === 9 && actTwoPreview() && battle?.mission === 8
-        ? 8
-        : Math.min(cleared, 12),
+    initialIndex ??
+      (active && battle.mission >= 4
+        ? battle.mission
+        : cleared === 9 && actTwoPreview() && battle?.mission === 8
+          ? 8
+          : Math.min(cleared, 12)),
   )
   const north = index >= 9
-  const [tab, setTab] = useState<Tab>('Campaign map')
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'Campaign map')
   const [pending, ask] = useState<Proposal>()
   const [done, report] = useState('')
   const map = boards[index]
@@ -124,7 +105,13 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
     <main className="restoration">
       <div className="restoration-head">
         <div>
-          <div className="era">{north ? 'Act III　/　1553–1557' : 'Act II　/　1550–1552'}</div>
+          <div className="act-heading">
+            <div className="era">{north ? 'Act III　/　1553–1557' : 'Act II　/　1550–1552'}</div>
+            <button type="button" className="choose-act" onClick={chooseAct}>
+              <Layers3 />
+              Choose act
+            </button>
+          </div>
           <h1>{north ? 'The Northern Kingdoms' : 'The Broken Crown'}</h1>
         </div>
         <div className="purse">
@@ -264,7 +251,9 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                   </button>
                 )}
                 <span>
-                  {r.council ? 'Council appointed' : `${cleared - 4} / 5 missions complete`}
+                  {r.council
+                    ? 'Council appointed'
+                    : `${Math.min(cleared - 4, 5)} / 5 missions complete`}
                 </span>
               </div>
             </div>
@@ -290,7 +279,7 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                   : `${r.xp} / ${cost} XP to next level`}
               </p>
               <progress max={cost} value={Math.min(cost, r.xp)} />
-              <Loadout items={r.equipped} archers={r.archers} />
+              <FormationPreview items={r.equipped} kind={r.archers ? 'U04' : 'U02'} />
               <p>
                 {['weapon', 'protection', 'banner']
                   .map((slot) => r.equipped[slot] || `No ${slot}`)

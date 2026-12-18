@@ -1,8 +1,8 @@
-import { Restoration } from './features/campaign/Restoration'
+import { Restoration, type Tab } from './features/campaign/Restoration'
 import { Battlefield } from './features/battle/Battlefield'
 import type { Order } from './adapters/wasm/battle'
 import { useState } from 'react'
-import { Map as CampaignMap, Settings2, Swords } from 'lucide-react'
+import { Map as CampaignMap, Settings2, Swords, Crown, BookOpen, Users } from 'lucide-react'
 import type { Client, Action } from './adapters/wasm'
 import { Council } from './features/campaign/Council'
 import { mission, asset, battleId } from './catalog'
@@ -12,6 +12,21 @@ import { Dialog } from './state/ui/Dialog'
 import { Campaign, Briefing, Chapters } from './features/campaign/Campaign'
 import { General } from './features/generals/General'
 import { Armory } from './features/armory/Armory'
+
+import { Acts, PreviewBanner } from './features/campaign/Acts'
+import { FieldGuide } from './features/guide/FieldGuide'
+import { Troops } from './features/guide/Troops'
+import { Generals } from './features/guide/Generals'
+import './features/guide/guide.css'
+
+const pages = [
+  ['Campaign', CampaignMap],
+  ['Generals', Crown],
+  ['Troops', Users],
+  ['Armory', Swords],
+  ['Field Guide', BookOpen],
+] as const
+type Page = (typeof pages)[number][0] | 'Acts'
 
 type Props = {
   battlePreview: boolean
@@ -39,7 +54,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   const [view, setView] = useState(() => game.read())
   const [prefs, setPrefs] = useState(initial)
   const [saved, setSaved] = useState(!!db)
-  const [page, setPage] = useState<'Campaign' | 'Armory'>('Campaign')
+  const [page, setPage] = useState<Page>('Campaign')
   const [panel, setPanel] = useState<'General' | 'Settings' | null>(null)
   const [error, setError] = useState('')
   function send(type: Action) {
@@ -56,7 +71,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   function inspect() {
     if (view.snapshot.selectedMissionId && !send('ClearMission')) return
     setPanel(null)
-    setPage('Armory')
+    navigate('Armory')
   }
   function change(next: Preferences) {
     setPrefs(next)
@@ -68,6 +83,26 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   }
   const [chapters, showChapters] = useState(false)
   const current = match.snapshot.battle
+  const [destination, setDestination] = useState<{ index?: number; tab?: Tab }>({})
+  function navigate(next: Page) {
+    setPage(next)
+    window.scrollTo(0, 0)
+  }
+  function campaign(index?: number, tab?: Tab) {
+    setDestination({ index: index !== undefined && index >= 4 ? index : undefined, tab })
+    showChapters(index !== undefined && index < 4)
+    navigate('Campaign')
+  }
+  function prepare(tab: Tab) {
+    campaign(undefined, tab)
+  }
+  function chooseAct() {
+    navigate('Acts')
+  }
+  function play() {
+    setDestination({})
+    setPlaying(true)
+  }
   if (playing && current?.mission === 12)
     return (
       <Council
@@ -95,7 +130,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     )
   return (
     <div
-      className={`app ${page === 'Campaign' ? 'home' : 'workshop'}${prefs.reduced ? ' reduced' : ''}`}
+      className={`app ${page === 'Campaign' ? 'home' : page === 'Armory' ? 'workshop' : 'archive'}${prefs.reduced ? ' reduced' : ''}`}
     >
       <div
         className="backdrop"
@@ -105,22 +140,21 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       />
       <header>
         <Crest />
-        <nav aria-label="Main">
-          <button
-            type="button"
-            aria-pressed={page === 'Campaign'}
-            onClick={() => setPage('Campaign')}
-          >
-            <CampaignMap />
-            Campaign
-          </button>
-          <button type="button" aria-pressed={page === 'Armory'} onClick={inspect}>
-            <Swords />
-            Armory
-          </button>
+        <nav className="main-nav" aria-label="Main">
+          {pages.map(([name, Icon]) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={page === name || (page === 'Acts' && name === 'Campaign')}
+              onClick={() => (name === 'Armory' ? inspect() : navigate(name))}
+            >
+              <Icon />
+              {name}
+            </button>
+          ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.5.0</span>
+          <span className="build">V1 · Preview 0.5.1</span>
           <button
             type="button"
             className="icon"
@@ -131,9 +165,32 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           </button>
         </div>
       </header>
-      {page === 'Campaign' ? (
-        match.snapshot.cleared >= 4 ? (
+      <PreviewBanner unsafe={storageError || corrupt} />
+      {page === 'Acts' && (
+        <Acts
+          snapshot={match.snapshot}
+          open={campaign}
+          unsafe={storageError || corrupt}
+          guide={() => navigate('Field Guide')}
+        />
+      )}
+      {page === 'Field Guide' && (
+        <FieldGuide troops={() => navigate('Troops')} chooseAct={chooseAct} />
+      )}
+      {page === 'Troops' && (
+        <Troops snapshot={match.snapshot} prepare={prepare} guide={() => navigate('Field Guide')} />
+      )}
+      {page === 'Generals' && (
+        <Generals snapshot={match.snapshot} prepare={prepare} troops={() => navigate('Troops')} />
+      )}
+      {page === 'Armory' && <Armory prefs={prefs} />}
+      {page === 'Campaign' &&
+        (match.snapshot.cleared >= 4 ? (
           <Restoration
+            key={String(destination.index) + destination.tab}
+            chooseAct={chooseAct}
+            initialIndex={destination.index}
+            initialTab={destination.tab}
             snapshot={match.snapshot}
             order={order}
             earlier={() => showChapters(true)}
@@ -142,11 +199,12 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
                 (i === current?.mission && !current.result) ||
                 order({ type: 'Start', payload: { mission: battleId(i) } })
               )
-                setPlaying(true)
+                play()
             }}
           />
         ) : (
           <Campaign
+            chooseAct={chooseAct}
             chapters={() => showChapters(true)}
             cleared={Math.min(4, match.snapshot.cleared)}
             progress={
@@ -171,12 +229,10 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
             }
             onGeneral={() => setPanel('General')}
           />
-        )
-      ) : (
-        <Armory prefs={prefs} />
-      )}
+        ))}
       {chapters && (
         <Chapters
+          nextAct={() => campaign(Math.min(8, match.snapshot.cleared))}
           cleared={Math.min(4, match.snapshot.cleared)}
           current={current}
           close={() => showChapters(false)}
@@ -185,7 +241,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
               if (!order({ type: 'Start', payload: { mission: battleId(i) } })) return
             }
             showChapters(false)
-            setPlaying(true)
+            play()
           }}
         />
       )}
@@ -204,8 +260,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           unlocked={match.snapshot.command}
           begin={() => {
             if (!send('ClearMission')) return
-            if (current || order({ type: 'Start', payload: { mission: mission.id } }))
-              setPlaying(true)
+            if (current || order({ type: 'Start', payload: { mission: mission.id } })) play()
           }}
           close={() => send('ClearMission')}
           inspect={inspect}
@@ -216,7 +271,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.5.0</div>
+          <div className="eyebrow">Golden Empires · 0.5.1</div>
           <h2>Display</h2>
           <label>
             Reduce motion

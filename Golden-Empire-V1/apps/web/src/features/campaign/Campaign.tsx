@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Lock, Check, ChevronRight } from 'lucide-react'
+import { Layers3, Lock, Check, ChevronRight } from 'lucide-react'
 import type { Battle } from '../../adapters/wasm/battle'
 import allBoards from '../../../../../content/campaigns/B01-board.json'
 import './chapters.css'
@@ -9,12 +9,14 @@ import { Dialog } from '../../state/ui/Dialog'
 
 const boards = allBoards.slice(0, 4)
 export function Campaign({
+  chooseAct,
   progress,
   chapters,
   cleared,
   onSelect,
   onGeneral,
 }: {
+  chooseAct: () => void
   chapters: () => void
   cleared: number
   progress: string
@@ -43,9 +45,14 @@ export function Campaign({
             <UserRound /> View general
           </button>
         </div>
-        <button type="button" className="chapter-link" onClick={chapters}>
-          Campaign map · {cleared}/4 <ChevronRight />
-        </button>
+        <div className="chapter-links">
+          <button type="button" className="chapter-link" onClick={chapters}>
+            Campaign map · {cleared}/4 <ChevronRight />
+          </button>
+          <button type="button" className="choose-act" onClick={chooseAct}>
+            <Layers3 /> Choose act
+          </button>
+        </div>
       </div>
       <section className="summary" aria-label="Mission details">
         <div className="label-rule">
@@ -143,14 +150,16 @@ export function Chapters({
   current,
   close,
   begin,
+  nextAct,
 }: {
+  nextAct: () => void
   cleared: number
   current: Battle | null
   close: () => void
   begin: (i: number) => void
 }) {
   const [index, select] = useState(
-    current && !current.result ? current.mission : Math.min(cleared, 3),
+    current && !current.result && current.mission < 4 ? current.mission : Math.min(cleared, 3),
   )
   const board = boards[index]
   const inProgress = current && !current.result
@@ -159,7 +168,7 @@ export function Chapters({
   return (
     <Dialog title="Act I missions" onClose={close}>
       {cleared === 4 && (
-        <button type="button" className="secondary" onClick={close}>
+        <button type="button" className="secondary" onClick={nextAct}>
           Enter Act II <ArrowRight />
         </button>
       )}
