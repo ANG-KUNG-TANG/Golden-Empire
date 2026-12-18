@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { openGame } from './adapters/wasm'
 import {
+  previewAct,
   actThreePreview,
   actTwoPreview,
   restoreBattle,
@@ -35,17 +36,21 @@ async function boot() {
   const restoration = actThreePreview()
     ? (document.querySelector('#north-checkpoint')?.textContent ??
       JSON.stringify((await import('../../../scripts/b10-checkpoint.json')).default))
-    : (document.querySelector('#restoration-checkpoint')?.textContent ??
-      (actTwoPreview()
-        ? JSON.stringify((await import('../../../scripts/b05-checkpoint.json')).default)
-        : null))
+    : actTwoPreview()
+      ? (document.querySelector('#restoration-checkpoint')?.textContent ??
+        JSON.stringify((await import('../../../scripts/b05-checkpoint.json')).default))
+      : null
   if (!corrupt && restoration && !game.battle.read().revision && !game.battle.load(restoration))
     throw new Error('Invalid campaign checkpoint')
+  const hasChoice = ['main', '2', '3'].includes(
+    new URLSearchParams(location.search).get('act') ?? '',
+  )
   const battlePreview =
     !corrupt &&
-    (location.hash === '#battle' || document.querySelector('meta[name="battle-preview"]') !== null)
+    (location.hash === '#battle' ||
+      (!hasChoice && document.querySelector('meta[name="battle-preview"]') !== null))
   if (battlePreview) {
-    const checkpoint = document.querySelector('#act-checkpoint')?.textContent
+    const checkpoint = previewAct() === 1 && document.querySelector('#act-checkpoint')?.textContent
     if (checkpoint && !game.battle.read().snapshot.battle && !game.battle.load(checkpoint))
       throw new Error('Invalid preview checkpoint')
     const saved = game.battle.read()

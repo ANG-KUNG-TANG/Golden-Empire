@@ -37,24 +37,40 @@ export function preferences(db: IDBDatabase, write?: Preferences | string, key =
   })
 }
 
-// Preserve the last committed order during a reload before IndexedDB completes.
+// An explicit choice must also override the starting point of an offline HTML file.
+export function previewAct() {
+  if (typeof document === 'undefined') return null
+  const act = new URLSearchParams(location.search).get('act')
+  if (act === 'main') return null
+  if (act === '2' || act === '3') return Number(act)
+  if (document.querySelector('#north-checkpoint')) return 3
+  if (document.querySelector('#restoration-checkpoint')) return 2
+  if (document.querySelector('#act-checkpoint')) return 1
+  return null
+}
+export function campaignURL(act: 'main' | 2 | 3) {
+  const url = new URL(location.href)
+  url.hash = ''
+  if (
+    act === 'main' &&
+    !document.querySelector(
+      '#north-checkpoint,#restoration-checkpoint,#act-checkpoint,meta[name="battle-preview"]',
+    )
+  )
+    url.searchParams.delete('act')
+  else url.searchParams.set('act', String(act))
+  return url.href
+}
 function preview() {
-  return typeof document !== 'undefined' && !!document.querySelector('#act-checkpoint')
+  return previewAct() === 1
 }
 export function actTwoPreview() {
-  return (
-    typeof document !== 'undefined' &&
-    (!!document.querySelector('#restoration-checkpoint') ||
-      new URLSearchParams(location.search).get('act') === '2')
-  )
+  return previewAct() === 2
 }
 export function actThreePreview() {
-  return (
-    typeof document !== 'undefined' &&
-    (!!document.querySelector('#north-checkpoint') ||
-      new URLSearchParams(location.search).get('act') === '3')
-  )
+  return previewAct() === 3
 }
+// Preserve the last committed order during a reload before IndexedDB completes.
 const pendingKey = actThreePreview()
   ? 'golden-empires:north:pending'
   : actTwoPreview()

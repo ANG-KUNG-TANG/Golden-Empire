@@ -1,0 +1,150 @@
+import { ArrowLeft, ArrowRight, BookOpen, Check, LockKeyhole, Eye, Flag } from 'lucide-react'
+import type { BattleView } from '../../adapters/wasm/battle'
+import { asset, battleId } from '../../catalog'
+import { campaignURL, previewAct } from '../../persistence/preferences'
+
+const acts = [
+  {
+    numeral: 'I',
+    title: 'The Making of a Commander',
+    years: '1530s',
+    start: 0,
+    end: 4,
+    art: 'toungoo-portrait',
+  },
+  { numeral: 'II', title: 'The Broken Crown', years: '1550–1552', start: 4, end: 9, art: 'court' },
+  {
+    numeral: 'III',
+    title: 'The Northern Kingdoms',
+    years: '1553–1557',
+    start: 9,
+    end: 13,
+    art: 'realm',
+  },
+]
+
+export function PreviewBanner({ unsafe }: { unsafe: boolean }) {
+  const act = previewAct()
+  if (!act) return null
+  return (
+    <div className="save-strip">
+      <span>
+        <Eye />
+        Act {acts[act - 1].numeral} preview · {unsafe ? 'Session only' : 'Separate save'}
+      </span>
+      <a href={campaignURL('main')} target={unsafe ? '_blank' : undefined} rel="noopener">
+        <ArrowLeft />
+        Main campaign{unsafe ? ' · New tab' : ''}
+      </a>
+    </div>
+  )
+}
+
+export function Acts({
+  snapshot,
+  open,
+  unsafe,
+  guide,
+}: {
+  snapshot: BattleView['snapshot']
+  open: (index?: number) => void
+  unsafe: boolean
+  guide: () => void
+}) {
+  const { battle, cleared } = snapshot
+  const current = battle && !battle.result ? battle.mission : Math.min(12, cleared)
+  return (
+    <main className="folio">
+      <div className="folio-heading">
+        <div>
+          <div className="eyebrow">
+            <span className="ornament" />
+            {previewAct() ? 'Preview progress' : 'Campaign progress'} · {cleared} / 13
+          </div>
+          <h1>Choose act</h1>
+        </div>
+        <button type="button" className="folio-link" onClick={() => open()}>
+          <ArrowLeft />
+          Back to campaign
+        </button>
+      </div>
+      <div className="act-shelf">
+        {acts.map(({ numeral, title, years, start, end, art }, i) => {
+          const locked = cleared < start
+          const selected = current >= start && current < end
+          const completed = Math.min(end - start, Math.max(0, cleared - start))
+          const next = selected ? current : Math.min(cleared, end - 1)
+          return (
+            <section
+              key={title}
+              className="act-cover"
+              data-current={selected}
+              style={{
+                backgroundImage: `linear-gradient(180deg, #070e1199, #14150a05 24%, #0b1315e8 65%, #0c1415 100%), url(${asset(art).url})`,
+              }}
+            >
+              <div className="act-period">
+                <span>Act {numeral}</span>
+                <span>{years}</span>
+              </div>
+              <div className="act-copy">
+                <div className="eyebrow">
+                  {locked ? <LockKeyhole /> : completed === end - start ? <Check /> : <Flag />}
+                  {battle?.result === null && selected
+                    ? 'In progress'
+                    : locked
+                      ? 'Locked'
+                      : completed === end - start
+                        ? 'Complete'
+                        : 'Current act'}{' '}
+                  · {battleId(start)}–{battleId(end - 1)}
+                </div>
+                <h2>{title}</h2>
+                <div className="act-bars" aria-hidden="true">
+                  {Array.from({ length: end - start }, (_, n) => (
+                    <span key={battleId(n + start)} data-earned={n < completed} />
+                  ))}
+                </div>
+                <p>
+                  {locked
+                    ? `Finish ${battleId(start - 1)} to unlock in this campaign.`
+                    : `${completed} of ${end - start} missions complete`}
+                </p>
+                {locked ? (
+                  <a
+                    href={campaignURL(i === 1 ? 2 : 3)}
+                    target={unsafe ? '_blank' : undefined}
+                    rel="noopener"
+                    className="secondary"
+                  >
+                    <Eye />
+                    Preview Act {numeral} <ArrowRight />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className={selected ? 'primary' : 'secondary'}
+                    onClick={() => open(next)}
+                  >
+                    Open Act {numeral} <ArrowRight />
+                  </button>
+                )}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+      <div className="folio-foot">
+        <p>
+          {unsafe
+            ? 'Saving is unavailable. Previews open in a new tab. Keep this tab open to retain progress.'
+            : 'Each preview uses its own save. Victories there stay separate from your main campaign.'}
+        </p>
+        <button className="folio-link" type="button" onClick={guide}>
+          <BookOpen />
+          Study Act III
+        </button>
+      </div>
+    </main>
+  )
+}

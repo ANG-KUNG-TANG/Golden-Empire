@@ -1,6 +1,8 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Phase 5 · 0.5.0**
+**V1 · Phase 5.1 · 0.5.1**
+
+Select **Campaign → Choose act** to open an earned act or try a separate Act II or III preview. **Generals** shows the active commander. **Troops** lets you compare formations and equipment. **Field Guide** lets you try routes, fort defenses and council choices without altering your save. See [P5.1 installation and checks](docs/P5_1.md).
 
 The Northern Kingdoms adds B10–B13. [Start Act III](http://localhost:5173/?act=3) using the default development port, or continue the main campaign after B09. The shortcut has a separate save. See [Phase 5 setup and walkthrough](docs/P5.md) for ZIP installation, code locations and a tested route through all four missions.
 
