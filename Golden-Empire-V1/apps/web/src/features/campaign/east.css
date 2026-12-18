@@ -1,0 +1,270 @@
+.eastern .court {
+  min-height: 146px;
+  background-position: center 35%;
+}
+.eastern .court[data-crop='true'] {
+  background-size: 184%;
+  background-position: right 47%;
+}
+.eastern .eastern-route {
+  aspect-ratio: 2.16;
+  min-height: 300px;
+  background-position: 70% center;
+}
+.east-houses,
+.east-houses span,
+.pact .era,
+.council-actions strong,
+.compact-title,
+.council-actions,
+.pact .terms button,
+.assignment {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.east-houses {
+  gap: 15px;
+  flex-wrap: wrap;
+  color: #86d4bd;
+  margin: 10px 0 3px;
+  font-size: 12px;
+}
+.east-houses span + span {
+  color: #f1cea2;
+}
+.east-houses svg,
+.pact .era svg,
+.council-actions strong svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+.eastern-council {
+  background-position: center;
+  background-attachment: fixed;
+}
+.compact-title {
+  justify-content: space-between;
+  margin: clamp(18px, 4vh, 42px) 0 22px;
+  gap: 25px;
+}
+.compact-title h1 {
+  margin-top: 0;
+}
+.compact-title p {
+  max-width: 66ch;
+}
+.pact-streak {
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--gold);
+  font: 500 28px var(--display);
+}
+.pact-streak div {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+.pact-streak i {
+  width: 42px;
+  height: 7px;
+  background: #a8915d66;
+  transform: skew(-24deg);
+}
+.pact-streak i[data-lit='true'] {
+  background: #7cddbf;
+  box-shadow: 0 0 10px #3ca48c88;
+}
+.court-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.pact,
+.council-actions {
+  background: #101d1cef;
+  border: 1px solid var(--line);
+}
+.pact-art {
+  min-height: clamp(163px, 25vh, 290px);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 8px;
+  background: center 31% / cover;
+  padding: clamp(16px, 2vw, 28px);
+  text-shadow: 0 2px 6px #000;
+}
+.pact-art p {
+  max-width: 22ch;
+  color: #fff3d9;
+  font: 500 19px/1.17 var(--display);
+}
+.pact-body {
+  padding: clamp(16px, 1.6vw, 28px);
+}
+.pact-body > .bar-north {
+  font-size: 14px;
+  color: #dfc292;
+  margin-bottom: 6px;
+}
+.pact-body .signed {
+  color: #88dbbe;
+}
+.eastern-council:not(.quiet) .signed {
+  animation: pact-ink 0.34s ease-out;
+}
+@keyframes pact-ink {
+  from {
+    opacity: 0.35;
+    transform: translateY(-5px);
+  }
+}
+.pact .terms {
+  margin-top: 16px;
+}
+.pact .terms button {
+  padding: 14px 8px;
+  border: 1px solid #d9bf7f77;
+  text-align: left;
+  background: #28443866;
+  font-weight: 600;
+  font-size: 14px;
+}
+.pact .terms button:enabled:hover {
+  background: #245349;
+}
+.pact .terms small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+  color: #e2d6c3;
+}
+.pact .terms svg,
+.council-actions strong {
+  color: var(--gold);
+}
+.council-actions {
+  margin: 18px 0 12px;
+  gap: 15px;
+  padding: 18px;
+}
+.council-actions > div {
+  flex: 1;
+}
+.eastern-council .council-fine,
+.council-actions p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.eastern-council .council-fine {
+  color: #c4cabe;
+}
+.assignment {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.restoration .assignment button {
+  flex: 1;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.assignment button[aria-pressed='true'] {
+  color: #f8d28a;
+  background: #66451f77;
+  opacity: 1;
+}
+@media (max-width: 950px) {
+  .council-actions {
+    flex-wrap: wrap;
+  }
+  .council-actions > div {
+    flex-basis: 100%;
+  }
+  .pact .terms button {
+    font-size: 13px;
+  }
+  .pact .terms svg {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .eastern .eastern-route {
+    min-height: 0;
+    aspect-ratio: 1.85;
+  }
+  .eastern .court {
+    min-height: 122px;
+  }
+}
+@media (max-width: 700px) {
+  .court-pair {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .compact-title {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pact-streak {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 22px;
+  }
+  .pact-streak div {
+    margin: 0;
+  }
+  .pact-art {
+    min-height: 142px;
+  }
+  .eastern-council .council-actions button {
+    flex: 1;
+    min-width: 115px;
+    padding: 6px;
+  }
+  .eastern-council .bar-north {
+    gap: 5px;
+  }
+  .eastern-council .bar-north .secondary {
+    min-width: 0;
+    font-size: 11px;
+    gap: 4px;
+    padding: 5px;
+  }
+  .eastern-council .era {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .eastern-council .pact-body > .bar-north {
+    font-size: 12px;
+  }
+  .eastern .eastern-route {
+    aspect-ratio: 1.32;
+  }
+  .eastern-route button strong {
+    max-width: 84px;
+    white-space: normal;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .east-houses {
+    font-size: 11px;
+  }
+}
+.eastern .eastern-route button[aria-pressed='true'] span {
+  background: linear-gradient(#248378, #09413e);
+  box-shadow:
+    0 0 0 4px #2a281e,
+    0 0 0 6px #f2d88d,
+    0 0 22px #fed572;
+}
+.eastern .eastern-route button[aria-pressed='true'] strong {
+  background: #123f39;
+}

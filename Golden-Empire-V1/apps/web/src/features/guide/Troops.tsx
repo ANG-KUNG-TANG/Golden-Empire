@@ -28,7 +28,10 @@ const roles = [
     'Rapid response',
     'Intercept raiders and reach exposed archers. Stay clear of a line of spearmen.',
   ],
-  ['Heavy assault', 'The proposed heavy company uses its own harness. W06 is planned for B17.'],
+  [
+    'Heavy assault',
+    'Recruit at Chiang Mai after B15. Elephants cannot cross mountains. Lead the free B17 company to use the harness on a replay.',
+  ],
   [
     'Gunpowder infantry',
     'A proposed ranged company with a reload between volleys. Planned for B18.',
@@ -55,7 +58,7 @@ export function Troops({
   const [sample, change] = useState(example)
   const unit = troops.find((u) => u.id === sample.unit) ?? troops[0]
   const index = troops.indexOf(unit)
-  const planned = index >= 5
+  const planned = index >= 6
   const item = gear.find((g) => g.id === sample.item) ?? gear[0]
   const { realm, cleared } = snapshot
   const { issues, bonus, base } = checkKit(unit, item, sample.level, sample.cleared)
@@ -65,16 +68,24 @@ export function Troops({
       ? 'Deployed'
       : realm.hired.includes(unit.id)
         ? 'Recruited'
-        : cleared >= 9
-          ? 'Available'
-          : 'Recruit after B09'
+        : unit.id === 'U06' && cleared < 15
+          ? 'Recruit after B15'
+          : cleared >= 9
+            ? 'Available'
+            : 'Recruit after B09'
   function useSave() {
-    const equipped = realm.equipped.weapon ?? 'W01'
+    const equipped = realm.equipped.mount ?? realm.equipped.weapon ?? 'W01'
     change({
-      unit: realm.archers ? 'U04' : 'U02',
+      unit: realm.lead,
       item: equipped,
       cleared,
-      level: realm.masterwork.includes(equipped) ? 3 : realm.upgrades.includes(equipped) ? 2 : 1,
+      level: realm.imperial.includes(equipped)
+        ? 4
+        : realm.masterwork.includes(equipped)
+          ? 3
+          : realm.upgrades.includes(equipped)
+            ? 2
+            : 1,
     })
   }
   return (
@@ -82,7 +93,7 @@ export function Troops({
       <div className="folio-heading">
         <div>
           <div className="eyebrow">
-            <span className="ornament" />5 campaign classes · 4 planned
+            <span className="ornament" />6 campaign classes · 3 planned
           </div>
           <h1>Troops</h1>
         </div>
@@ -111,7 +122,7 @@ export function Troops({
             >
               <small>{u.id}</small>
               {u.name}
-              {i >= 5 ? <LockKeyhole aria-label="Planned" /> : null}
+              {i >= 6 ? <LockKeyhole aria-label="Planned" /> : null}
             </button>
           ))}
         </div>
@@ -162,7 +173,7 @@ export function Troops({
               {gear.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.id} · {g.name}
-                  {g.gate > 13 ? ' (planned)' : ''}
+                  {g.gate > 17 ? ' (planned)' : ''}
                 </option>
               ))}
             </select>
@@ -174,7 +185,7 @@ export function Troops({
                 value={sample.cleared}
                 onChange={(e) => change({ ...sample, cleared: Number(e.target.value) })}
               >
-                {Array.from({ length: 14 }, (_, n) => (
+                {Array.from({ length: 18 }, (_, n) => (
                   <option key={battleId(n)} value={n}>
                     {n ? battleId(n - 1) : 'None'}
                   </option>
@@ -187,7 +198,7 @@ export function Troops({
                 value={sample.level}
                 onChange={(e) => change({ ...sample, level: Number(e.target.value) })}
               >
-                {[1, 2, 3].map((n) => (
+                {[1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>
                     Level {n}
                   </option>
@@ -217,7 +228,9 @@ export function Troops({
             <p>
               {sample.level === 2
                 ? 'Level 1 → 2 costs 80 gold and 10 materials.'
-                : 'Level 2 → 3 costs 160 gold and 20 materials.'}
+                : sample.level === 3
+                  ? 'Level 2 → 3 costs 160 gold and 20 materials.'
+                  : 'Level 3 → 4 costs 280 gold and 35 materials.'}
             </p>
           )}
           <div className="book-line">

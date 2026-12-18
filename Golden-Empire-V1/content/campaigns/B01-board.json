@@ -272,5 +272,92 @@
     "protect": "bayin",
     "food": null,
     "deployment": [["bayin", "U02", 19]]
+  },
+  {
+    "title": "Through the Eastern Mountains",
+    "place": "Eastern pass",
+    "year": "1557",
+    "objective": "Claim D3 and H3",
+    "brief": "Take both posts with troops and survive the enemy turn with food left. A post stays yours until retaken. The ridge costs 3 movement. Follow the southern road around it. Losing the commander ends the march.",
+    "opening": "The farther we travel, the more our victories depend on promises.",
+    "reward": "W05 cavalry blade",
+    "ending": "Our riders have secured a road to the valley. The cavalry blade can now be issued to the company under your command.",
+    "terrain": [".f..mm.f.", "..h.m..f.", "...om..o.", ".........", "..f.h..h.", ".h.mm..f."],
+    "limit": 7,
+    "goals": [21, 25],
+    "protect": "bayin",
+    "food": 6,
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["bow", "U04", 10],
+      ["horse", "U05", 28],
+      ["raider", "U02", 24],
+      ["scout", "U01", 16]
+    ]
+  },
+  {
+    "title": "The Kingdom of Lan Na",
+    "place": "Chiang Mai",
+    "year": "1558",
+    "objective": "Bring Bayinnaung to G3",
+    "brief": "Reach the Chiang Mai gate at G3 with the crowned company and choose terms with Mekuti before turn 9 ends. Both terms preserve local rule. Keep the commander alive.",
+    "opening": "Mekuti asks who will guard the granaries if his men are sent away. Binnya Dala brings two offers to the gate.",
+    "reward": "Chiang Mai · Regional recruitment",
+    "ending": "Mekuti keeps the keys to the city. The local court permits elephant recruitment. Your terms will shape the first two turns at the next council.",
+    "terrain": [".hh.f..f.", "...w...h.", "...b..o..", "...w..f..", "...b....h", "...w..h.."],
+    "limit": 9,
+    "goals": [24],
+    "protect": "bayin",
+    "food": null,
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["bow", "U04", 10],
+      ["horse", "U05", 28],
+      ["scout", "U01", 14],
+      ["warden", "U02", 24],
+      ["raider", "U01", 42]
+    ]
+  },
+  {
+    "title": "The New Allegiances",
+    "place": "Two courts",
+    "year": "1559–1562",
+    "objective": "Hold two agreements for three turns",
+    "brief": "Keep Chiang Mai and Keng Tung under agreement together for three consecutive turns. One audience per turn. A lapse resets the count. Finish by turn 6.",
+    "opening": "Binnya Dala unrolls two letters. One ruler wants a road kept open. The other wants a promise that the harvest will stay at home.",
+    "reward": "Tribute ledger · Regional standards",
+    "ending": "The messengers return with two seals. Neither court has surrendered its authority. A plea for help now arrives from the frontier.",
+    "terrain": [".........", ".........", ".........", ".........", ".........", "........."],
+    "limit": 6,
+    "goals": [],
+    "protect": "bayin",
+    "food": null,
+    "deployment": [["bayin", "U02", 19]]
+  },
+  {
+    "title": "The Distant Frontier",
+    "place": "Border villages",
+    "year": "1563",
+    "objective": "Relieve E3 · Defend 4 turns",
+    "brief": "Bring any company to E3 and send relief. Keep both villages at D2 and D5 and your commander alive through turn 4. The elephant at B4 can block the road. Mountains stop elephants.",
+    "opening": "Mekuti offers a company of elephants. In return he asks that we defend both villages before the rains close the pass.",
+    "reward": "Imperial Marshal · W06 harness · Lv 4 gear",
+    "ending": "Both villages are safe. The eastern courts raise their own standards beside yours. At dusk, Binnya Dala brings word of a dispute with Ayutthaya.",
+    "terrain": ["..fm..hf.", "...o.....", "....o.m..", "......m..", "...o.....", "..hm..f.."],
+    "limit": 4,
+    "goals": [22],
+    "protect": "ward",
+    "food": null,
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["bow", "U04", 10],
+      ["horse", "U05", 37],
+      ["tusk", "U06", 28],
+      ["ward", "Site", 12],
+      ["market", "Site", 39],
+      ["raider", "U02", 15],
+      ["scout", "U02", 42],
+      ["captain", "U01", 26]
+    ]
   }
 ]

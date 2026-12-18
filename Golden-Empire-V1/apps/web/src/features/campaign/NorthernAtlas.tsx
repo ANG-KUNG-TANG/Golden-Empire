@@ -128,7 +128,7 @@ export function NorthernAtlas({ index, select, begin, snapshot }: Props) {
         <div className="province-notes">
           <div className="bar-north">
             <span className="era">{site}</span>
-            <span>{cleared - 9} / 4</span>
+            <span>{Math.min(4, cleared - 9)} / 4</span>
           </div>
           {index === 9 && (
             <p>
@@ -161,7 +161,13 @@ export function NorthernAtlas({ index, select, begin, snapshot }: Props) {
             <ChevronLeft />
             Act II
           </button>
-          <span>{region ? 'Royal General · Oath learned' : 'Northern campaign'}</span>
+          {cleared >= 13 ? (
+            <button type="button" disabled={active} onClick={() => select(Math.min(cleared, 16))}>
+              Act IV <ArrowRight />
+            </button>
+          ) : (
+            <span>Northern campaign</span>
+          )}
         </div>
       </div>
     </div>

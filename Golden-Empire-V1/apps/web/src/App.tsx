@@ -4,6 +4,7 @@ import type { Order } from './adapters/wasm/battle'
 import { useState } from 'react'
 import { Map as CampaignMap, Settings2, Swords, Crown, BookOpen, Users } from 'lucide-react'
 import type { Client, Action } from './adapters/wasm'
+import { EasternCouncil } from './features/campaign/EasternCouncil'
 import { Council } from './features/campaign/Council'
 import { mission, asset, battleId } from './catalog'
 import { saveBattle, preferences, type Preferences } from './persistence/preferences'
@@ -103,6 +104,16 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     setDestination({})
     setPlaying(true)
   }
+  if (playing && current?.mission === 15)
+    return (
+      <EasternCouncil
+        view={match}
+        order={order}
+        back={() => setPlaying(false)}
+        reduced={prefs.reduced}
+        error={error || (storageError ? 'Autosave unavailable. Keep this tab open.' : '')}
+      />
+    )
   if (playing && current?.mission === 12)
     return (
       <Council
@@ -135,7 +146,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       <div
         className="backdrop"
         style={{
-          backgroundImage: `url(${asset(match.snapshot.cleared >= 4 ? 'court' : 'toungoo-portrait').url})`,
+          backgroundImage: `url(${asset(match.snapshot.cleared >= 13 ? 'lan-na' : match.snapshot.cleared >= 4 ? 'court' : 'toungoo-portrait').url})`,
         }}
       />
       <header>
@@ -154,7 +165,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.5.1</span>
+          <span className="build">V1 · Preview 0.6.0</span>
           <button
             type="button"
             className="icon"
@@ -271,7 +282,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.5.1</div>
+          <div className="eyebrow">Golden Empires · 0.6.0</div>
           <h2>Display</h2>
           <label>
             Reduce motion

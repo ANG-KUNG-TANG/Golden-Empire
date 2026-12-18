@@ -70,6 +70,10 @@ pub(super) struct Realm {
     pub(super) equipped: BTreeMap<String, String>,
     upgrades: Vec<String>,
     masterwork: Vec<String>,
+    imperial: Vec<String>,
+    pub(super) lead: String,
+    pub(super) chiang: Option<bool>,
+    accords: Option<east::Pacts>,
     pub(super) archers: bool,
     pub(super) pass_supply: u8,
     region: Option<north::Region>,
@@ -98,6 +102,10 @@ impl Default for Realm {
             equipped: BTreeMap::new(),
             upgrades: vec![],
             masterwork: vec![],
+            imperial: vec![],
+            lead: "U02".into(),
+            chiang: None,
+            accords: None,
             archers: false,
             region: None,
             pass_supply: 0,
@@ -165,6 +173,20 @@ impl Realm {
             self.cap = 30;
             self.region = Some(b.north.region.clone());
         }
+        if id == 15 {
+            self.chiang = Some(b.pacts.tribute[0]);
+        }
+        if id == 16 {
+            for (i, name) in ["Chiang Mai", "Keng Tung"].iter().enumerate() {
+                let amount = b.pacts.income[i];
+                self.post(format!("B16 · {name} · Tribute"), amount, 0, 0)?;
+            }
+            self.accords = Some(b.pacts.clone());
+        }
+        if id == 17 {
+            self.rank = "Imperial Marshal";
+            self.cap = 40;
+        }
         for u in &b.units {
             if !u.enemy
                 && u.hp > 0
@@ -187,11 +209,13 @@ impl Realm {
                 .count() as u8;
             optional = self.districts as u32;
         }
-        let finale = u32::from(id == 4 || id == 9 || id == 13);
+        let finale = u32::from(id == 4 || id == 9 || id == 13 || id == 17);
         let xp = if id <= 4 {
             120
         } else if id <= 9 {
             240
+        } else if id >= 14 {
+            480
         } else {
             360
         };
@@ -223,7 +247,9 @@ impl Realm {
                     && self.equipped.get(&g.slot) == Some(&g.id)
             })
             .map(|g| {
-                if self.masterwork.contains(&g.id) {
+                if self.imperial.contains(&g.id) {
+                    (g.bonus * 7 + 2) / 4
+                } else if self.masterwork.contains(&g.id) {
                     (g.bonus * 3 + 1) / 2
                 } else if self.upgrades.contains(&g.id) {
                     (g.bonus * 5 + 2) / 4
@@ -244,7 +270,11 @@ impl Realm {
             u.kit = self
                 .equipped
                 .values()
-                .filter(|s| s.as_str() != "W04" || u.kind == "U04")
+                .filter(|id| {
+                    catalog().gear.iter().any(|g| {
+                        g.id.as_str() == id.as_str() && g.only.as_ref().is_none_or(|k| *k == u.kind)
+                    })
+                })
                 .cloned()
                 .collect();
             return;
@@ -273,28 +303,48 @@ impl Realm {
         }
         match action {
             Action::Assign { kind, confirm } => {
-                if cleared < 10 || !matches!(kind.as_str(), "U02" | "U04") {
-                    return Err("Unlock archer command in B10");
+                let gate = match kind.as_str() {
+                    "U02" | "U04" => 10,
+                    "U05" => 14,
+                    "U06" => 15,
+                    _ => return Err("Unknown formation"),
+                };
+                if cleared < gate {
+                    return Err("Command formation locked");
                 }
-                let next = kind == "U04";
-                if self.archers == next {
+                if self.lead == *kind {
                     return Err("Already commanding this formation");
                 }
-                if !next && self.equipped.get("weapon").is_some_and(|id| id == "W04") {
-                    if !confirm {
-                        return Err("Confirm removal of W04");
+                for slot in ["weapon", "mount"] {
+                    if let Some(id) = self.equipped.get(slot) {
+                        if self
+                            .gear(id, cleared)?
+                            .only
+                            .as_ref()
+                            .is_some_and(|k| k != kind)
+                        {
+                            if !confirm {
+                                return Err("Confirm removal of incompatible gear");
+                            }
+                            self.equipped.remove(slot);
+                        }
                     }
-                    self.equipped.remove("weapon");
                 }
-                self.archers = next;
+                self.archers = kind == "U04";
+                self.lead = kind.clone();
             }
             Action::Equip { slot, item } => {
                 if let Some(id) = item {
                     if self.gear(id, cleared)?.slot != *slot {
                         return Err("Incompatible equipment slot");
                     }
-                    if self.gear(id, cleared)?.only.is_some() && !self.archers {
-                        return Err("Assign Bayinnaung to archers first");
+                    if self
+                        .gear(id, cleared)?
+                        .only
+                        .as_ref()
+                        .is_some_and(|k| *k != self.lead)
+                    {
+                        return Err("Assign the matching formation first");
                     }
                     self.equipped.insert(slot.clone(), id.clone());
                 } else if self.equipped.remove(slot).is_none() {
@@ -306,10 +356,16 @@ impl Realm {
                     return Err("Workshop requires B09");
                 }
                 self.gear(item, cleared)?;
-                if self.masterwork.contains(item) {
-                    return Err("Level 4 requires B17");
+                if self.imperial.contains(item) {
+                    return Err("Already at level 4");
                 }
-                if self.upgrades.contains(item) {
+                if self.masterwork.contains(item) {
+                    if cleared < 17 {
+                        return Err("Level 4 requires B17");
+                    }
+                    self.post(format!("{item} · Level 4"), -280, -35, 0)?;
+                    self.imperial.push(item.clone());
+                } else if self.upgrades.contains(item) {
                     if cleared < 13 {
                         return Err("Level 3 requires B13");
                     }
@@ -336,7 +392,16 @@ impl Realm {
                 self.skill_points -= 1;
                 self.rally += 1;
             }
-            Action::Recruit { kind } => {
+            Action::Recruit { kind } | Action::RecruitEast { kind, .. } => {
+                match action {
+                    Action::RecruitEast { region, .. }
+                        if kind == "U06"
+                            && region == "Chiang Mai"
+                            && cleared >= 15
+                            && self.chiang.is_some() => {}
+                    Action::Recruit { .. } if kind != "U06" => {}
+                    _ => return Err("Recruit elephants at Chiang Mai after B15"),
+                }
                 if cleared < 9 {
                     return Err("Recruitment requires B09");
                 }
@@ -395,7 +460,9 @@ impl Battle {
         self.units
             .iter()
             .any(|u| u.id == "bayin" && u.hp > 0 && Some(&u.at) == gate)
-            && (self.mission == 5 || (self.mission == 8 && self.stability >= 60))
+            && (self.mission == 5
+                || self.mission == 14
+                || (self.mission == 8 && self.stability >= 60))
     }
 }
 

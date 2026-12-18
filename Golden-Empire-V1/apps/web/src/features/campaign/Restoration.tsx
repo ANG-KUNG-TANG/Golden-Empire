@@ -19,7 +19,8 @@ import {
 } from 'lucide-react'
 import type { BattleView, Order } from '../../adapters/wasm/battle'
 import { NorthernAtlas } from './NorthernAtlas'
-import { actTwoPreview } from '../../persistence/preferences'
+import { EasternAtlas } from './EasternAtlas'
+import { actThreePreview, actTwoPreview } from '../../persistence/preferences'
 import { asset, battleId } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { FormationPreview } from './FormationPreview'
@@ -74,9 +75,12 @@ export function Restoration({
         ? battle.mission
         : cleared === 9 && actTwoPreview() && battle?.mission === 8
           ? 8
-          : Math.min(cleared, 12)),
+          : cleared === 13 && actThreePreview() && battle?.mission === 12
+            ? 12
+            : Math.min(cleared, 16)),
   )
   const north = index >= 9
+  const east = index >= 13
   const [tab, setTab] = useState<Tab>(initialTab ?? 'Campaign map')
   const [pending, ask] = useState<Proposal>()
   const [done, report] = useState('')
@@ -106,13 +110,21 @@ export function Restoration({
       <div className="restoration-head">
         <div>
           <div className="act-heading">
-            <div className="era">{north ? 'Act III　/　1553–1557' : 'Act II　/　1550–1552'}</div>
+            <div className="era">
+              {east
+                ? 'Act IV　/　1557–1563'
+                : north
+                  ? 'Act III　/　1553–1557'
+                  : 'Act II　/　1550–1552'}
+            </div>
             <button type="button" className="choose-act" onClick={chooseAct}>
               <Layers3 />
               Choose act
             </button>
           </div>
-          <h1>{north ? 'The Northern Kingdoms' : 'The Broken Crown'}</h1>
+          <h1>
+            {east ? 'Beyond the Mountains' : north ? 'The Northern Kingdoms' : 'The Broken Crown'}
+          </h1>
         </div>
         <div className="purse">
           <span>
@@ -146,7 +158,9 @@ export function Restoration({
         ))}
       </div>
       {tab === 'Campaign map' ? (
-        north ? (
+        east ? (
+          <EasternAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
+        ) : north ? (
           <NorthernAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
         ) : (
           <div className="atlas">
@@ -279,9 +293,9 @@ export function Restoration({
                   : `${r.xp} / ${cost} XP to next level`}
               </p>
               <progress max={cost} value={Math.min(cost, r.xp)} />
-              <FormationPreview items={r.equipped} kind={r.archers ? 'U04' : 'U02'} />
+              <FormationPreview items={r.equipped} kind={r.lead} />
               <p>
-                {['weapon', 'protection', 'banner']
+                {['weapon', 'protection', 'banner', ...(cleared >= 17 ? ['mount'] : [])]
                   .map((slot) => r.equipped[slot] || `No ${slot}`)
                   .join(' · ')}
               </p>
@@ -289,7 +303,7 @@ export function Restoration({
           </section>
           <section className="registry">
             <div className="era">
-              {north ? 'Act III' : 'Act II'}　/　{tab}
+              {east ? 'Act IV' : north ? 'Act III' : 'Act II'}　/　{tab}
             </div>
             <h2>
               {forge
@@ -363,8 +377,8 @@ export function Restoration({
                   {forge
                     ? cleared < 9
                       ? 'Appoint the council in B09 to upgrade equipment.'
-                      : 'Level 2 costs 80 gold and 10 materials. After B13, level 3 costs 160 gold and 20 materials.'
-                    : 'Equip one weapon, one protection item and one banner before deployment. Archer command and W04 apply to northern battles only.'}
+                      : 'Upgrade costs in gold and materials · Lv 2 at B09 (80 / 10), Lv 3 at B13 (160 / 20), Lv 4 at B17 (280 / 35).'
+                    : 'Equip one item per slot. Archers can lead in Acts III and IV. Cavalry can lead eastern battles after B14. The elephant leads B17 only. In other battles infantry takes command and restricted gear stays in storage.'}
                 </p>
                 {forge && r.siegeWorkshop && (
                   <details className="siege-notes">
@@ -378,30 +392,42 @@ export function Restoration({
                 )}
                 {!forge && cleared >= 10 && (
                   <>
-                    <div className="record">
-                      <div>
-                        <b>Act III · {r.archers ? 'Archers' : 'Infantry'}</b>
-                        <small>
-                          Bayinnaung’s formation · {r.archers ? 'Range 3' : 'Breach forts'}
-                        </small>
-                      </div>
-                      {buttons(
-                        {
-                          title: r.archers ? 'Command infantry' : 'Command archers',
-                          details:
-                            (r.archers
-                              ? 'Move the commander to infantry.'
-                              : 'Move the commander to archers. Rally and equipment follow him.') +
-                            (r.equipped.weapon === 'W04' ? ' W04 will return to inventory.' : ''),
-                          action: {
-                            type: 'Assign',
-                            payload: { kind: r.archers ? 'U02' : 'U04', confirm: true },
-                          },
-                        },
-                        r.archers ? 'Command infantry' : 'Command archers',
-                      )}
+                    <div className="assignment">
+                      {(
+                        [
+                          ['U02', 'infantry', 10],
+                          ['U04', 'archers', 10],
+                          ['U05', 'cavalry', 14],
+                          ['U06', 'elephants', 15],
+                        ] as const
+                      ).map(([kind, label, gate]) => {
+                        const equipped = catalog.gear
+                          .filter((g) => g.only && g.only !== kind && r.equipped[g.slot] === g.id)
+                          .map((g) => g.id)
+                        const title = `Command ${label}`
+                        return (
+                          <button
+                            type="button"
+                            key={kind}
+                            aria-pressed={r.lead === kind}
+                            disabled={!preparation || r.lead === kind || cleared < gate}
+                            onClick={() =>
+                              ask({
+                                title,
+                                details: `Move command to ${label}. Rally and eligible equipment follow. ${equipped.length ? `${equipped.join(', ')} will return to inventory.` : ''}`,
+                                action: { type: 'Assign', payload: { kind, confirm: true } },
+                              })
+                            }
+                          >
+                            {cleared < gate ? `${label} · B${gate}` : title}
+                          </button>
+                        )
+                      })}
                     </div>
-                    <p>Both companies stay on the board. Keep the crowned formation alive.</p>
+                    <p>
+                      Keep the crowned formation alive. Switching companies returns incompatible
+                      items to inventory.
+                    </p>
                   </>
                 )}
                 {catalog.gear.map((g) => {
@@ -409,11 +435,13 @@ export function Restoration({
                   const unlocked = cleared >= g.gate
                   const raised = r.upgrades.includes(g.id)
                   const master = r.masterwork.includes(g.id)
-                  const current = Math.round(g.bonus * (master ? 1.5 : raised ? 1.25 : 1))
-                  const bonus = Math.round(g.bonus * (raised ? 1.5 : 1.25))
-                  const fee = raised ? 160 : 80,
-                    mats = raised ? 20 : 10
-                  const restricted = g.only === 'U04' && !r.archers
+                  const level = r.imperial.includes(g.id) ? 4 : master ? 3 : raised ? 2 : 1
+                  const current = Math.round(g.bonus * (1 + (level - 1) / 4))
+                  const bonus = Math.round(g.bonus * (1 + level / 4))
+                  const fee = [0, 80, 160, 280][level],
+                    mats = [0, 10, 20, 35][level]
+                  const needs = [0, 9, 13, 17][level]
+                  const restricted = g.only && g.only !== r.lead
                   return (
                     <div className="record" key={g.id}>
                       <div>
@@ -421,19 +449,24 @@ export function Restoration({
                           {g.id} · {g.name}
                         </b>
                         <small>
-                          {g.slot} · Lv {master ? 3 : raised ? 2 : 1}
+                          {g.slot} · Lv {level}
                           {equipped ? ' · Equipped' : ''}
                         </small>
                       </div>
                       <span>
                         +{current}
-                        {forge && !master ? ` → +${bonus}` : ''} {g.stat}
+                        {forge && level < 4 ? ` → +${bonus}` : ''} {g.stat}
                       </span>
                       {!unlocked ? (
                         <span>After {battleId(g.gate - 1)}</span>
                       ) : forge ? (
-                        master || (raised && cleared < 13) ? (
-                          <span>{master ? 'Lv 3 ✓' : 'Lv 3 after B13'}</span>
+                        level === 4 || cleared < needs ? (
+                          <span>
+                            Lv {level} ✓
+                            {level < 4
+                              ? ` · Lv ${level + 1} after B${String(needs).padStart(2, '0')}`
+                              : ''}
+                          </span>
                         ) : (
                           buttons(
                             {
@@ -456,7 +489,14 @@ export function Restoration({
                           )
                         )
                       ) : restricted ? (
-                        <span>Archers only</span>
+                        <span>
+                          {g.only === 'U06'
+                            ? 'Elephants'
+                            : g.only === 'U05'
+                              ? 'Cavalry'
+                              : 'Archers'}{' '}
+                          only
+                        </span>
                       ) : (
                         buttons(
                           {
@@ -537,7 +577,7 @@ export function Restoration({
                 <p>
                   {cleared < 9
                     ? 'The council authorizes recruitment after B09.'
-                    : 'Recruit once per class. One reserve deploys at A3 in Acts II and III. Recruiting a new company selects it for deployment.'}
+                    : 'Recruit once per class. One reserve deploys at A3. Chiang Mai elephants cost 400 gold after B15 and deploy only in Act IV battles. B17 also provides a free elephant company.'}
                 </p>
                 {catalog.recruits.map((u) => {
                   const owned = r.hired.includes(u.id),
@@ -545,40 +585,49 @@ export function Restoration({
                   return (
                     <div key={u.id} className="record">
                       <div>
-                        <b>{u.name}</b>
+                        <b>
+                          {u.name}
+                          {u.region ? ` · ${u.region}` : ''}
+                        </b>
                         <small>
                           ATK {u.stats[0]} · DEF {u.stats[1]} · Move {u.stats[2]} · Range{' '}
                           {u.stats[3]}
                         </small>
                       </div>
                       <span>{owned ? (selected ? 'Active' : 'Ready') : `${u.price} gold`}</span>
-                      {owned
-                        ? buttons(
-                            {
-                              title: u.name,
-                              details: selected
-                                ? 'Leave the reserve behind.'
-                                : 'Select this reserve for the next deployment.',
-                              action: {
-                                type: 'Reserve',
-                                payload: { kind: selected ? null : u.id },
-                              },
+                      {owned ? (
+                        buttons(
+                          {
+                            title: u.name,
+                            details: selected
+                              ? 'Leave the reserve behind.'
+                              : 'Select this reserve for the next deployment.',
+                            action: {
+                              type: 'Reserve',
+                              payload: { kind: selected ? null : u.id },
                             },
-                            selected ? 'Stand down' : 'Deploy',
-                          )
-                        : buttons(
-                            {
-                              title: `Recruit ${u.name}`,
-                              details:
-                                'Spend ' +
-                                u.price +
-                                ' gold and deploy this company in the next battle.',
-                              gold: -u.price,
-                              action: { type: 'Recruit', payload: { kind: u.id } },
-                            },
-                            'Recruit',
-                            cleared < 9,
-                          )}
+                          },
+                          selected ? 'Stand down' : 'Deploy',
+                        )
+                      ) : u.region && cleared < 15 ? (
+                        <span>After B15</span>
+                      ) : (
+                        buttons(
+                          {
+                            title: `Recruit ${u.name}`,
+                            details:
+                              'Spend ' +
+                              u.price +
+                              ' gold and deploy this company in the next battle.',
+                            gold: -u.price,
+                            action: u.region
+                              ? { type: 'RecruitEast', payload: { region: u.region, kind: u.id } }
+                              : { type: 'Recruit', payload: { kind: u.id } },
+                          },
+                          'Recruit',
+                          cleared < 9,
+                        )
+                      )}
                     </div>
                   )
                 })}

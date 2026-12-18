@@ -1,5 +1,6 @@
 mod board;
 mod combat;
+mod east;
 mod north;
 mod restoration;
 use restoration::Realm;
@@ -46,6 +47,7 @@ pub struct Unit {
 #[derive(Clone, Serialize, Debug)]
 pub struct Battle {
     north: north::North,
+    pacts: east::Pacts,
     mission: usize,
     turn: u8,
     cooldown: u8,
@@ -91,6 +93,9 @@ pub enum Action {
     Rally,
     Breach { actor: String },
     Assign { kind: String, confirm: bool },
+    Pact { court: u8, tribute: bool },
+    RecruitEast { kind: String, region: String },
+    Aid,
     Settle,
     Terms { tribute: bool },
     Relief,
@@ -126,19 +131,30 @@ impl Campaign {
             return Err("Mission locked");
         }
         let mut deployment = missions()[m].deployment.clone();
-        if (9..12).contains(&m) && self.realm.archers {
-            // Swap command identity between two existing formations. Both companies stay on the map.
-            for (id, _, _) in &mut deployment {
-                match id.as_str() {
-                    "bayin" => *id = "guard".into(),
-                    "bow" => *id = "bayin".into(),
-                    _ => {}
+        let east = matches!(m, 13 | 14 | 16);
+        if (9..12).contains(&m) || east {
+            // Assign one existing company. A missing mounted unit falls back to infantry.
+            let captain = match self.realm.lead.as_str() {
+                "U04" => Some("bow"),
+                "U05" if east => Some("horse"),
+                "U06" if m == 16 => Some("tusk"),
+                _ => None,
+            };
+            if let Some(captain) = captain {
+                for (id, _, _) in &mut deployment {
+                    if id == "bayin" {
+                        *id = "guard".into()
+                    } else if id == captain {
+                        *id = "bayin".into()
+                    }
                 }
             }
         }
-        if (4..12).contains(&m) {
+        if (4..12).contains(&m) || east {
             if let Some(kind) = &self.realm.reserve {
-                deployment.push(("reserve".into(), kind.clone(), 18));
+                if east || kind != "U06" {
+                    deployment.push(("reserve".into(), kind.clone(), 18));
+                }
             }
         }
         let stats = if m < 4 { BASE } else { self.stats };
@@ -154,6 +170,7 @@ impl Campaign {
                         | "bow"
                         | "king"
                         | "horse"
+                        | "tusk"
                         | "refuge"
                         | "ward"
                         | "market"
@@ -171,8 +188,8 @@ impl Campaign {
                     hp: 100,
                     morale: 80,
                     atk,
-                    def,
-                    speed: if matches!(id.as_str(), "king" | "garrison" | "marksmen") {
+                    def: if m == 16 && kind == "Site" { 45 } else { def },
+                    speed: if matches!(id.as_str(), "king" | "garrison" | "marksmen" | "warden") {
                         0
                     } else {
                         speed
@@ -183,7 +200,7 @@ impl Campaign {
                     grade: "Recruit",
                     kit: vec![],
                     id,
-                    kind,
+                    kind: kind.clone(),
                 };
                 if m >= 4 {
                     self.realm.prepare_unit(&mut unit);
@@ -201,6 +218,11 @@ impl Campaign {
         }
         self.battle = Some(Battle {
             north,
+            pacts: if m == 15 {
+                east::Pacts::open(self.realm.chiang.unwrap_or(false))
+            } else {
+                east::Pacts::default()
+            },
             mission: m,
             turn: 1,
             cooldown: 0,
@@ -242,6 +264,7 @@ impl Campaign {
             | Action::Train { .. }
             | Action::ImproveRally
             | Action::Recruit { .. }
+            | Action::RecruitEast { .. }
             | Action::Reserve { .. }
             | Action::Trade => {
                 if self.battle.as_ref().is_some_and(|b| b.result.is_none()) {
@@ -258,7 +281,9 @@ impl Campaign {
                 }
                 let map = &missions()[b.mission];
                 let stats = if b.mission < 4 { &BASE } else { &self.stats };
-                if b.mission == 12 {
+                if b.mission == 15 {
+                    b.resolved = b.pacts.council(action)?;
+                } else if b.mission == 12 {
                     b.resolved = b.north.council(action, self.cleared >= 13)?;
                     b.stability = b.north.region.stability;
                 } else {
@@ -323,6 +348,18 @@ impl Campaign {
                             b.rallied = true;
                             events.push(json!({"type":"rally","actorId":"bayin","targetIds":targets,"payload":amount}));
                         }
+                        Action::Terms { tribute } if b.mission == 14 && b.can_resolve() => {
+                            b.pacts.tribute[0] = *tribute;
+                            b.resolved = true;
+                        }
+                        Action::Aid if b.mission == 16 && b.occupies_goals() && !b.resolved => {
+                            b.resolved = true;
+                            for u in &mut b.units {
+                                if u.kind == "Site" {
+                                    u.hp = (u.hp + 25).min(100)
+                                }
+                            }
+                        }
                         Action::Negotiate if b.mission == 5 && b.can_resolve() => {
                             b.resolved = true;
                         }
@@ -386,7 +423,9 @@ impl Battle {
             .ok_or("Select a friendly unit")
     }
     fn lost(&self) -> bool {
-        self.friendly("bayin").is_err() || self.friendly(&missions()[self.mission].protect).is_err()
+        self.friendly("bayin").is_err()
+            || self.friendly(&missions()[self.mission].protect).is_err()
+            || (self.mission == 16 && self.friendly("market").is_err())
     }
     fn occupies_goals(&self) -> bool {
         missions()[self.mission].goals.iter().all(|n| {
@@ -408,14 +447,15 @@ impl Battle {
             2 => self.occupies_goals(),
             3 => self.held >= 2,
             4 => end && self.turn >= 5 && self.rallied,
-            5 | 8 | 12 => self.resolved,
+            5 | 8 | 12 | 14 | 15 => self.resolved,
+            16 => self.resolved && end && self.turn >= 4,
             9 => {
                 end && self
                     .units
                     .iter()
                     .any(|u| u.id == "cart" && u.at == 26 && u.hp > 0)
             }
-            10 | 11 => end && self.north.control == [1, 1],
+            10 | 11 | 13 => end && self.north.control == [1, 1],
             6 | 7 => self.units.iter().any(|u| {
                 !u.enemy
                     && u.range > 0
@@ -427,7 +467,7 @@ impl Battle {
     }
     fn options(&self, stats: &[u8; 6]) -> Value {
         let mut options = json!({});
-        if self.result.is_some() || self.mission == 12 {
+        if self.result.is_some() || matches!(self.mission, 12 | 15) {
             return options;
         }
         for (i, u) in self
@@ -496,6 +536,7 @@ impl Engine {
                         | Action::Train { .. }
                         | Action::ImproveRally
                         | Action::Recruit { .. }
+                        | Action::RecruitEast { .. }
                         | Action::Reserve { .. }
                         | Action::Trade
                 )

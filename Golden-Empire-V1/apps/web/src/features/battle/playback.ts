@@ -40,7 +40,10 @@ export function sequence(previous: BattleView, next: BattleView): Beat[] {
         after,
         actor,
         path: payload,
-        duration: Math.min(1200, (payload.length - 1) * 300 + 100),
+        duration:
+          actor.kind === 'U06'
+            ? 150 + (payload.length - 1) * 540
+            : Math.min(1200, (payload.length - 1) * 300 + 100),
       })
       before = after
     } else if (type === 'attack' && typeof payload === 'number') {
