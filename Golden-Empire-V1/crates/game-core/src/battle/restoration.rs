@@ -1,0 +1,334 @@
+// Campaign-local progress. Only accepted commands reach the journal.
+// The same functions rebuild progress from pre-Act-II saves.
+use super::*;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+struct Gear {
+    id: String,
+    slot: String,
+    stat: String,
+    bonus: u8,
+    gate: usize,
+}
+#[derive(Deserialize)]
+struct Recruit {
+    id: String,
+    price: i32,
+    stats: [u8; 4],
+}
+#[derive(Deserialize)]
+struct Catalog {
+    gear: Vec<Gear>,
+    recruits: Vec<Recruit>,
+}
+fn catalog() -> &'static Catalog {
+    static DATA: OnceLock<Catalog> = OnceLock::new();
+    DATA.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../../content/campaigns/restoration.json"
+        ))
+        .expect("invalid restoration rules")
+    })
+}
+pub(super) fn attributes(kind: &str) -> [u8; 4] {
+    match kind {
+        "Cart" => [0, 20, 2, 0],
+        "Site" => [0, 12, 0, 0],
+        _ => {
+            catalog()
+                .recruits
+                .iter()
+                .find(|r| r.id == kind)
+                .expect("invalid deployment")
+                .stats
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Debug)]
+pub(super) struct Entry {
+    label: String,
+    gold: i32,
+    materials: i32,
+    xp: u32,
+}
+#[derive(Clone, Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Realm {
+    gold: i32,
+    materials: i32,
+    xp: u32,
+    level: u8,
+    cap: u8,
+    rank: &'static str,
+    training: u8,
+    skill_points: u8,
+    rally: u8,
+    trained: [u8; 6],
+    pub(super) equipped: BTreeMap<String, String>,
+    upgrades: Vec<String>,
+    hired: Vec<String>,
+    pub(super) reserve: Option<String>,
+    survivals: BTreeMap<String, u8>,
+    ledger: Vec<Entry>,
+    pub(super) supplies: bool,
+    pub(super) districts: u8,
+    pub(super) council: bool,
+}
+impl Default for Realm {
+    fn default() -> Self {
+        Self {
+            gold: 0,
+            materials: 0,
+            xp: 0,
+            level: 1,
+            cap: 5,
+            rank: "Field officer",
+            training: 0,
+            skill_points: 0,
+            rally: 1,
+            trained: [0; 6],
+            equipped: BTreeMap::new(),
+            upgrades: vec![],
+            hired: vec![],
+            reserve: None,
+            survivals: BTreeMap::new(),
+            ledger: vec![],
+            supplies: false,
+            districts: 0,
+            council: false,
+        }
+    }
+}
+impl Realm {
+    pub(super) fn rally_amount(&self) -> u8 {
+        [10, 13, 15][self.rally as usize - 1]
+    }
+    fn post(&mut self, label: String, gold: i32, materials: i32, xp: u32) -> Check<()> {
+        if self.gold + gold < 0 || self.materials + materials < 0 {
+            return Err("Not enough gold or materials");
+        }
+        self.gold += gold;
+        self.materials += materials;
+        self.xp += xp;
+        self.ledger.push(Entry {
+            label,
+            gold,
+            materials,
+            xp,
+        });
+        while self.level < self.cap {
+            let cost = 50 + 10 * (self.level as u32 - 1);
+            if self.xp < cost {
+                break;
+            }
+            self.xp -= cost;
+            self.level += 1;
+            self.training += 1;
+            if self.level % 5 == 0 {
+                self.skill_points += 1;
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn award(&mut self, b: &Battle) -> Check<()> {
+        let id = b.mission + 1;
+        if id == 5 {
+            self.rank = "Captain";
+            self.cap = 10;
+        }
+        if id == 9 {
+            self.rank = "Commander";
+            self.cap = 20;
+            self.council = true;
+        }
+        for u in &b.units {
+            if !u.enemy
+                && u.hp > 0
+                && !matches!(u.id.as_str(), "king" | "bayin" | "cart")
+                && u.kind != "Site"
+            {
+                *self.survivals.entry(u.id.clone()).or_default() += 1;
+            }
+        }
+        let mut optional = 0;
+        if id == 7 {
+            self.supplies = b.units.iter().any(|u| u.id == "cart" && u.hp >= 60);
+            optional = u32::from(self.supplies);
+        }
+        if id == 8 {
+            self.districts = b
+                .units
+                .iter()
+                .filter(|u| u.kind == "Site" && u.hp > 0)
+                .count() as u8;
+            optional = self.districts as u32;
+        }
+        let finale = u32::from(id == 4 || id == 9);
+        let xp = if id <= 4 { 120 } else { 240 };
+        self.post(
+            format!("B{id:02} · First victory"),
+            150 + (30 * optional + 100 * finale) as i32,
+            20 + (5 * optional + 10 * finale) as i32,
+            xp + 30 * optional + 100 * finale,
+        )?;
+        if id == 4 {
+            self.post("Fall of the court".into(), -self.gold, -self.materials, 0)?;
+        }
+        Ok(())
+    }
+    fn gear(&self, id: &str, cleared: usize) -> Check<&'static Gear> {
+        catalog()
+            .gear
+            .iter()
+            .find(|g| g.id == id && g.gate <= cleared)
+            .ok_or("Item unavailable in this era")
+    }
+    pub(super) fn bonus(&self, stat: &str) -> u8 {
+        catalog()
+            .gear
+            .iter()
+            .filter(|g| g.stat == stat && self.equipped.get(&g.slot) == Some(&g.id))
+            .map(|g| {
+                if self.upgrades.contains(&g.id) {
+                    (g.bonus * 5 + 2) / 4
+                } else {
+                    g.bonus
+                }
+            })
+            .sum()
+    }
+    pub(super) fn prepare_unit(&self, u: &mut Unit) {
+        if u.enemy || u.kind == "Site" || u.kind == "Cart" {
+            return;
+        }
+        if u.id == "bayin" {
+            u.atk += self.bonus("attack");
+            u.def += self.bonus("defense");
+            u.morale += self.bonus("morale");
+            u.kit = self.equipped.values().cloned().collect();
+            return;
+        }
+        let survived = self.survivals.get(&u.id).copied().unwrap_or_default();
+        // Elite replaces, rather than stacks with, the Veteran defense bonus.
+        if survived >= 4 && self.cap >= 30 {
+            u.grade = "Elite";
+            u.atk = scaled(u.atk, 108);
+            u.def = scaled(u.def, 108);
+            u.morale += 5;
+        } else if survived >= 2 {
+            u.grade = "Veteran";
+            u.def = scaled(u.def, 105);
+            u.morale += 5;
+        }
+    }
+    pub(super) fn prepare(
+        &mut self,
+        cleared: usize,
+        action: &Action,
+        stats: &mut [u8; 6],
+    ) -> Check<()> {
+        if cleared < 5 {
+            return Err("Complete B05 to open the treasury");
+        }
+        match action {
+            Action::Equip { slot, item } => {
+                if let Some(id) = item {
+                    if self.gear(id, cleared)?.slot != *slot {
+                        return Err("Incompatible equipment slot");
+                    }
+                    self.equipped.insert(slot.clone(), id.clone());
+                } else if self.equipped.remove(slot).is_none() {
+                    return Err("Slot already empty");
+                }
+            }
+            Action::Upgrade { item } => {
+                if cleared < 9 {
+                    return Err("Workshop requires B09");
+                }
+                self.gear(item, cleared)?;
+                if self.upgrades.contains(item) {
+                    return Err("Level 3 requires B13");
+                }
+                self.post(format!("{item} · Level 2"), -80, -10, 0)?;
+                self.upgrades.push(item.clone());
+            }
+            Action::Train { stat } => {
+                let index = *stat as usize;
+                if self.training == 0 || index >= stats.len() || stats[index] >= 100 {
+                    return Err("Training unavailable");
+                }
+                self.training -= 1;
+                self.trained[index] += 1;
+                stats[index] += 1;
+            }
+            Action::ImproveRally => {
+                if self.rally >= 3 || self.skill_points == 0 {
+                    return Err("No further skill training available");
+                }
+                self.skill_points -= 1;
+                self.rally += 1;
+            }
+            Action::Recruit { kind } => {
+                if cleared < 9 {
+                    return Err("Recruitment requires B09");
+                }
+                let entry = catalog()
+                    .recruits
+                    .iter()
+                    .find(|r| r.id == *kind)
+                    .ok_or("Ineligible troop class")?;
+                if self.hired.contains(kind) {
+                    return Err("Company already recruited");
+                }
+                self.post(format!("Recruit {kind}"), -entry.price, 0, 0)?;
+                self.hired.push(kind.clone());
+                self.reserve = Some(kind.clone());
+            }
+            Action::Reserve { kind } => {
+                if kind.as_ref().is_some_and(|k| !self.hired.contains(k)) {
+                    return Err("Recruit this company first");
+                }
+                self.reserve = kind.clone();
+            }
+            Action::Trade => {
+                if cleared < 8 {
+                    return Err("Market requires B08");
+                }
+                self.post("Pegu market · Sell materials".into(), 35, -10, 0)?;
+            }
+            _ => return Err("Not a preparation order"),
+        }
+        Ok(())
+    }
+}
+fn scaled(n: u8, percent: u16) -> u8 {
+    ((n as u16 * percent + 50) / 100) as u8
+}
+
+impl Battle {
+    pub(super) fn restore_districts(&mut self) {
+        if self.mission != 8 {
+            return;
+        }
+        for (i, pos) in missions()[8].goals.iter().take(2).enumerate() {
+            if !self.restored[i]
+                && self
+                    .units
+                    .iter()
+                    .any(|u| u.hp > 0 && !u.enemy && u.at == *pos)
+            {
+                self.restored[i] = true;
+                self.stability += 20;
+            }
+        }
+    }
+    pub(super) fn can_resolve(&self) -> bool {
+        let gate = missions()[self.mission].goals.last();
+        self.units
+            .iter()
+            .any(|u| u.id == "bayin" && u.hp > 0 && Some(&u.at) == gate)
+            && (self.mission == 5 || (self.mission == 8 && self.stability >= 60))
+    }
+}

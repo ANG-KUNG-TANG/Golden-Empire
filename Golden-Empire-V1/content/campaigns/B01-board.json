@@ -10,6 +10,184 @@
     ],
     "limit": 8,
     "goals": [26],
-    "protect": "cart"
+    "protect": "cart",
+    "title": "A Commander Rises",
+    "objective": "Escort the cart to I3",
+    "brief": "Move Bayinnaung once and escort the supply cart to I3. Both must survive.",
+    "opening": "The road to Toungoo is open. Bring the supplies through.",
+    "reward": "Command and W01",
+    "ending": "The supply column reached Toungoo."
+  },
+  {
+    "title": "Brothers in Arms",
+    "objective": "Protect infantry · Defeat all foes",
+    "brief": "Keep Bayinnaung and the infantry alive. Defeat both enemies. Archers shoot up to three hexes away. Rally nearby allies before attacking.",
+    "opening": "The infantry are cut off. Give them cover, and let them hear our drums.",
+    "reward": "S-B1 · Victor of Ten Directions and archers",
+    "ending": "The isolated infantry rejoin the column.",
+    "terrain": ["h..ff..fh", ".f....h..", "...rrrrro", "rrr......", "..f...f..", "hf...f..h"],
+    "limit": 7,
+    "goals": [],
+    "protect": "guard",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["guard", "U02", 22],
+      ["bow", "U04", 29],
+      ["scout", "U01", 15],
+      ["raider", "U01", 41]
+    ]
+  },
+  {
+    "title": "The Southern Campaign",
+    "objective": "Hold E3 and I3 together",
+    "brief": "Occupy the bridge at E3 and the town at I3 simultaneously. Keep Bayinnaung alive. Water blocks movement. Crossing onto the bridge costs two.",
+    "opening": "A crossing is a promise. Hold the bridge until the last company reaches town.",
+    "reward": "W02 · Royal spear",
+    "ending": "The road across the river is secure.",
+    "terrain": ["h.f.w.f.h", ".f..w..f.", "..rrbrrro", "rr..w....", ".f..w.h..", "h..fw...h"],
+    "limit": 10,
+    "goals": [22, 26],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["guard", "U02", 28],
+      ["bow", "U04", 10],
+      ["scout", "U01", 24],
+      ["raider", "U01", 42]
+    ]
+  },
+  {
+    "title": "The King’s Champion",
+    "objective": "Hold D3 and D4",
+    "brief": "Protect Tabinshwehti at B3 and Bayinnaung. Finish two consecutive enemy turns holding D3 and D4. The king remains at his post.",
+    "opening": "Two roads lead to the royal camp. If one falls, the other cannot save us.",
+    "reward": "W09 · Royal banner",
+    "ending": "Tabinshwehti entrusts the banner to his champion. Act I is complete.",
+    "terrain": ["hff....hh", "..f...f..", ".o.rrrrro", "rrr......", "..f..f...", "hf..h..fh"],
+    "limit": 8,
+    "goals": [21, 30],
+    "protect": "king",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["spear", "U03", 29],
+      ["bow", "U04", 10],
+      ["king", "U02", 19],
+      ["scout", "U01", 23],
+      ["raider", "U01", 32],
+      ["flank", "U01", 15]
+    ]
+  },
+  {
+    "title": "The Fallen Kingdom",
+    "place": "Refuge",
+    "year": "1550",
+    "objective": "Rally and hold C3",
+    "brief": "Use Rally near your archers at least once. Keep Bayinnaung and the refuge at C3 alive through the enemy phase of turn five. The refuge cannot move.",
+    "opening": "Tabinshwehti is dead. The treasury is lost. Gather those who remain and keep this refuge standing.",
+    "reward": "Captain · Treasury",
+    "ending": "The survivors entrust you with a new treasury. The road home lies east.",
+    "terrain": ["hf.....hf", ".f...f...", "..orrrrrr", "rrr..f...", "..f....h.", "hf...f..h"],
+    "limit": 5,
+    "goals": [20],
+    "protect": "refuge",
+    "deployment": [
+      ["bayin", "U02", 21],
+      ["bow", "U04", 29],
+      ["refuge", "Site", 20],
+      ["scout", "U01", 14],
+      ["raider", "U01", 33],
+      ["flank", "U01", 42]
+    ]
+  },
+  {
+    "title": "Return to Toungoo",
+    "place": "Toungoo",
+    "year": "1551",
+    "objective": "Enter I3 · Negotiate",
+    "brief": "Move Bayinnaung to I3 and choose Negotiate surrender. Keep him alive. Your soldiers can clear the gate, but only the commander can accept the surrender.",
+    "opening": "If the garrison opens the gate, every soldier inside will have safe passage.",
+    "reward": "Toungoo · W03 round shield",
+    "ending": "The gates open. Toungoo accepts the terms and becomes the seat of your restoration.",
+    "terrain": ["hff.h..fh", "...f..h..", "..rrrrrro", "rrr......", "f....f..f", ".h..f...h"],
+    "limit": 9,
+    "goals": [26],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["guard", "U02", 28],
+      ["bow", "U04", 10],
+      ["scout", "U01", 15],
+      ["captain", "U02", 25],
+      ["raider", "U01", 42]
+    ]
+  },
+  {
+    "title": "The Road to Prome",
+    "place": "Prome",
+    "year": "1551",
+    "objective": "Secure Prome at H3",
+    "brief": "Occupy H3 with a combat unit. Keep Bayinnaung alive. Bonus supplies reach Prome if the cart still has at least 60 HP at victory. Move it away from danger.",
+    "opening": "The wagons cannot outrun the raiders. Keep a guard between them and the hills.",
+    "reward": "Prome · Cavalry training",
+    "ending": "Prome rejoins the realm. The horse trainers send their first riders.",
+    "terrain": ["h..ff..hh", "..f...f..", "...rrrro.", "rrr...f..", ".f..h....", "h..ff..hh"],
+    "limit": 9,
+    "goals": [25],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["spear", "U03", 29],
+      ["cart", "Cart", 28],
+      ["scout", "U01", 13],
+      ["raider", "U01", 39],
+      ["captain", "U02", 25]
+    ]
+  },
+  {
+    "title": "Return to Hanthawaddy",
+    "place": "Pegu",
+    "year": "1552",
+    "objective": "Capture Pegu at I3",
+    "brief": "Secure I3 with any combat unit. Keep Bayinnaung alive. Earn one bonus for each surviving district at D2 and E5. Cavalry moves five hexes on open ground.",
+    "opening": "The city needs its weavers and traders. Leave them streets they can return to.",
+    "reward": "Pegu · Market · W10 court armor",
+    "ending": "Pegu’s workshops reopen. The court gathers to decide how the restored realm will be governed.",
+    "terrain": ["h...f.h..", "..fo.....", "..rrrrrro", "rrr......", ".f..o..f.", "h...h...f"],
+    "limit": 9,
+    "goals": [26],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["bow", "U04", 29],
+      ["horse", "U05", 10],
+      ["ward", "Site", 12],
+      ["market", "Site", 40],
+      ["scout", "U01", 14],
+      ["raider", "U01", 42],
+      ["captain", "U02", 26],
+      ["flank", "U01", 34]
+    ]
+  },
+  {
+    "title": "The Golden Throne",
+    "place": "Royal council",
+    "year": "1552",
+    "objective": "Stability 60 · Council",
+    "brief": "Send troops to C2 and D5 for 20 stability each. Reach 60, move Bayinnaung to G3 and appoint the council. A restored district stays restored. Keep the commander alive.",
+    "opening": "A throne can be taken in a day. The people must decide whether to trust us tomorrow.",
+    "reward": "Commander · Recruitment · Workshop",
+    "ending": "The new council takes its oath. Your commanders can recruit a reserve and improve equipment to level two.",
+    "terrain": ["h..f...fh", "..o...f..", "..rrrro..", "rrr...f..", ".f.o...h.", "h...ff..."],
+    "limit": 9,
+    "goals": [11, 39, 24],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["spear", "U03", 28],
+      ["horse", "U05", 9],
+      ["scout", "U01", 14],
+      ["raider", "U01", 42],
+      ["captain", "U02", 24]
+    ]
   }
 ]

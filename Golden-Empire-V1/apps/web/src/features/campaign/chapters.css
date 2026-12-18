@@ -1,0 +1,57 @@
+.chapter-link {
+  color: var(--gold);
+  font-size: 14px;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 6px 0;
+}
+.mission-list {
+  display: grid;
+  gap: 4px;
+}
+.mission-list button {
+  padding: 10px;
+  gap: 10px;
+  font: 500 18px var(--display);
+  border: 1px solid #ffffff16;
+  justify-content: flex-start;
+  text-align: left;
+}
+.mission-list b,
+.loot,
+.codex summary,
+.scene small {
+  color: var(--gold);
+  font:
+    600 12px Inter,
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.mission-list svg {
+  margin-left: auto;
+  width: 16px;
+  color: var(--gold);
+}
+.mission-list button[aria-pressed='true'] {
+  background: #cc983022;
+  border: 1px solid var(--gold);
+}
+.scene {
+  background: center/cover;
+  padding: 32px 14px 12px;
+  border: 1px solid var(--line);
+  text-shadow: 0 1px 3px #000;
+}
+.scene p {
+  font: 500 21px/1.18 var(--display);
+  margin-top: 5px;
+  color: #fff;
+}
+.codex summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.codex p {
+  font-size: 13px;
+  margin-top: 6px;
+}

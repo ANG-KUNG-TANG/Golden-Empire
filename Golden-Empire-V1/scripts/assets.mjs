@@ -5,8 +5,9 @@ import validator from 'gltf-validator'
 
 const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
-const battleArt = ['valley', 'terrain', 'escort']
+const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
 const inventory = [
+  ...['court', 'realm', 'delta'].map((name) => [name, `/assets/art/${name}.webp`, ['CHR-B01']]),
   ...battleArt.map((name) => [name, `/assets/art/${name}.webp`, ['B01']]),
   ['toungoo-portrait', '/assets/art/toungoo.webp', ['CHR-B01']],
   ['act-one-road', '/assets/art/act-one.webp', ['B01']],
@@ -25,12 +26,14 @@ async function describe([assetId, url, relatedContentIds]) {
     relatedContentIds,
     revision: 1,
     owner: 'Art',
-    era: 'Toungoo prologue',
-    sourceRefs: model
-      ? ['assets/source/build_kits.py', 'GE-VIS-001 / 3D-02']
-      : battleArt.includes(assetId)
-        ? ['Original generated B01 concept art']
-        : ['Act I workspace artwork'],
+    era: ['court', 'realm', 'delta'].includes(assetId) ? 'The Broken Crown' : 'Toungoo prologue',
+    sourceRefs: ['court', 'realm', 'delta'].includes(assetId)
+      ? ['Original generated Act II art']
+      : model
+        ? ['assets/source/build_kits.py', 'GE-VIS-001 / 3D-02']
+        : battleArt.includes(assetId)
+          ? ['Original generated B01 concept art']
+          : ['Act I workspace artwork'],
     license: model
       ? 'Original project blockout, MIT'
       : battleArt.includes(assetId)

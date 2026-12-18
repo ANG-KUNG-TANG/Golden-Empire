@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { openGame } from './adapters/wasm'
 import {
+  actTwoPreview,
   restoreBattle,
   openPreferences,
   parsePreferences,
@@ -30,10 +31,20 @@ async function boot() {
     db = undefined
   }
   const initial = parsePreferences(raw, matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const restoration =
+    document.querySelector('#restoration-checkpoint')?.textContent ??
+    (actTwoPreview()
+      ? JSON.stringify((await import('../../../scripts/b05-checkpoint.json')).default)
+      : null)
+  if (!corrupt && restoration && !game.battle.read().revision && !game.battle.load(restoration))
+    throw new Error('Invalid Act II checkpoint')
   const battlePreview =
     !corrupt &&
     (location.hash === '#battle' || document.querySelector('meta[name="battle-preview"]') !== null)
   if (battlePreview) {
+    const checkpoint = document.querySelector('#act-checkpoint')?.textContent
+    if (checkpoint && !game.battle.read().snapshot.battle && !game.battle.load(checkpoint))
+      throw new Error('Invalid preview checkpoint')
     const saved = game.battle.read()
     if (!saved.snapshot.battle)
       game.battle.send(saved.revision, { type: 'Start', payload: { mission: mission.id } })

@@ -115,7 +115,10 @@ function soldier(
   side: boolean,
   chief: boolean,
   spear: boolean,
+  bow: boolean,
   index: number,
+  kit: string[] = [],
+  mounted = false,
 ) {
   const clock = m.time * 3 + index * 2.7
   const step = m.stride + index * 0.9
@@ -135,23 +138,27 @@ function soldier(
   c.rotate(-m.fall * 1.42)
   if (chief) c.scale(1.14, 1.14)
   // Feet stay planted through the backswing. The knees bend into the strike.
-  for (const foot of [-1, 1]) {
-    const heelX = foot * (3.6 + stride * 4.3) + cut * 1.8
-    const heelY = -1 - Math.max(0, foot * Math.cos(step)) * m.walk * 3
-    const leg = [
-      foot * 2,
-      -11 + drop,
-      foot * 3.1 + 2 + stride * foot * 2,
-      -6 + drop,
-      heelX,
-      heelY,
-      heelX + 2.1,
-      heelY,
-    ]
-    line(c, leg, edge, 4.4)
-    line(c, leg, '#64412a', 2.4)
-    line(c, [heelX, -3 + heelY, heelX + 1, -3 + heelY], gold, 1.2)
-  }
+  if (mounted) {
+    line(c, [0, -10, 5, -6, 2, 4, 5, 4], edge, 5)
+    line(c, [0, -10, 5, -6, 2, 4, 5, 4], cloth, 2.8)
+  } else
+    for (const foot of [-1, 1]) {
+      const heelX = foot * (3.6 + stride * 4.3) + cut * 1.8
+      const heelY = -1 - Math.max(0, foot * Math.cos(step)) * m.walk * 3
+      const leg = [
+        foot * 2,
+        -11 + drop,
+        foot * 3.1 + 2 + stride * foot * 2,
+        -6 + drop,
+        heelX,
+        heelY,
+        heelX + 2.1,
+        heelY,
+      ]
+      line(c, leg, edge, 4.4)
+      line(c, leg, '#64412a', 2.4)
+      line(c, [heelX, -3 + heelY, heelX + 1, -3 + heelY], gold, 1.2)
+    }
   c.translate(0, drop)
   shape(
     c,
@@ -183,7 +190,12 @@ function soldier(
       windup * 1.45 +
       cut * (1.56 + m.slope * 0.55),
   )
-  if (spear) {
+  if (bow) {
+    c.rotate(-cut * 1.56)
+    line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], edge, 2.8)
+    line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], gold, 1.3)
+    line(c, [0, -12, -windup * 7, 0, 0, 12], gleam, 0.8)
+  } else if (spear) {
     line(c, [0, 13, 0, -14], edge, 2.5)
     line(c, [0, 13, 0, -14], '#d99245', 1.1)
     shape(c, [-2.1, -14, 0, -22, 2.1, -14, 0, -12], steel, edge, 0.85)
@@ -214,6 +226,10 @@ function soldier(
   line(c, [-4.5, 0, 4.5, 0], gold, 1.5)
   oval(c, -4, -8, 3.8, 3.25, plate, edge)
   line(c, [-7, -9, -5, -11, -2, -10], highlight, 1.05)
+  if (chief && kit.includes('W10')) {
+    for (let row = 0; row < 3; row++)
+      line(c, [-5, -7 + row * 3, 0, -5 + row * 3, 5, -7 + row * 3], gleam, 1.5)
+  }
   // Head, scarf and helmet.
   c.translate(0, -14)
   oval(c, 1, 0, 4.1, 4.75, '#ad6033', edge)
@@ -238,7 +254,18 @@ function soldier(
       shape(c, [-1, -8, -1, -12, -5, -15, -9, -13, -4, -12, 0, -7], '#fa481d', '#7a240c', 0.85)
   }
   line(c, [-3, 4, 2, 5], cloth, 2.4)
+  if (bow) {
+    c.restore()
+    return
+  }
   c.translate(-3 + 2.4 * cut + stride, 12)
+  if (chief && kit.includes('W03')) {
+    oval(c, 0, 0, 9, 9, shade(c, -6, -6, 7, 7, gleam, '#9d521f', '#552805'), edge, 1.4)
+    oval(c, 0, 0, 6, 6, '#572212', gold, 1.4)
+    oval(c, 0, 0, 3.4, 3.4, gold, edge)
+    c.restore()
+    return
+  }
   c.rotate(-0.19)
   oval(c, 0, 0, 5.85, 7.25, shade(c, -3, -6, 4, 6, gleam, gold, '#753114'), edge, 1.1)
   oval(c, 0, 0, 4.65, 5.95, shade(c, 0, -6, 0, 5, light, cloth, dark), edge, 0.85)
@@ -319,16 +346,78 @@ function wagon(c: Context, m: Motion) {
   ox(c, m, 1)
   c.restore()
 }
-export function formation(c: Context, id: string, enemy: boolean, m: Motion) {
+// Offset each pair's hoof contacts. The saddle follows the rise of the torso.
+function mount(c: Context, m: Motion, i: number, enemy: boolean) {
+  const phase = m.stride + i * 1.72
+  const bounce = -Math.abs(Math.sin(phase)) * m.walk * 2.7 + Math.sin(m.time * 2 + i) * 0.35
+  const coat = i === 1 ? '#ddac70' : '#935234'
+  c.save()
+  c.translate(i === 0 ? -19 : i === 1 ? 16 : -4, i === 0 ? -9 : i === 1 ? -4 : 15)
+  c.rotate(-m.fall * 0.85)
+  c.scale(0.92, 0.92)
+  oval(c, 2, 1, 21, 3, '#20171177')
+  for (const end of [-1, 1])
+    for (const side of [-1, 1]) {
+      const angle = phase + (side === 1 ? Math.PI : 0) + end * 0.75
+      const sway = Math.sin(angle) * m.walk
+      const x = end * 11 + side * 1.6
+      const foot = x + 7 * sway + end * 1.6
+      const y = -1 - Math.max(0, Math.cos(angle)) * m.walk * 6
+      const path = [x, -17 + bounce, x + 4 * sway + end * 2, -8 + bounce, foot, y, foot + 2, y]
+      line(c, path, edge, 4.5)
+      line(c, path, side === 1 ? coat : '#522718', 2.5)
+    }
+  c.translate(0, bounce)
+  line(c, [-12, -20, -20, -18, -24, -9 - 4 * m.walk, -28, -6 - 6 * m.walk], edge, 4.6)
+  oval(c, 0, -18, 16.5, 7.3, shade(c, 0, -26, 0, -10, '#f6bd7f', coat, '#542a20'), edge, 1.5)
+  shape(c, [6, -22, 13, -34, 18, -34, 15, -17, 11, -12], coat, edge, 1.3)
+  line(c, [6, -22, 11, -32, 15, -34], edge, 3)
+  c.save()
+  c.translate(16, -31)
+  c.rotate(0.14 * Math.sin(phase) * m.walk + m.hurt * 0.35)
+  shape(c, [-4, -1, -3, -8, 1, -4, 10, 3, 10, 6, 7, 7, -2, 3], coat, edge, 1.35)
+  oval(c, 2, 0, 1.1, 1.2, edge)
+  line(c, [8, 2, 5, 6, -8, 8, -14, 5], gold, 1.4)
+  c.restore()
+  shape(c, [-9, -24, 7, -24, 6, -14, -1, -11, -10, -15], enemy ? '#a92714' : '#0b598a', gold, 1.3)
+  c.translate(-1, -14)
+  c.scale(0.89, 0.89)
+  soldier(c, { ...m, fall: 0, walk: 0 }, enemy, false, true, false, i, [], true)
+  c.restore()
+}
+export function formation(
+  c: Context,
+  id: string,
+  enemy: boolean,
+  m: Motion,
+  kind: string,
+  kit: string[],
+) {
   const cart = id === 'cart'
-  const royal = id === 'bayin'
+  const royal = id === 'bayin' || id === 'king'
   shadow(c, 3, 8, cart ? 47 : 42, 15)
   c.save()
   c.scale(m.direction, 1)
   c.translate(-28, -4)
   standard(c, m.time, enemy, royal)
   c.translate(28, 4)
-  if (cart) wagon(c, m)
+  if (royal && kit.includes('W09')) {
+    c.save()
+    c.translate(19, -12)
+    standard(c, m.time, false, true, true)
+    c.restore()
+  }
+  if (kind === 'U05') {
+    for (let i = 0; i < 3; i++) {
+      const threshold = [66, 33, 0][i]
+      if (m.initialHp <= threshold) continue
+      const fall = m.hp <= threshold ? m.loss : 0
+      c.save()
+      c.globalAlpha *= 1 - fall
+      mount(c, { ...m, fall }, i, enemy)
+      c.restore()
+    }
+  } else if (cart) wagon(c, m)
   else {
     const positions = royal
       ? [
@@ -359,20 +448,36 @@ export function formation(c: Context, id: string, enemy: boolean, m: Motion) {
       c.translate(x + surge * (i % 3 === 2 ? 8 : 4), y + surge * m.slope * 4 + Math.cos(i) * 1.4)
       oval(c, 1, 0, 10, 3.2, '#211a1482')
       c.globalAlpha *= 1 - fall
-      soldier(c, { ...m, fall }, enemy, royal && i === 5, i < 3 && id !== 'raider', i)
+      soldier(
+        c,
+        { ...m, fall },
+        enemy,
+        royal && i === 5,
+        kind === 'U03' || (royal && kit.includes('W02')) || (i < 3 && id !== 'raider'),
+        kind === 'U04',
+        i,
+        kit,
+      )
       c.restore()
     })
   }
   c.restore()
 }
 
-export function clash(c: Context, dx: number, dy: number, p: number, damage: number) {
+export function clash(
+  c: Context,
+  dx: number,
+  dy: number,
+  p: number,
+  damage: number,
+  ranged: boolean,
+) {
   const t = p - impact
   const angle = Math.atan2(dy, dx)
   c.save()
   c.rotate(angle)
-  c.translate(-31, 0)
-  if (t > -0.14 && t < 0.12) {
+  c.translate(ranged ? 0 : -31, 0)
+  if (!ranged && t > -0.14 && t < 0.12) {
     c.save()
     c.translate(-31, 0)
     c.rotate(-0.65 + smooth((t + 0.14) / 0.2) * 1.5)

@@ -2,6 +2,60 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "court",
+      "url": "/assets/art/court.webp",
+      "relatedContentIds": [
+        "CHR-B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The Broken Crown",
+      "sourceRefs": [
+        "Original generated Act II art"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 262800,
+      "fileHash": "sha256:b4f8e2119edefae7aba0e2f048aa993272d7699b703c0deae915005e980f890e",
+      "fallbackId": null
+    },
+    {
+      "assetId": "realm",
+      "url": "/assets/art/realm.webp",
+      "relatedContentIds": [
+        "CHR-B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The Broken Crown",
+      "sourceRefs": [
+        "Original generated Act II art"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 824688,
+      "fileHash": "sha256:26d46ad71c9254b32c587bca50b94a5c0aec6ffdecf0cbe052383439ae8bb25c",
+      "fallbackId": null
+    },
+    {
+      "assetId": "delta",
+      "url": "/assets/art/delta.webp",
+      "relatedContentIds": [
+        "CHR-B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The Broken Crown",
+      "sourceRefs": [
+        "Original generated Act II art"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 605654,
+      "fileHash": "sha256:3aee1c9452fc266d8610522a9669ece12cb0e47f7d3a97620b7512b7d7b19ff3",
+      "fallbackId": null
+    },
+    {
       "assetId": "valley",
       "url": "/assets/art/valley.webp",
       "relatedContentIds": [
@@ -53,6 +107,24 @@
       "status": "concept",
       "bytes": 180704,
       "fileHash": "sha256:70ae7faebb7764bbc46fec0efe7923bb3c0170ac42de2f51cb8f8e289addfb45",
+      "fallbackId": null
+    },
+    {
+      "assetId": "act-portraits",
+      "url": "/assets/art/act-portraits.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Original generated B01 concept art"
+      ],
+      "license": "Project prototype art, rights review pending",
+      "status": "concept",
+      "bytes": 162978,
+      "fileHash": "sha256:53d43802e8003753d645fd8b5cc8ccff4034bfa9b4deff11e3117b3728243fbc",
       "fallbackId": null
     },
     {

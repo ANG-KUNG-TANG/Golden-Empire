@@ -23,7 +23,7 @@ import { asset } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { cue } from './audio'
 import { useEffects } from './useEffects'
-import { coord, goal, ground, map, names, terrain } from './field'
+import { coord, ground, maps, names, center } from './field'
 import { MapView } from './MapView'
 import './board.css'
 
@@ -41,10 +41,46 @@ function describe(e: BattleView['events'][number]) {
   if (Array.isArray(e.payload))
     return `${actor} moved to ${coord(e.payload[e.payload.length - 1])}.`
   if (e.type === 'attack') return `${actor} hit ${names[e.targetIds[0]]} for ${e.payload} damage.`
-  return e.type === 'victory' ? 'The cart reached the gate.' : 'Your escort fell.'
+  if (e.type === 'rally') return `Rallied ${e.targetIds.map((id) => names[id]).join(', ')}.`
+  return e.type === 'victory' ? 'Mission complete.' : 'Mission failed.'
 }
 
 export function Battlefield({ view, battle: b, order, back, reduced, error }: Props) {
+  const map = maps[b.mission],
+    terrain = map.terrain.join('').split('')
+  const commander = b.units.find((u) => u.id === 'bayin')
+  const actTwo = b.mission >= 4
+  const rally = actTwo ? [10, 13, 15][view.snapshot.realm.rally - 1] : 10
+  const last = view.snapshot.realm.ledger.at(-1)
+  const progress =
+    b.mission === 4
+      ? (b.rallied ? 'Rallied' : 'Rally needed') +
+        ' · ' +
+        (b.units.find((u) => u.id === 'refuge')?.hp ?? 0) +
+        ' HP'
+      : b.mission === 6
+        ? `Cart ${b.units.find((u) => u.id === 'cart')?.hp ?? 0}/60`
+        : b.mission === 7
+          ? `${b.units.filter((u) => u.kind === 'Site' && u.hp).length}/2 safe`
+          : b.mission === 8
+            ? `${b.stability}/60`
+            : ''
+  const canRally =
+    commander &&
+    b.units.some((u) => {
+      const a = center(commander.at),
+        d = center(u.at)
+      return (
+        u.hp > 0 &&
+        !u.enemy &&
+        u.kind !== 'Site' &&
+        u.kind !== 'Cart' &&
+        u.id !== 'bayin' &&
+        u.morale < 100 &&
+        Math.abs(a.y - d.y) <= 117 &&
+        Math.abs(a.x - d.x) / 100 + Math.abs(a.y - d.y) / 117 <= 2
+      )
+    })
   const [actor, select] = useState('bayin')
   const [target, aim] = useState<number>()
   const [restart, confirm] = useState(false)
@@ -66,13 +102,14 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
   const portrait = asset('escort').url
   function issue(action: Order) {
     if (busy || !order(action)) return
-    if (sound && (action.type === 'EndTurn' || reduced))
+    if (sound && action.type !== 'Rally' && (action.type === 'EndTurn' || reduced))
       cue(action.type === 'Attack' ? 'attack' : action.type === 'Move' ? 'move' : 'turn')
+    if (sound && action.type === 'Rally') cue('turn')
     aim(undefined)
     focusOn(undefined)
     if (action.type === 'Restart') {
       select('bayin')
-      focusOn({ at: 19 })
+      focusOn({ at: Number(map.deployment[0][2]) })
     }
   }
   function replay() {
@@ -82,6 +119,11 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
   function choose(n: number, center = false) {
     if (busy) return
     const ally = at(n)
+    if (ally?.id === 'king' || ally?.kind === 'Site') {
+      focusOn({ at: n })
+      setInfo(true)
+      return
+    }
     if (ally && !ally.enemy) {
       select(ally.id)
       aim(undefined)
@@ -102,7 +144,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           ? 'Choose a red target to preview your attack.'
           : !options?.moves.length
             ? 'Select another unit or end your turn.'
-            : !b.tutorial && actor === 'bayin'
+            : !b.mission && !b.tutorial && actor === 'bayin'
               ? 'Choose a blue dot to move your commander.'
               : 'Choose a blue dot to preview the route.'
   return (
@@ -119,8 +161,10 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             <ChevronLeft />
           </button>
           <div>
-            <small>Act I　·　Battle 01</small>
-            <h1>A Commander Rises</h1>
+            <small>
+              {actTwo ? 'Act II' : 'Act I'}　·　Battle 0{b.mission + 1}
+            </small>
+            <h1>{map.title}</h1>
           </div>
         </div>
         <div className={`turn ${active?.actor.enemy ? 'enemy-phase' : ''}`}>
@@ -181,6 +225,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       </div>
       <div className="theatre">
         <MapView
+          mission={b.mission}
           actor={actor}
           target={target}
           units={b.units}
@@ -198,8 +243,41 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           disabled={busy}
           onClick={() => setInfo(true)}
         >
-          <Flag /> Escort the cart to I3 <CircleHelp />
+          <Flag />{' '}
+          {b.mission === 4
+            ? `C3 · ${progress}`
+            : map.objective + (progress ? ` · ${progress}` : '')}
+          {b.mission === 3 ? ` · ${b.held}/2` : ''} <CircleHelp />
         </button>
+        {b.mission > 0 && (
+          <button
+            className="rally"
+            type="button"
+            title={`Victor of Ten Directions · +${rally} morale within two hexes`}
+            disabled={busy || !!b.cooldown || !canRally}
+            onClick={() => issue({ type: 'Rally' })}
+          >
+            <Flag />
+            {b.cooldown
+              ? `Rally · ${b.cooldown} turns`
+              : canRally
+                ? `Rally +${rally}`
+                : 'No ally in range'}
+          </button>
+        )}
+        {!busy &&
+          !b.result &&
+          ((b.mission === 5 && commander?.at === 26) ||
+            (b.mission === 8 && commander?.at === 24 && b.stability >= 60)) && (
+            <button
+              type="button"
+              className="primary decree"
+              onClick={() => issue({ type: b.mission === 5 ? 'Negotiate' : 'Appoint' })}
+            >
+              <Crown />
+              {b.mission === 5 ? 'Negotiate surrender' : 'Appoint council'}
+            </button>
+          )}
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -207,13 +285,18 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
         )}
       </div>
       <div className="battle-bar">
-        <div className="roster">
-          {['bayin', 'guard', 'cart'].map((id) => {
+        <div className={b.units.some((u) => u.id === 'reserve') ? 'roster deployed' : 'roster'}>
+          {(b.mission
+            ? visible
+                .filter((u) => !u.enemy && u.id !== 'king' && u.kind !== 'Site')
+                .map((u) => u.id)
+            : ['bayin', 'guard', 'cart']
+          ).map((id) => {
             const u = visible.find((item) => item.id === id)
             if (!u) return null
             const done =
               !busy && !view.options?.[id]?.moves.length && !view.options?.[id]?.attacks.length
-            const label = `${names[id]} · ${u.hp} HP${u.hp === 0 ? ' · Fallen' : done ? ' · Done' : ''}`
+            const label = `${id === 'reserve' ? `Reserve ${u.kind}` : names[id]} · ${u.hp} HP${u.hp === 0 ? ' · Fallen' : done ? ' · Done' : ''}`
             return (
               <button
                 type="button"
@@ -225,7 +308,19 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
                 disabled={!u.hp || busy}
                 onClick={() => choose(u.at, true)}
               >
-                <span className="portrait" style={{ backgroundImage: `url(${portrait})` }} />
+                {id === 'horse' || id === 'reserve' ? (
+                  <strong>{id === 'horse' ? '♞' : u.kind}</strong>
+                ) : (
+                  <span
+                    className="portrait"
+                    style={{
+                      ...(actTwo && id === 'bayin'
+                        ? { backgroundSize: '305% auto', backgroundPosition: '91% 18%' }
+                        : {}),
+                      backgroundImage: `url(${actTwo && id === 'bayin' ? asset('court').url : ['spear', 'bow'].includes(id) ? asset('act-portraits').url : portrait})`,
+                    }}
+                  />
+                )}
                 <span className="strength">
                   <i style={{ width: `${u.hp}%` }} />
                 </span>
@@ -238,7 +333,8 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           {unit ? (
             <>
               <div className="unit-title">
-                {names[unit.id]}{' '}
+                {unit.id === 'reserve' ? unit.kind : names[unit.id]}
+                {unit.grade === 'Veteran' ? ' ★' : ''}{' '}
                 <span>
                   <Heart />
                   {unit.hp}
@@ -311,7 +407,9 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             </>
           ) : (
             <div className="guidance">
-              <small>{!b.tutorial ? 'Move Bayinnaung once' : 'Supply escort'}</small>
+              <small>
+                {b.mission ? map.objective : !b.tutorial ? 'Move Bayinnaung once' : 'Supply escort'}
+              </small>
               <p>{hint}</p>
             </div>
           )}
@@ -346,19 +444,41 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       </div>
       {info && (
         <Dialog title="Battle guide" onClose={() => setInfo(false)}>
-          <div className="eyebrow">Battle 01 · {map.limit} turns</div>
-          <h2>Supply escort</h2>
-          <p>
-            {b.tutorial ? 'Commander moved.' : 'Move Bayinnaung once.'} Bring the supply cart to the
-            gold flag at {coord(goal)}. Keep both the cart and commander alive.
-          </p>
+          <div className="eyebrow">
+            Battle 0{b.mission + 1} · {map.limit} turns
+          </div>
+          <h2>{map.title}</h2>
+          {b.mission === 3 && (
+            <div className="mentor">
+              <span style={{ backgroundImage: `url(${asset('act-portraits').url})` }} />
+              Tabinshwehti · {b.units.find((u) => u.id === 'king')?.hp} HP
+            </div>
+          )}
+          <p>{map.brief}</p>
+          {actTwo && (
+            <p>
+              {progress}{' '}
+              {b.mission === 8 &&
+                ' · ' +
+                  ['C2', 'D5']
+                    .map((name, i) => name + (b.restored[i] ? ' ✓' : ' open'))
+                    .join(' · ')}{' '}
+              {b.units.filter((u) => u.kind === 'Site').map((u) => ` · ${names[u.id]} ${u.hp} HP`)}
+            </p>
+          )}
+          {b.mission > 0 && (
+            <p>
+              Victor of Ten Directions grants {rally} morale to other allies within two hexes, up to
+              100. Rally recharges after three turns. Archers have range three.
+            </p>
+          )}
           <p>
             Choose a blue unit, then a blue dot. Check the route and confirm. Forests and hills cost
             two movement points. Roads and plains cost one.
           </p>
           <p>
-            Strike a red target next to your soldiers before ending your turn. The cart cannot
-            attack. Stay near the commander for stronger attacks.
+            Select a red target to preview damage. An attack ends that unit’s actions for the turn.
+            Stay near the commander for stronger attacks.
           </p>
           <p>
             Use + to zoom, drag the map to pan and tap a portrait to find your troops. The numbers
@@ -382,6 +502,11 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
         <Dialog title="Restart mission" onClose={() => confirm(false)}>
           <h2>Restart mission?</h2>
           <p>This resets the battle. Earned rewards stay with you.</p>
+          {b.reward && actTwo && last && (
+            <p>
+              +{last.gold} gold · +{last.materials} materials · +{last.xp} XP
+            </p>
+          )}
           <button type="button" className="primary" onClick={replay}>
             Confirm restart
           </button>
@@ -389,20 +514,27 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       )}
       {b.result && !busy && (
         <Dialog title={b.result} onClose={back}>
-          <div className="eyebrow">B01 · Turn {b.turn}</div>
+          <div className="eyebrow">
+            B0{b.mission + 1} · Turn {b.turn}
+          </div>
           <h2>{b.result === 'victory' ? 'Victory' : 'Defeat'}</h2>
           <p>
             {b.result === 'victory'
-              ? 'The supply column reached Toungoo.'
-              : b.units.some((u) => !u.hp && ['cart', 'bayin'].includes(u.id))
-                ? 'The commander or supply cart fell.'
+              ? map.ending
+              : b.units.some((u) => !u.hp && [map.protect, 'bayin'].includes(u.id))
+                ? 'A protected unit fell.'
                 : 'Time ran out before both objectives were complete.'}
           </p>
           {b.result === 'victory' && (
             <p>
               {b.reward
-                ? 'First victory · Command and W01 unlocked.'
+                ? `First victory · ${map.reward} unlocked.`
                 : 'Replay complete · Rewards already earned.'}
+            </p>
+          )}
+          {b.reward && actTwo && last && (
+            <p>
+              +{last.gold} gold · +{last.materials} materials · +{last.xp} XP
             </p>
           )}
           <button type="button" className="primary" onClick={replay}>

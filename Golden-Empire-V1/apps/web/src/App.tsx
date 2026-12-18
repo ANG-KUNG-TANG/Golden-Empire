@@ -1,3 +1,4 @@
+import { Restoration } from './features/campaign/Restoration'
 import { Battlefield } from './features/battle/Battlefield'
 import type { Order } from './adapters/wasm/battle'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import { mission, asset } from './catalog'
 import { saveBattle, preferences, type Preferences } from './persistence/preferences'
 import { Crest } from './state/ui/Crest'
 import { Dialog } from './state/ui/Dialog'
-import { Campaign, Briefing } from './features/campaign/Campaign'
+import { Campaign, Briefing, Chapters } from './features/campaign/Campaign'
 import { General } from './features/generals/General'
 import { Armory } from './features/armory/Armory'
 
@@ -64,6 +65,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         () => setSaved(false),
       )
   }
+  const [chapters, showChapters] = useState(false)
   const current = match.snapshot.battle
   if (playing && current)
     return (
@@ -71,7 +73,11 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         battle={current}
         view={match}
         order={order}
-        back={() => setPlaying(false)}
+        back={() => {
+          setPlaying(false)
+          if (current.mission < 4 && (current.mission > 0 || current.result === 'victory'))
+            showChapters(true)
+        }}
         reduced={prefs.reduced}
         error={error || (storageError ? 'Autosave unavailable. Keep this tab open.' : '')}
       />
@@ -82,7 +88,9 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     >
       <div
         className="backdrop"
-        style={{ backgroundImage: `url(${asset('toungoo-portrait').url})` }}
+        style={{
+          backgroundImage: `url(${asset(match.snapshot.cleared >= 4 ? 'court' : 'toungoo-portrait').url})`,
+        }}
       />
       <header>
         <Crest />
@@ -101,7 +109,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           </button>
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.2.1</span>
+          <span className="build">V1 · Preview 0.4.0</span>
           <button
             type="button"
             className="icon"
@@ -113,23 +121,62 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         </div>
       </header>
       {page === 'Campaign' ? (
-        <Campaign
-          progress={
-            current?.result === 'victory'
-              ? 'Victory · Replay'
-              : current?.result === 'defeat'
-                ? 'Defeat · Retry mission'
-                : current
-                  ? 'Resume mission'
-                  : match.snapshot.command
-                    ? 'Command and W01 unlocked'
-                    : 'Mission briefing'
-          }
-          onSelect={() => send('SelectMission')}
-          onGeneral={() => setPanel('General')}
-        />
+        match.snapshot.cleared >= 4 ? (
+          <Restoration
+            snapshot={match.snapshot}
+            order={order}
+            earlier={() => showChapters(true)}
+            begin={(i) => {
+              if (
+                (i === current?.mission && !current.result) ||
+                order({ type: 'Start', payload: { mission: `B0${i + 1}` } })
+              )
+                setPlaying(true)
+            }}
+          />
+        ) : (
+          <Campaign
+            chapters={() => showChapters(true)}
+            cleared={Math.min(4, match.snapshot.cleared)}
+            progress={
+              current?.mission
+                ? current.result
+                  ? 'Act I missions'
+                  : 'Resume mission'
+                : current?.result === 'victory'
+                  ? 'Act I missions'
+                  : current?.result === 'defeat'
+                    ? 'Defeat · Retry mission'
+                    : current
+                      ? 'Resume mission'
+                      : match.snapshot.command
+                        ? 'Command and W01 unlocked'
+                        : 'Mission briefing'
+            }
+            onSelect={() =>
+              current?.mission || current?.result === 'victory'
+                ? showChapters(true)
+                : send('SelectMission')
+            }
+            onGeneral={() => setPanel('General')}
+          />
+        )
       ) : (
         <Armory prefs={prefs} />
+      )}
+      {chapters && (
+        <Chapters
+          cleared={Math.min(4, match.snapshot.cleared)}
+          current={current}
+          close={() => showChapters(false)}
+          begin={(i) => {
+            if (i !== current?.mission || current.result) {
+              if (!order({ type: 'Start', payload: { mission: `B0${i + 1}` } })) return
+            }
+            showChapters(false)
+            setPlaying(true)
+          }}
+        />
       )}
       {warning && (
         <Dialog title="Save unavailable" onClose={() => setWarning(false)}>
@@ -158,7 +205,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.2.1</div>
+          <div className="eyebrow">Golden Empires · 0.4.0</div>
           <h2>Display</h2>
           <label>
             Reduce motion

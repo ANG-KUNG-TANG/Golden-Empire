@@ -1,6 +1,10 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Phase 2 · 0.2.1**
+**V1 · Phase 4 · 0.4.0**
+
+Act II adds B05–B09, a campaign map, commander training, cavalry, equipment, recruitment, a ledger and level 2 upgrades. Finish B04 in the main campaign or [start directly at Act II](http://localhost:5173/?act=2) on the default development port. This shortcut has its own save. See [the Act II guide](docs/P4.md) for walkthroughs, design choices and ZIP installation.
+
+All four Act I missions are playable. Select Campaign map to see the next mission, read the codex or replay cleared encounters. See [Act I rules and walkthrough](docs/P3.md). The B02 standalone preview uses a separate save with B01 already completed.
 
 B01 is playable. Select Mission briefing, then Begin mission. Move Bayinnaung once and escort your cart to the flag at I3 by turn eight. Select a blue unit, choose a dotted tile and confirm the action. After moving, infantry can strike an adjacent enemy. End turn lets both raiders act. The cart cannot attack. See [P2 development notes](docs/P2.md) for rules and tests.
 
@@ -21,7 +25,7 @@ Choose **Mission briefing** to see both objectives. Close with Escape. Select **
 
 Open [the battle directly](http://localhost:5173/#battle) on the default Vite port. To see the first clash, choose E3 with Bayinnaung selected, confirm the move and end your turn. For an escort victory, follow the route in [P2](docs/P2.md#optional-walkthrough).
 
-Run `npm run standalone` for two portable files. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
+Run `npm run standalone` for four portable files. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
 
 ## Where to work
 
