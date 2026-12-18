@@ -17,7 +17,9 @@ import {
   Flag,
 } from 'lucide-react'
 import type { BattleView, Order } from '../../adapters/wasm/battle'
-import { asset } from '../../catalog'
+import { NorthernAtlas } from './NorthernAtlas'
+import { actTwoPreview } from '../../persistence/preferences'
+import { asset, battleId } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { formation } from '../battle/miniatures'
 import boards from '../../../../../content/campaigns/B01-board.json'
@@ -48,7 +50,7 @@ type Props = {
   order: (action: Order) => boolean
 }
 
-function Loadout({ items }: { items: Record<string, string> }) {
+function Loadout({ items, archers }: { items: Record<string, string>; archers: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current?.getContext('2d')
@@ -74,10 +76,10 @@ function Loadout({ items }: { items: Record<string, string> }) {
         initialHp: 100,
         loss: 0,
       },
-      'U02',
+      archers ? 'U04' : 'U02',
       Object.values(items),
     )
-  }, [items])
+  }, [items, archers])
   return <canvas width="360" height="270" ref={ref} aria-label="Equipped formation" />
 }
 function signed(n: number) {
@@ -87,8 +89,13 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
   const { cleared, battle, realm: r, stats } = snapshot
   const active = battle?.result === null
   const [index, select] = useState(
-    active && battle.mission >= 4 ? battle.mission : Math.min(cleared, 8),
+    active && battle.mission >= 4
+      ? battle.mission
+      : cleared === 9 && actTwoPreview() && battle?.mission === 8
+        ? 8
+        : Math.min(cleared, 12),
   )
+  const north = index >= 9
   const [tab, setTab] = useState<Tab>('Campaign map')
   const [pending, ask] = useState<Proposal>()
   const [done, report] = useState('')
@@ -117,8 +124,8 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
     <main className="restoration">
       <div className="restoration-head">
         <div>
-          <div className="era">Act II　/　1550–1552</div>
-          <h1>The Broken Crown</h1>
+          <div className="era">{north ? 'Act III　/　1553–1557' : 'Act II　/　1550–1552'}</div>
+          <h1>{north ? 'The Northern Kingdoms' : 'The Broken Crown'}</h1>
         </div>
         <div className="purse">
           <span>
@@ -152,104 +159,117 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
         ))}
       </div>
       {tab === 'Campaign map' ? (
-        <div className="atlas">
-          <section className="dispatch">
-            <div
-              className="court"
-              style={{
-                backgroundImage: `linear-gradient(0deg,#101919,transparent 48%), url(${asset('court').url})`,
-              }}
-            >
-              <span className="era">
-                B0{index + 1}　/　{map.year}
-              </span>
-            </div>
-            <div className="brief4">
-              <h2>{map.title}</h2>
-              <blockquote>“{map.opening}”</blockquote>
-              <p>{map.brief}</p>
-              <div className="reward4">
-                <Flag />
-                {map.limit} turns　·　{map.reward}
-              </div>
-              <button
-                className="primary"
-                type="button"
-                disabled={active && !resume}
-                onClick={() => begin(index)}
+        north ? (
+          <NorthernAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
+        ) : (
+          <div className="atlas">
+            <section className="dispatch">
+              <div
+                className="court"
+                style={{
+                  backgroundImage: `linear-gradient(0deg,#101919,transparent 48%), url(${asset('court').url})`,
+                }}
               >
-                {resume
-                  ? `Resume B0${index + 1}`
-                  : active
-                    ? `Finish B0${battle.mission + 1} first`
-                    : won
-                      ? `Replay B0${index + 1}`
-                      : `Begin B0${index + 1}`}
-                <ArrowRight />
-              </button>
-            </div>
-          </section>
-          <div className="parchment">
-            <div className="province" style={{ backgroundImage: `url(${asset('realm').url})` }}>
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                {stations.slice(1).map(([x, y], i) => (
-                  <line
-                    key={x}
-                    x1={stations[i][0]}
-                    y1={stations[i][1]}
-                    x2={x}
-                    y2={y}
-                    stroke={cleared >= 5 + i ? '#fff197' : '#392310'}
-                    strokeOpacity=".95"
-                    strokeDasharray="4 6"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))}
-              </svg>
-              {stations.map(([x, y], i) => {
-                const n = i + 4
-                const Marker =
-                  n > cleared
-                    ? Lock
-                    : n < cleared
-                      ? Check
-                      : i === 0
-                        ? Tent
-                        : i === 4
-                          ? Crown
-                          : Castle
-                return (
+                <span className="era">
+                  {battleId(index)}　/　{map.year}
+                </span>
+              </div>
+              <div className="brief4">
+                <h2>{map.title}</h2>
+                <blockquote>“{map.opening}”</blockquote>
+                <p>{map.brief}</p>
+                <div className="reward4">
+                  <Flag />
+                  {map.limit} turns　·　{map.reward}
+                </div>
+                <button
+                  className="primary"
+                  type="button"
+                  disabled={active && !resume}
+                  onClick={() => begin(index)}
+                >
+                  {resume
+                    ? `Resume ${battleId(index)}`
+                    : active
+                      ? `Finish ${battleId(battle.mission)} first`
+                      : won
+                        ? `Replay ${battleId(index)}`
+                        : `Begin ${battleId(index)}`}
+                  <ArrowRight />
+                </button>
+              </div>
+            </section>
+            <div className="parchment">
+              <div className="province" style={{ backgroundImage: `url(${asset('realm').url})` }}>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {stations.slice(1).map(([x, y], i) => (
+                    <line
+                      key={x}
+                      x1={stations[i][0]}
+                      y1={stations[i][1]}
+                      x2={x}
+                      y2={y}
+                      stroke={cleared >= 5 + i ? '#fff197' : '#392310'}
+                      strokeOpacity=".95"
+                      strokeDasharray="4 6"
+                      strokeWidth="3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </svg>
+                {stations.map(([x, y], i) => {
+                  const n = i + 4
+                  const Marker =
+                    n > cleared
+                      ? Lock
+                      : n < cleared
+                        ? Check
+                        : i === 0
+                          ? Tent
+                          : i === 4
+                            ? Crown
+                            : Castle
+                  return (
+                    <button
+                      key={x}
+                      className={n < cleared ? 'settled' : ''}
+                      type="button"
+                      style={{ left: `${x}%`, top: `${y}%` }}
+                      aria-pressed={index === n}
+                      disabled={n > cleared}
+                      onClick={() => select(n)}
+                    >
+                      <span>
+                        <Marker />
+                      </span>
+                      <strong>
+                        {battleId(n)} · {boards[n].place}
+                      </strong>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="atlas-foot">
+                <button type="button" onClick={earlier} disabled={active && battle.mission >= 4}>
+                  <ChevronLeft />
+                  Act I
+                </button>
+                {cleared >= 9 && (
                   <button
-                    key={x}
-                    className={n < cleared ? 'settled' : ''}
                     type="button"
-                    style={{ left: `${x}%`, top: `${y}%` }}
-                    aria-pressed={index === n}
-                    disabled={n > cleared}
-                    onClick={() => select(n)}
+                    disabled={active}
+                    onClick={() => select(Math.min(cleared, 12))}
                   >
-                    <span>
-                      <Marker />
-                    </span>
-                    <strong>
-                      B0{n + 1} · {boards[n].place}
-                    </strong>
+                    Act III <ArrowRight />
                   </button>
-                )
-              })}
-            </div>
-            <div className="atlas-foot">
-              <button type="button" onClick={earlier} disabled={active && battle.mission >= 4}>
-                <ChevronLeft />
-                Act I
-              </button>
-              <span>
-                {r.council ? 'Council appointed' : `${cleared - 4} / 5 missions complete`}
-              </span>
+                )}
+                <span>
+                  {r.council ? 'Council appointed' : `${cleared - 4} / 5 missions complete`}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )
       ) : (
         <div className="court-room">
           <section className="regent">
@@ -270,7 +290,7 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                   : `${r.xp} / ${cost} XP to next level`}
               </p>
               <progress max={cost} value={Math.min(cost, r.xp)} />
-              <Loadout items={r.equipped} />
+              <Loadout items={r.equipped} archers={r.archers} />
               <p>
                 {['weapon', 'protection', 'banner']
                   .map((slot) => r.equipped[slot] || `No ${slot}`)
@@ -279,7 +299,9 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
             </div>
           </section>
           <section className="registry">
-            <div className="era">Act II　/　{tab}</div>
+            <div className="era">
+              {north ? 'Act III' : 'Act II'}　/　{tab}
+            </div>
             <h2>
               {forge
                 ? 'Royal workshop'
@@ -352,14 +374,57 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                   {forge
                     ? cleared < 9
                       ? 'Appoint the council in B09 to upgrade equipment.'
-                      : 'Level 2 costs 80 gold and 10 materials per item. Level 3 unlocks in a later act.'
-                    : 'Choose one weapon, one protection item and one banner. Equipped bonuses apply on your next Act II deployment.'}
+                      : 'Level 2 costs 80 gold and 10 materials. After B13, level 3 costs 160 gold and 20 materials.'
+                    : 'Equip one weapon, one protection item and one banner before deployment. Archer command and W04 apply to northern battles only.'}
                 </p>
+                {forge && r.siegeWorkshop && (
+                  <details className="siege-notes">
+                    <summary>Ava siege workshop · Field manual</summary>
+                    <p>
+                      Infantry beside H3 can sacrifice their attack to breach the fort. The garrison
+                      loses its 25% defense bonus (100 → 80). Defeat it, occupy both objectives and
+                      keep the relief guard alive. Artillery arrives at B20.
+                    </p>
+                  </details>
+                )}
+                {!forge && cleared >= 10 && (
+                  <>
+                    <div className="record">
+                      <div>
+                        <b>Act III · {r.archers ? 'Archers' : 'Infantry'}</b>
+                        <small>
+                          Bayinnaung’s formation · {r.archers ? 'Range 3' : 'Breach forts'}
+                        </small>
+                      </div>
+                      {buttons(
+                        {
+                          title: r.archers ? 'Command infantry' : 'Command archers',
+                          details:
+                            (r.archers
+                              ? 'Move the commander to infantry.'
+                              : 'Move the commander to archers. Rally and equipment follow him.') +
+                            (r.equipped.weapon === 'W04' ? ' W04 will return to inventory.' : ''),
+                          action: {
+                            type: 'Assign',
+                            payload: { kind: r.archers ? 'U02' : 'U04', confirm: true },
+                          },
+                        },
+                        r.archers ? 'Command infantry' : 'Command archers',
+                      )}
+                    </div>
+                    <p>Both companies stay on the board. Keep the crowned formation alive.</p>
+                  </>
+                )}
                 {catalog.gear.map((g) => {
                   const equipped = r.equipped[g.slot] === g.id
                   const unlocked = cleared >= g.gate
                   const raised = r.upgrades.includes(g.id)
-                  const bonus = Math.round(g.bonus * 1.25)
+                  const master = r.masterwork.includes(g.id)
+                  const current = Math.round(g.bonus * (master ? 1.5 : raised ? 1.25 : 1))
+                  const bonus = Math.round(g.bonus * (raised ? 1.5 : 1.25))
+                  const fee = raised ? 160 : 80,
+                    mats = raised ? 20 : 10
+                  const restricted = g.only === 'U04' && !r.archers
                   return (
                     <div className="record" key={g.id}>
                       <div>
@@ -367,19 +432,19 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                           {g.id} · {g.name}
                         </b>
                         <small>
-                          {g.slot} · Lv {raised ? 2 : 1}
+                          {g.slot} · Lv {master ? 3 : raised ? 2 : 1}
                           {equipped ? ' · Equipped' : ''}
                         </small>
                       </div>
                       <span>
-                        +{raised ? bonus : g.bonus}
-                        {forge && !raised ? ` → +${bonus}` : ''} {g.stat}
+                        +{current}
+                        {forge && !master ? ` → +${bonus}` : ''} {g.stat}
                       </span>
                       {!unlocked ? (
-                        <span>After B0{g.gate}</span>
+                        <span>After {battleId(g.gate - 1)}</span>
                       ) : forge ? (
-                        raised ? (
-                          <span>Lv 2 ✓</span>
+                        master || (raised && cleared < 13) ? (
+                          <span>{master ? 'Lv 3 ✓' : 'Lv 3 after B13'}</span>
                         ) : (
                           buttons(
                             {
@@ -389,18 +454,20 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                                 ' · ' +
                                 g.stat +
                                 ' +' +
-                                g.bonus +
+                                current +
                                 ' → +' +
                                 bonus +
-                                '. Spend 80 gold and 10 materials.',
-                              gold: -80,
-                              materials: -10,
+                                `. Spend ${fee} gold and ${mats} materials.`,
+                              gold: -fee,
+                              materials: -mats,
                               action: { type: 'Upgrade', payload: { item: g.id } },
                             },
                             'Upgrade',
                             cleared < 9,
                           )
                         )
+                      ) : restricted ? (
+                        <span>Archers only</span>
                       ) : (
                         buttons(
                           {
@@ -481,7 +548,7 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                 <p>
                   {cleared < 9
                     ? 'The council authorizes recruitment after B09.'
-                    : 'Recruit once per class. One reserve deploys at A3 in Act II. Recruiting a new company selects it for deployment.'}
+                    : 'Recruit once per class. One reserve deploys at A3 in Acts II and III. Recruiting a new company selects it for deployment.'}
                 </p>
                 {catalog.recruits.map((u) => {
                   const owned = r.hired.includes(u.id),
@@ -528,7 +595,7 @@ export function Restoration({ snapshot, earlier, begin, order }: Props) {
                 })}
                 <p>
                   Troops that survive two first victories become Veterans (★) and gain 5 morale and
-                  5% defense. Elite requires four and a later promotion.
+                  5% defense. Elite requires four and Royal General after B13.
                 </p>
               </>
             )}

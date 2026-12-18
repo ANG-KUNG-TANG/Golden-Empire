@@ -4,7 +4,8 @@ import type { Order } from './adapters/wasm/battle'
 import { useState } from 'react'
 import { Map as CampaignMap, Settings2, Swords } from 'lucide-react'
 import type { Client, Action } from './adapters/wasm'
-import { mission, asset } from './catalog'
+import { Council } from './features/campaign/Council'
+import { mission, asset, battleId } from './catalog'
 import { saveBattle, preferences, type Preferences } from './persistence/preferences'
 import { Crest } from './state/ui/Crest'
 import { Dialog } from './state/ui/Dialog'
@@ -67,6 +68,16 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   }
   const [chapters, showChapters] = useState(false)
   const current = match.snapshot.battle
+  if (playing && current?.mission === 12)
+    return (
+      <Council
+        view={match}
+        order={order}
+        back={() => setPlaying(false)}
+        reduced={prefs.reduced}
+        error={error || (storageError ? 'Autosave unavailable. Keep this tab open.' : '')}
+      />
+    )
   if (playing && current)
     return (
       <Battlefield
@@ -109,7 +120,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           </button>
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.4.0</span>
+          <span className="build">V1 · Preview 0.5.0</span>
           <button
             type="button"
             className="icon"
@@ -129,7 +140,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
             begin={(i) => {
               if (
                 (i === current?.mission && !current.result) ||
-                order({ type: 'Start', payload: { mission: `B0${i + 1}` } })
+                order({ type: 'Start', payload: { mission: battleId(i) } })
               )
                 setPlaying(true)
             }}
@@ -171,7 +182,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           close={() => showChapters(false)}
           begin={(i) => {
             if (i !== current?.mission || current.result) {
-              if (!order({ type: 'Start', payload: { mission: `B0${i + 1}` } })) return
+              if (!order({ type: 'Start', payload: { mission: battleId(i) } })) return
             }
             showChapters(false)
             setPlaying(true)
@@ -205,7 +216,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.4.0</div>
+          <div className="eyebrow">Golden Empires · 0.5.0</div>
           <h2>Display</h2>
           <label>
             Reduce motion

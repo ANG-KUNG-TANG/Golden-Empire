@@ -19,7 +19,7 @@ import {
   CornerDownRight,
 } from 'lucide-react'
 import type { Battle, BattleView, Order } from '../../adapters/wasm/battle'
-import { asset } from '../../catalog'
+import { asset, battleId } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { cue } from './audio'
 import { useEffects } from './useEffects'
@@ -52,19 +52,28 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
   const actTwo = b.mission >= 4
   const rally = actTwo ? [10, 13, 15][view.snapshot.realm.rally - 1] : 10
   const last = view.snapshot.realm.ledger.at(-1)
+  const food = b.north.food
+  const occupied = b.north.control.filter((x) => x === 1).length
+  const [rationWarning, warn] = useState(false)
   const progress =
-    b.mission === 4
-      ? (b.rallied ? 'Rallied' : 'Rally needed') +
-        ' · ' +
-        (b.units.find((u) => u.id === 'refuge')?.hp ?? 0) +
-        ' HP'
-      : b.mission === 6
-        ? `Cart ${b.units.find((u) => u.id === 'cart')?.hp ?? 0}/60`
-        : b.mission === 7
-          ? `${b.units.filter((u) => u.kind === 'Site' && u.hp).length}/2 safe`
-          : b.mission === 8
-            ? `${b.stability}/60`
-            : ''
+    b.mission === 9
+      ? `${food} food`
+      : b.mission === 10
+        ? `${occupied}/2 · ${b.north.breached ? 'Breached' : 'Fort +25%'}`
+        : b.mission === 11
+          ? `${occupied}/2 · ${food} food`
+          : b.mission === 4
+            ? (b.rallied ? 'Rallied' : 'Rally needed') +
+              ' · ' +
+              (b.units.find((u) => u.id === 'refuge')?.hp ?? 0) +
+              ' HP'
+            : b.mission === 6
+              ? `Cart ${b.units.find((u) => u.id === 'cart')?.hp ?? 0}/60`
+              : b.mission === 7
+                ? `${b.units.filter((u) => u.kind === 'Site' && u.hp).length}/2 safe`
+                : b.mission === 8
+                  ? `${b.stability}/60`
+                  : ''
   const canRally =
     commander &&
     b.units.some((u) => {
@@ -95,6 +104,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
   const at = (n?: number) => b.units.find((u) => u.at === n && u.hp > 0)
   const options = view.options?.[actor]
   const move = options?.moves.find((m) => m.path.at(-1) === target)
+  const depot = actor === 'cart' && b.mission === 9 && !b.north.depot && move?.path.includes(12)
   const hit = options?.attacks.find((a) => a.target === at(target)?.id)
   const enemy = at(target)
   const destination = target === undefined ? '' : coord(target)
@@ -109,7 +119,10 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
     focusOn(undefined)
     if (action.type === 'Restart') {
       select('bayin')
-      focusOn({ at: Number(map.deployment[0][2]) })
+      const deployment = map.deployment.find(
+        ([id]) => id === (commander?.kind === 'U04' ? 'bow' : 'bayin'),
+      )
+      if (deployment) focusOn({ at: Number(deployment[2]) })
     }
   }
   function replay() {
@@ -162,7 +175,8 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           </button>
           <div>
             <small>
-              {actTwo ? 'Act II' : 'Act I'}　·　Battle 0{b.mission + 1}
+              {b.mission >= 9 ? 'Act III' : actTwo ? 'Act II' : 'Act I'}　·　Battle{' '}
+              {battleId(b.mission).slice(1)}
             </small>
             <h1>{map.title}</h1>
           </div>
@@ -225,6 +239,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       </div>
       <div className="theatre">
         <MapView
+          north={b.north}
           mission={b.mission}
           actor={actor}
           target={target}
@@ -238,7 +253,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
         />
         <button
           type="button"
-          className="objective"
+          className={food !== null && food <= 2 ? 'objective low-food' : 'objective'}
           aria-label="Mission objectives"
           disabled={busy}
           onClick={() => setInfo(true)}
@@ -278,6 +293,16 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
               {b.mission === 5 ? 'Negotiate surrender' : 'Appoint council'}
             </button>
           )}
+        {!busy && !b.result && options?.breach && target === undefined && (
+          <button
+            className="primary decree"
+            type="button"
+            onClick={() => issue({ type: 'Breach', payload: { actor } })}
+          >
+            <Shield />
+            Breach H3 · Use attack
+          </button>
+        )}
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -295,7 +320,10 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             const u = visible.find((item) => item.id === id)
             if (!u) return null
             const done =
-              !busy && !view.options?.[id]?.moves.length && !view.options?.[id]?.attacks.length
+              !busy &&
+              !view.options?.[id]?.moves.length &&
+              !view.options?.[id]?.attacks.length &&
+              !view.options?.[id]?.breach
             const label = `${id === 'reserve' ? `Reserve ${u.kind}` : names[id]} · ${u.hp} HP${u.hp === 0 ? ' · Fallen' : done ? ' · Done' : ''}`
             return (
               <button
@@ -334,7 +362,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             <>
               <div className="unit-title">
                 {unit.id === 'reserve' ? unit.kind : names[unit.id]}
-                {unit.grade === 'Veteran' ? ' ★' : ''}{' '}
+                {unit.grade === 'Elite' ? ' ★★' : unit.grade === 'Veteran' ? ' ★' : ''}{' '}
                 <span>
                   <Heart />
                   {unit.hp}
@@ -374,7 +402,11 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             <>
               <div>
                 <small>
-                  Cost {move.cost} · {ground[terrain[move.path[move.path.length - 1]]]}
+                  Cost {move.cost} ·{' '}
+                  {depot ? '+3 food' : ground[terrain[move.path[move.path.length - 1]]]}
+                  {food !== null &&
+                    actor === 'cart' &&
+                    ` · ${food + (depot ? 3 : 0) - 1} after turn`}
                 </small>
                 <p>{move.path.map(coord).join(' → ')}</p>
               </div>
@@ -433,7 +465,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             type="button"
             className="end-turn"
             disabled={!!b.result}
-            onClick={() => issue({ type: 'EndTurn' })}
+            onClick={() => (food === 1 ? warn(true) : issue({ type: 'EndTurn' }))}
           >
             End turn <ChevronsRight />
           </button>
@@ -442,10 +474,34 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       <div className="battle-sr" aria-live="polite">
         {!busy && view.events.map(describe).join(' ')}
       </div>
+      {rationWarning && (
+        <Dialog title="Last ration" onClose={() => warn(false)}>
+          <h2>Last ration</h2>
+          <p>
+            Ending the turn uses your last food and loses the mission, even on the objective.{' '}
+            {b.mission === 9 && !b.north.depot
+              ? 'Take the cart to D2 if you can.'
+              : 'Restart to try a faster route.'}
+          </p>
+          <button type="button" className="primary" onClick={() => warn(false)}>
+            Keep planning
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              warn(false)
+              issue({ type: 'EndTurn' })
+            }}
+          >
+            End turn anyway
+          </button>
+        </Dialog>
+      )}
       {info && (
         <Dialog title="Battle guide" onClose={() => setInfo(false)}>
           <div className="eyebrow">
-            Battle 0{b.mission + 1} · {map.limit} turns
+            Battle {battleId(b.mission).slice(1)} · {map.limit} turns
           </div>
           <h2>{map.title}</h2>
           {b.mission === 3 && (
@@ -455,6 +511,25 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             </div>
           )}
           <p>{map.brief}</p>
+          {b.mission === 9 && (
+            <p>
+              Depot D2 · {b.north.depot ? 'Depleted' : '3 food available'}. Food must stay above
+              zero after the enemy turn.
+            </p>
+          )}
+          {b.mission === 10 && (
+            <p>
+              Relief guard · {b.units.find((u) => u.id === 'watch')?.hp} HP. H3 garrison defense ·{' '}
+              {b.north.breached ? 80 : 100}. Select infantry beside H3 to breach.
+            </p>
+          )}
+          {b.mission === 11 && <p>Ridge tiles cost 3 movement. Spearmen must use the valley.</p>}
+          {b.mission >= 9 && (
+            <p>
+              Command · {commander?.kind === 'U04' ? 'Archers' : 'Infantry'}. A single star marks
+              Veterans and two stars mark Elites.
+            </p>
+          )}
           {actTwo && (
             <p>
               {progress}{' '}
@@ -515,7 +590,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       {b.result && !busy && (
         <Dialog title={b.result} onClose={back}>
           <div className="eyebrow">
-            B0{b.mission + 1} · Turn {b.turn}
+            {battleId(b.mission)} · Turn {b.turn}
           </div>
           <h2>{b.result === 'victory' ? 'Victory' : 'Defeat'}</h2>
           <p>
@@ -523,7 +598,9 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
               ? map.ending
               : b.units.some((u) => !u.hp && [map.protect, 'bayin'].includes(u.id))
                 ? 'A protected unit fell.'
-                : 'Time ran out before both objectives were complete.'}
+                : food === 0
+                  ? 'Your army ran out of food. Finish the last enemy turn with at least one ration.'
+                  : 'Time ran out before the objectives were complete.'}
           </p>
           {b.result === 'victory' && (
             <p>

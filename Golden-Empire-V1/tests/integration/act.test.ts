@@ -18,17 +18,19 @@ function campaign() {
     for (const cmd of input.split(' ')) {
       const [actor, t] = cmd.split(':')
       const result = send(
-        cmd.startsWith('B')
-          ? { type: 'Start', payload: { mission: cmd } }
-          : cmd === 'e'
-            ? { type: 'EndTurn' }
-            : cmd === 'r'
-              ? { type: 'Rally' }
-              : cmd === 'Restart' || cmd === 'Negotiate' || cmd === 'Appoint'
-                ? { type: cmd }
-                : Number.isInteger(Number(t))
-                  ? { type: 'Move', payload: { actor, to: Number(t) } }
-                  : { type: 'Attack', payload: { actor, target: t } },
+        actor === 'breach'
+          ? { type: 'Breach', payload: { actor: t } }
+          : cmd.startsWith('B')
+            ? { type: 'Start', payload: { mission: cmd } }
+            : cmd === 'e'
+              ? { type: 'EndTurn' }
+              : cmd === 'r'
+                ? { type: 'Rally' }
+                : cmd === 'Restart' || cmd === 'Negotiate' || cmd === 'Appoint'
+                  ? { type: cmd }
+                  : Number.isInteger(Number(t))
+                    ? { type: 'Move', payload: { actor, to: Number(t) } }
+                    : { type: 'Attack', payload: { actor, target: t } },
       )
       expect(result.ok, cmd).toBe(true)
     }
@@ -202,5 +204,141 @@ test('Workshop, market and reserve charges are atomic, survive reload and affect
   expect(state()?.units[0]).toMatchObject({ atk: 68, kit: ['W01'] })
   expect(state()?.units.at(-1)).toMatchObject({ id: 'reserve', at: 18, kind: 'U04', range: 3 })
   expect(state()?.units.some((u) => u.grade === 'Elite')).toBe(false)
+  game.dispose()
+})
+
+const northernRoutes = [
+  'B10 r bayin:21 bow:11 cart:20 e bayin:22 bow:raider bayin:raider cart:12 e bow:scout bayin:scout cart:4 e cart:14 e cart:25 e cart:26 e',
+  'B11 r bayin:22 bow:12 watch:29 e bow:raider bayin:raider watch:21 e bow:scout bayin:scout e bayin:24 breach:bayin bow:23 bow:garrison e bayin:garrison bow:garrison e bayin:25 e',
+  'B12 r bayin:30 bow:22 bow:marksmen e bayin:31 bow:marksmen e bayin:34 e bayin:35 e',
+]
+function north(count = 0) {
+  const app = restoration()
+  expect(app.game.load(readFileSync('scripts/b10-checkpoint.json', 'utf8'))).toBe(true)
+  for (const route of northernRoutes.slice(0, count)) app.run(route)
+  return app
+}
+test('P4 checkpoint, depot payout, hunger defeat, retry and mission locks', () => {
+  const { game, run, state, deny, balance, snapshot } = north()
+  const initial = balance()
+  expect(snapshot().cleared).toBe(9)
+  deny({ type: 'Start', payload: { mission: 'B010' } })
+  deny({ type: 'Start', payload: { mission: 'B11' } })
+  run(northernRoutes[0].split(' cart:4')[0])
+  expect(state()?.north).toMatchObject({ food: 7, depot: true })
+  expect(game.load(game.save())).toBe(true)
+  run('cart:21 e cart:12 e')
+  expect(state()?.north.food).toBe(5)
+  run('e e e e e')
+  expect(state()?.result).toBe('defeat')
+  expect(state()?.north.food).toBe(0)
+  expect(balance()).toEqual(initial)
+  run('Restart')
+  expect(state()?.north).toMatchObject({ food: 6, depot: false })
+  run(northernRoutes[0].slice(4))
+  expect(state()?.result).toBe('victory')
+  expect(balance().gold - initial.gold).toBe(150)
+  game.dispose()
+})
+test('the commander changes companies without duplication and W04 requires consent to remove', () => {
+  const { game, run, send, deny, state, balance } = north(1)
+  const bow: Order = { type: 'Equip', payload: { slot: 'weapon', item: 'W04' } }
+  deny(bow)
+  deny({ type: 'Assign', payload: { kind: 'U05', confirm: true } })
+  expect(send({ type: 'Assign', payload: { kind: 'U04', confirm: false } }).ok).toBe(true)
+  expect(send(bow).ok).toBe(true)
+  deny({ type: 'Assign', payload: { kind: 'U02', confirm: false } })
+  expect(balance().equipped.weapon).toBe('W04')
+  run('B11')
+  const units = state()?.units ?? []
+  expect(units.filter((u) => u.id === 'bayin')).toHaveLength(1)
+  expect(units.find((u) => u.id === 'bayin')).toMatchObject({
+    kind: 'U04',
+    range: 3,
+    atk: 78,
+    kit: ['W04'],
+    at: 10,
+  })
+  expect(units.find((u) => u.id === 'guard')).toMatchObject({ kind: 'U02', kit: [], at: 19 })
+  expect(units.some((u) => u.id === 'bow')).toBe(false)
+  deny({ type: 'Assign', payload: { kind: 'U02', confirm: true } })
+  expect(send({ type: 'Leave' }).ok).toBe(true)
+  expect(send({ type: 'Assign', payload: { kind: 'U02', confirm: true } }).ok).toBe(true)
+  expect(balance().equipped.weapon).toBeUndefined()
+  game.dispose()
+})
+test('Ava breach costs an attack and the fort still needs to be occupied', () => {
+  const { game, run, deny, state, balance } = north(1)
+  const [first, last] = northernRoutes[1].split(' breach:bayin ')
+  run(first)
+  const attack = () => game.read().options?.bayin.attacks[0]?.damage
+  expect(game.read().options?.bayin.breach).toBe(true)
+  expect(attack()).toBeGreaterThan(0)
+  deny({ type: 'Breach', payload: { actor: 'bow' } })
+  run('breach:bayin')
+  expect(state()?.north).toMatchObject({ breached: true, control: [1, -1] })
+  expect(attack()).toBeUndefined()
+  deny({ type: 'Breach', payload: { actor: 'bayin' } })
+  run(last)
+  expect(state()?.result).toBe('victory')
+  expect(balance().siegeWorkshop).toBe(true)
+  game.dispose()
+})
+test('B12 posts persist, slow units cannot climb, final round requires food', () => {
+  const { game, state, run, send, balance } = north(2)
+  run('B12 bayin:21 spear:30')
+  const canClimb = () => game.read().options?.spear.moves.some((m) => m.path.at(-1) === 31)
+  run('e')
+  expect(canClimb()).toBe(false)
+  expect(send({ type: 'Move', payload: { actor: 'spear', to: 31 } }).ok).toBe(false)
+  run(`Restart ${northernRoutes[2].slice(4)}`)
+  expect(state()?.north.control).toEqual([1, 1])
+  expect(balance().passSupply).toBe(1)
+  game.dispose()
+})
+test('ratification preserves owner, first-clear ledger and regional authority across replays', () => {
+  const { game, run, state, deny, send, balance } = north(3)
+  run('B13')
+  deny({ type: 'EndTurn' })
+  deny({ type: 'Oath' })
+  expect(send({ type: 'Terms', payload: { tribute: true } }).ok).toBe(true)
+  deny({ type: 'Ratify' })
+  expect(send({ type: 'Relief' }).ok).toBe(true)
+  deny({ type: 'Ratify' })
+  expect(send({ type: 'Settle' }).ok).toBe(true)
+  deny({ type: 'Oath' })
+  expect(send({ type: 'Ratify' }).ok).toBe(true)
+  const won = balance()
+  expect(won).toMatchObject({
+    rank: 'Royal General',
+    cap: 30,
+    region: {
+      relationship: 'Tributary',
+      owner: 'Local court',
+      loyalty: 35,
+      stability: 65,
+      supply: 1,
+      contested: false,
+    },
+  })
+  expect(
+    won.ledger
+      .slice(-4)
+      .reduce((tot, e) => [tot[0] + e.gold, tot[1] + e.materials, tot[2] + e.xp], [0, 0, 0]),
+  ).toEqual([700, 90, 1540])
+  run('Restart')
+  deny({ type: 'Oath' })
+  expect(send({ type: 'Terms', payload: { tribute: false } }).ok).toBe(true)
+  expect(send({ type: 'Oath' }).ok).toBe(true)
+  expect(game.load(game.save())).toBe(true)
+  deny({ type: 'Oath' })
+  expect(state()?.north.region).toMatchObject({
+    stability: 50,
+    loyalty: 50,
+    relationship: 'Allied',
+  })
+  for (const type of ['Settle', 'Relief', 'Ratify'] as const) expect(send({ type }).ok).toBe(true)
+  expect(state()?.reward).toBe(false)
+  expect(balance()).toEqual(won)
   game.dispose()
 })

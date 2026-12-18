@@ -916,3 +916,19 @@
     width: 32px;
   }
 }
+.field .objective.low-food {
+  background: #6a2115;
+  color: #fff2b5;
+  border-color: #e79b68;
+}
+.field .soldier.watch .portrait {
+  background-position: 100% 0;
+}
+.field .soldier.watch:after {
+  content: '◆';
+  position: absolute;
+  right: 2px;
+  top: -3px;
+  color: var(--gold);
+  text-shadow: 1px 1px 3px #1b110a;
+}

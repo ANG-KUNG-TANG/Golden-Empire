@@ -189,5 +189,88 @@
       ["raider", "U01", 42],
       ["captain", "U02", 24]
     ]
+  },
+  {
+    "title": "The Northern Frontier",
+    "place": "Frontier",
+    "year": "1553",
+    "objective": "Escort cart to I3",
+    "brief": "Take the cart from B3 to I3 and survive the enemy turn. Each round costs 1 food. Cross E3 directly or visit D2 for 3 extra food and take the northern ford at E1. Keep the cart and commander alive.",
+    "opening": "The river has risen. Will you risk the ford or take the long road to our stores?",
+    "reward": "W04 composite bow",
+    "ending": "The caravan reaches the frontier. The archers present their composite bow. Assign Bayinnaung to Archers under Equipment to use it.",
+    "terrain": [".f..b..h.", "....w.f..", "....b...o", "..f.w..h.", "ff..w.f..", "...hw..f."],
+    "limit": 9,
+    "goals": [26],
+    "protect": "cart",
+    "food": 6,
+    "deployment": [
+      ["bayin", "U02", 28],
+      ["bow", "U04", 10],
+      ["cart", "Cart", 19],
+      ["raider", "U01", 33],
+      ["scout", "U01", 16]
+    ]
+  },
+  {
+    "title": "The Kingdom of Ava",
+    "place": "Ava",
+    "year": "1555",
+    "objective": "Hold D3 and H3",
+    "brief": "Occupy D3 and H3 together through the enemy turn. Keep Bayinnaung and the free relief guard at B5 alive. An adjacent infantry unit can spend its attack to breach H3 and remove its 25% defense bonus.",
+    "opening": "Take the outpost. We will need men in reserve long after the gates open.",
+    "reward": "Ava · Siege workshop",
+    "ending": "The gate is ours. The siege workshop now records fort defenses and breaching tactics. The reserves keep the road open.",
+    "terrain": ["...h..ff.", "..f..h...", "...o...t.", ".f..h..f.", "....f.h..", "..f..h..."],
+    "limit": 10,
+    "goals": [21, 25],
+    "protect": "watch",
+    "food": null,
+    "deployment": [
+      ["bayin", "U02", 19],
+      ["bow", "U04", 10],
+      ["watch", "U02", 37],
+      ["garrison", "U03", 25],
+      ["scout", "U01", 14],
+      ["raider", "U01", 43]
+    ]
+  },
+  {
+    "title": "Lords of the Mountains",
+    "place": "Shan passes",
+    "year": "1557",
+    "objective": "Claim D4 and I4",
+    "brief": "Take D4 and I4 with troops and hold both through the enemy turn. Posts stay yours until retaken. Cross the ridge for 3 movement or take the valley past the archers. Finish with food remaining. Keep Bayinnaung alive.",
+    "opening": "A short climb can cost a day. Ask the mountain guides who controls the valley.",
+    "reward": "Shan routes · Regional council",
+    "ending": "The roads are open. Local rulers are ready to meet. Control of a road gives us no claim to their lands.",
+    "terrain": ["..hh..ff.", "..f..h...", "..h....h.", "...om...o", ".f..mh..f", "..hmm..f."],
+    "limit": 5,
+    "goals": [30, 35],
+    "protect": "bayin",
+    "food": 5,
+    "deployment": [
+      ["bayin", "U02", 29],
+      ["bow", "U04", 38],
+      ["spear", "U03", 28],
+      ["marksmen", "U04", 14],
+      ["scout", "U01", 17]
+    ]
+  },
+  {
+    "title": "Oaths of Allegiance",
+    "place": "Council",
+    "year": "1557",
+    "objective": "Ratify at 60 stability",
+    "brief": "Hear the boundary dispute, choose terms and grant relief. Ratify at 60 stability. The ruler keeps local authority. Your first agreement becomes part of the campaign.",
+    "opening": "Our people will remember who held the passes. They will also remember who sent grain.",
+    "reward": "Royal General · Oath · Lv 3 gear",
+    "ending": "The council accepts the agreement. Regional loyalties and local authority are recorded separately.",
+    "terrain": [".........", ".........", ".........", ".........", ".........", "........."],
+    "limit": 1,
+    "goals": [],
+    "protect": "bayin",
+    "food": null,
+    "deployment": [["bayin", "U02", 19]]
   }
 ]

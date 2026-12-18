@@ -4,7 +4,7 @@ import type { Battle } from '../../adapters/wasm/battle'
 import allBoards from '../../../../../content/campaigns/B01-board.json'
 import './chapters.css'
 import { ArrowRight, Flag, MapPin, ScrollText, Sword, UserRound } from 'lucide-react'
-import { asset, character, mission, sword } from '../../catalog'
+import { battleId, asset, character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
 const boards = allBoards.slice(0, 4)
@@ -173,7 +173,7 @@ export function Chapters({
             disabled={i > cleared}
             onClick={() => select(i)}
           >
-            <b>B0{i + 1}</b>
+            <b>{battleId(i)}</b>
             {entry.title}
             {i > cleared ? <Lock /> : i < cleared ? <Check /> : <ChevronRight />}
           </button>
@@ -196,7 +196,7 @@ export function Chapters({
         {index < cleared ? 'Earned' : 'First victory'} · {board.reward}
       </div>
       {blocked ? (
-        <p>Finish B0{current.mission + 1} before switching missions.</p>
+        <p>Finish {battleId(current.mission)} before switching missions.</p>
       ) : (
         <button type="button" className="primary" onClick={() => begin(index)}>
           {resume ? 'Continue battle' : index < cleared ? 'Replay' : 'Begin mission'} <ArrowRight />
@@ -209,7 +209,7 @@ export function Chapters({
         </p>
         {boards.map((m, i) => (
           <p key={m.title}>
-            {i < cleared ? '✓' : '○'} B0{i + 1} · {m.reward}
+            {i < cleared ? '✓' : '○'} {battleId(i)} · {m.reward}
           </p>
         ))}
         <p>
