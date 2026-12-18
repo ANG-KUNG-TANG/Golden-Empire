@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": 1,
+  "seed": 0,
+  "revision": 22,
+  "history": [
+    { "type": "Start", "payload": { "mission": "B01" } },
+    { "type": "Move", "payload": { "actor": "bayin", "to": 22 } },
+    { "type": "Move", "payload": { "actor": "cart", "to": 29 } },
+    { "type": "Move", "payload": { "actor": "guard", "to": 30 } },
+    { "type": "EndTurn" },
+    { "type": "Attack", "payload": { "actor": "bayin", "target": "scout" } },
+    { "type": "Attack", "payload": { "actor": "guard", "target": "raider" } },
+    { "type": "Move", "payload": { "actor": "cart", "to": 21 } },
+    { "type": "EndTurn" },
+    { "type": "Attack", "payload": { "actor": "bayin", "target": "scout" } },
+    { "type": "Attack", "payload": { "actor": "guard", "target": "raider" } },
+    { "type": "EndTurn" },
+    { "type": "Attack", "payload": { "actor": "bayin", "target": "scout" } },
+    { "type": "Attack", "payload": { "actor": "guard", "target": "raider" } },
+    { "type": "EndTurn" },
+    { "type": "Move", "payload": { "actor": "bayin", "to": 13 } },
+    { "type": "Move", "payload": { "actor": "cart", "to": 23 } },
+    { "type": "EndTurn" },
+    { "type": "Move", "payload": { "actor": "cart", "to": 25 } },
+    { "type": "EndTurn" },
+    { "type": "Move", "payload": { "actor": "cart", "to": 26 } },
+    { "type": "Start", "payload": { "mission": "B02" } }
+  ]
+}

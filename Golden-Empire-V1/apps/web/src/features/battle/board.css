@@ -825,3 +825,62 @@
     font-size: 10px;
   }
 }
+.rally {
+  position: absolute;
+  right: 1.55%;
+  top: 12px;
+  background: #0e3633ed;
+  border: 1px solid #f4d491;
+  color: #ffdf91;
+  font:
+    600 13px Inter,
+    sans-serif;
+  padding: 8px 12px;
+  gap: 6px;
+  border-radius: 4px;
+}
+.rally:disabled {
+  opacity: 0.84;
+  color: #e3dac9;
+  background: #172322df;
+}
+.soldier.spear .portrait {
+  background-position: 100% 0;
+}
+.mentor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold);
+}
+.mentor span {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-size: 200%;
+  background-position: 0 100%;
+  border: 1px solid var(--gold);
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .rally {
+    top: 4px;
+    padding: 3px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .field .objective {
+    max-width: 56vw;
+    font-size: 10px;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .rally {
+    right: 8px;
+    top: 10px;
+    font-size: 11px;
+    padding: 6px 7px;
+    gap: 3px;
+  }
+}

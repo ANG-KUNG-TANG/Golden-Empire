@@ -4,8 +4,21 @@ validateCatalog(catalog)
 console.log('Validated B01, CHR-B01, W01 and the three training kits.')
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const [board] = JSON.parse(readFileSync('content/campaigns/B01-board.json'))
-assert.equal(board.terrain.length, 6)
+const boards = JSON.parse(readFileSync('content/campaigns/B01-board.json'))
+assert.equal(boards.length, 4)
+for (const [index, board] of boards.entries()) {
+  const tiles = board.terrain.join('')
+  assert.equal(board.terrain.length, 6)
+  for (const row of board.terrain) assert.match(row, /^[.hrfowb]{9}$/)
+  assert.deepEqual(board.goals, [[26], [], [22, 26], [21, 30]][index])
+  assert.ok(board.limit > 0 && board.deployment.some(([id]) => id === board.protect))
+  assert.equal(new Set(board.deployment.map((d) => d[2])).size, board.deployment.length)
+  for (const [, kind, pos] of board.deployment)
+    assert.ok(
+      ['U01', 'U02', 'U03', 'U04', 'Cart'].includes(kind) && tiles[pos] && tiles[pos] !== 'w',
+    )
+}
+const board = boards[0]
 for (const row of board.terrain) assert.match(row, /^[.hrfowb]{9}$/)
 const tiles = board.terrain.join('')
 assert.deepEqual(board.goals, [tiles.indexOf('o')])

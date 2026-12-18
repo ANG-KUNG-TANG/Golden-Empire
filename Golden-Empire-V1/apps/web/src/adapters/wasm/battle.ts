@@ -3,7 +3,7 @@ export type Order =
   | { type: 'Start'; payload: { mission: string } }
   | { type: 'Move'; payload: { actor: string; to: number } }
   | { type: 'Attack'; payload: { actor: string; target: string } }
-  | { type: 'Leave' | 'Restart' | 'EndTurn' }
+  | { type: 'Rally' | 'Leave' | 'Restart' | 'EndTurn' }
 export type Unit = {
   id: string
   at: number
@@ -18,6 +18,9 @@ export type Unit = {
   def: number
 }
 export type Battle = {
+  mission: number
+  cooldown: number
+  held: number
   turn: number
   tutorial: boolean
   result: 'defeat' | 'victory' | null
@@ -27,7 +30,7 @@ export type Battle = {
 export type BattleView = {
   ok: true
   revision: number
-  snapshot: { battle: Battle | null; weapon: string | null; command: boolean }
+  snapshot: { cleared: number; battle: Battle | null; weapon: string | null; command: boolean }
   options: Record<
     string,
     { moves: { cost: number; path: number[] }[]; attacks: { target: string; damage: number }[] }

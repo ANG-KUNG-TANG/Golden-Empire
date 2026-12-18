@@ -56,6 +56,24 @@
       "fallbackId": null
     },
     {
+      "assetId": "act-portraits",
+      "url": "/assets/art/act-portraits.webp",
+      "relatedContentIds": [
+        "B01"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Toungoo prologue",
+      "sourceRefs": [
+        "Original generated B01 concept art"
+      ],
+      "license": "Project prototype art, rights review pending",
+      "status": "concept",
+      "bytes": 162978,
+      "fileHash": "sha256:53d43802e8003753d645fd8b5cc8ccff4034bfa9b4deff11e3117b3728243fbc",
+      "fallbackId": null
+    },
+    {
       "assetId": "toungoo-portrait",
       "url": "/assets/art/toungoo.webp",
       "relatedContentIds": [

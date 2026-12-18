@@ -5,14 +5,13 @@ import {
   center,
   coord,
   ground,
-  goal,
+  maps,
   height,
   hexHeight,
   names,
   paintGround,
   paintUnits,
   pitch,
-  terrain,
   width,
   type Markers,
 } from './field'
@@ -85,13 +84,14 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     const point = center(focusCell.at)
     setCamera((old) => ({ ...old, x: point.x / width, y: point.y / height }))
   }, [focusCell])
-  const { actor, target, options, units, busy } = marks
+  const { actor, target, options, units, busy, mission } = marks
+  const terrain = maps[mission].terrain.join('').split('')
   useLayoutEffect(() => {
     const base = groundLayer.current?.getContext('2d')
     const c = unitsLayer.current?.getContext('2d')
     const plane = world.current
     if (!base || !c || !plane) return
-    const markers = { actor, target, options, units, busy }
+    const markers = { mission, actor, target, options, units, busy }
     for (const ctx of [base, c])
       ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
     paintGround(base, loaded && atlas.current ? atlas.current : new Image(), markers)
@@ -126,7 +126,23 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     }
     render(performance.now())
     return () => cancelAnimationFrame(raf)
-  }, [actor, target, options, units, busy, reduced, pose, loaded, scale, w, h, dx, dy, size])
+  }, [
+    mission,
+    actor,
+    target,
+    options,
+    units,
+    busy,
+    reduced,
+    pose,
+    loaded,
+    scale,
+    w,
+    h,
+    dx,
+    dy,
+    size,
+  ])
   function zoom(value: number) {
     setCamera({ scale: Math.min(2.5, Math.max(0, value)), x: focus.x / width, y: focus.y / height })
   }
@@ -260,15 +276,18 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
               strokeWidth="13"
               fill="#fbecc633"
             />
-            <rect
-              x={center(goal).x - 27}
-              y={center(goal).y - 27}
-              width="54"
-              height="54"
-              fill="#ffcc42"
-              stroke="#442500"
-              strokeWidth="8"
-            />
+            {maps[mission].goals.map((goal) => (
+              <rect
+                key={goal}
+                x={center(goal).x - 27}
+                y={center(goal).y - 27}
+                width="54"
+                height="54"
+                fill="#ffcc42"
+                stroke="#442500"
+                strokeWidth="8"
+              />
+            ))}
             {units
               .filter((u) => u.hp)
               .map((u) => (

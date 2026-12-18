@@ -34,6 +34,9 @@ async function boot() {
     !corrupt &&
     (location.hash === '#battle' || document.querySelector('meta[name="battle-preview"]') !== null)
   if (battlePreview) {
+    const checkpoint = document.querySelector('#act-checkpoint')?.textContent
+    if (checkpoint && !game.battle.read().snapshot.battle && !game.battle.load(checkpoint))
+      throw new Error('Invalid preview checkpoint')
     const saved = game.battle.read()
     if (!saved.snapshot.battle)
       game.battle.send(saved.revision, { type: 'Start', payload: { mission: mission.id } })

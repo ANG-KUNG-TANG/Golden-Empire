@@ -115,6 +115,7 @@ function soldier(
   side: boolean,
   chief: boolean,
   spear: boolean,
+  bow: boolean,
   index: number,
 ) {
   const clock = m.time * 3 + index * 2.7
@@ -183,7 +184,12 @@ function soldier(
       windup * 1.45 +
       cut * (1.56 + m.slope * 0.55),
   )
-  if (spear) {
+  if (bow) {
+    c.rotate(-cut * 1.56)
+    line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], edge, 2.8)
+    line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], gold, 1.3)
+    line(c, [0, -12, -windup * 7, 0, 0, 12], gleam, 0.8)
+  } else if (spear) {
     line(c, [0, 13, 0, -14], edge, 2.5)
     line(c, [0, 13, 0, -14], '#d99245', 1.1)
     shape(c, [-2.1, -14, 0, -22, 2.1, -14, 0, -12], steel, edge, 0.85)
@@ -238,6 +244,10 @@ function soldier(
       shape(c, [-1, -8, -1, -12, -5, -15, -9, -13, -4, -12, 0, -7], '#fa481d', '#7a240c', 0.85)
   }
   line(c, [-3, 4, 2, 5], cloth, 2.4)
+  if (bow) {
+    c.restore()
+    return
+  }
   c.translate(-3 + 2.4 * cut + stride, 12)
   c.rotate(-0.19)
   oval(c, 0, 0, 5.85, 7.25, shade(c, -3, -6, 4, 6, gleam, gold, '#753114'), edge, 1.1)
@@ -321,7 +331,7 @@ function wagon(c: Context, m: Motion) {
 }
 export function formation(c: Context, id: string, enemy: boolean, m: Motion) {
   const cart = id === 'cart'
-  const royal = id === 'bayin'
+  const royal = id === 'bayin' || id === 'king'
   shadow(c, 3, 8, cart ? 47 : 42, 15)
   c.save()
   c.scale(m.direction, 1)
@@ -359,20 +369,35 @@ export function formation(c: Context, id: string, enemy: boolean, m: Motion) {
       c.translate(x + surge * (i % 3 === 2 ? 8 : 4), y + surge * m.slope * 4 + Math.cos(i) * 1.4)
       oval(c, 1, 0, 10, 3.2, '#211a1482')
       c.globalAlpha *= 1 - fall
-      soldier(c, { ...m, fall }, enemy, royal && i === 5, i < 3 && id !== 'raider', i)
+      soldier(
+        c,
+        { ...m, fall },
+        enemy,
+        royal && i === 5,
+        id === 'spear' || (i < 3 && id !== 'raider'),
+        id === 'bow',
+        i,
+      )
       c.restore()
     })
   }
   c.restore()
 }
 
-export function clash(c: Context, dx: number, dy: number, p: number, damage: number) {
+export function clash(
+  c: Context,
+  dx: number,
+  dy: number,
+  p: number,
+  damage: number,
+  ranged: boolean,
+) {
   const t = p - impact
   const angle = Math.atan2(dy, dx)
   c.save()
   c.rotate(angle)
-  c.translate(-31, 0)
-  if (t > -0.14 && t < 0.12) {
+  c.translate(ranged ? 0 : -31, 0)
+  if (!ranged && t > -0.14 && t < 0.12) {
     c.save()
     c.translate(-31, 0)
     c.rotate(-0.65 + smooth((t + 0.14) / 0.2) * 1.5)

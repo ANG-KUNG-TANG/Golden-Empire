@@ -13,9 +13,7 @@ import {
 } from './miniatures'
 import type { Pose } from './useEffects'
 
-export const map = maps[0]
-export const terrain = map.terrain.join('').split('')
-export const goal = map.goals[0]
+export { maps }
 export const width = 1000,
   height = 450
 export const pitch = 100,
@@ -23,6 +21,10 @@ export const pitch = 100,
 export const names: Record<string, string> = {
   bayin: 'Bayinnaung',
   guard: 'Infantry',
+  bow: 'Archers',
+  king: 'Tabinshwehti',
+  spear: 'Spearmen',
+  flank: 'Vanguard',
   cart: 'Supply cart',
   scout: 'Scouts',
   raider: 'Raiders',
@@ -31,6 +33,8 @@ export const ground: Record<string, string> = {
   '.': 'Plain',
   r: 'Road',
   o: 'Gate',
+  w: 'River',
+  b: 'Bridge',
   h: 'Hill',
   f: 'Forest',
 }
@@ -43,6 +47,7 @@ export function center(n: number) {
   }
 }
 export type Markers = {
+  mission: number
   actor: string
   target?: number
   options?: NonNullable<BattleView['options']>[string]
@@ -92,10 +97,38 @@ function destination(c: Context, x: number, y: number, text: string) {
 // camera resolution or art changes.
 export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers) {
   const { units, options, busy, target } = marks
+  const board = maps[marks.mission]
+  const terrain = board.terrain.join('').split('')
   c.clearRect(0, 0, width, height)
   const reachable = new Set(busy ? [] : options?.moves.map((m) => m.path.at(-1)))
   c.lineJoin = 'round'
   c.lineCap = 'round'
+  if (marks.mission === 2) {
+    const bank = (y: number) =>
+      500 - 25 * Math.cos(((y - center(4).y) / (hexHeight * 0.75)) * Math.PI)
+    const river = Array.from({ length: 111 }, (_, j) => j * 5 - 50).flatMap((y) => [bank(y), y])
+    for (const [stroke, w] of [
+      ['#594529', 103],
+      ['#ccab66', 94],
+      ['#97d4bb', 86],
+      ['#427f83', 79],
+      ['#2d6874', 64],
+    ] as const)
+      line(c, river, stroke, w)
+    for (let j = 0; j < 100; j++) {
+      const y = j * 4.55,
+        x = bank(y) + Math.sin(j * 23) * 28
+      line(c, [x, y, x + 5, y - 1, x + 9, y], '#cdf2dd70', 1)
+    }
+    const { x, y } = center(22)
+    for (let i = -7; i <= 7; i++)
+      line(c, [x + i * 8, y - 16, x + i * 8, y + 16], i % 2 ? '#ab7138' : '#d19b55', 7)
+    for (const k of [-17, 17]) line(c, [x - 59, y + k, x + 59, y + k], '#4b2a17', 4)
+    if (atlas.naturalWidth) {
+      const d = atlas.naturalWidth / 2
+      c.drawImage(atlas, d, d, d, d, 824, 126, 92, 83)
+    }
+  }
   for (let n = 0; n < terrain.length; n++) {
     hex(c, n)
     c.strokeStyle = '#34290850'
@@ -143,9 +176,14 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       oval(c, x, y + offset, 4.4, 3.7, '#bdffff', '#105c69', 1.6)
       oval(c, x, y + offset, 6.2, 5.25, 'transparent', '#ccffffb0', 0.9)
     }
-    if (n === goal) {
+    if (board.goals.includes(n)) {
       ring(c, x, y + 4, '#ffdf5b', '#73441a', 40)
-      destination(c, x, y + 25, 'I3 · Gate')
+      destination(
+        c,
+        x,
+        y + 25,
+        coord(n) + (tile === 'b' ? ' · Bridge' : tile === 'o' ? ' · Gate' : ' · Hold'),
+      )
     }
     if (occupied && !busy) {
       const unit = units.find((u) => u.hp > 0 && u.at === n)
@@ -242,9 +280,11 @@ function animate(u: Unit, pose: Pose, time: number) {
       dy = b.y - a.y
     if (beat.actor.id === u.id) {
       const amount =
-        -0.065 * smooth(p / 0.18) +
-        0.43 * smooth((p - 0.18) / 0.24) -
-        0.365 * smooth((p - 0.61) / 0.33)
+        u.id === 'bow'
+          ? 0
+          : -0.065 * smooth(p / 0.18) +
+            0.43 * smooth((p - 0.18) / 0.24) -
+            0.365 * smooth((p - 0.61) / 0.33)
       x += dx * amount
       y += dy * amount
       m.attack = p
@@ -255,6 +295,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       m.stride = p * Math.PI * 5
       m.direction = Math.sign(dx)
       m.slope = dy / 60
+      if (u.id === 'bow') m.walk = 0
     } else if (beat.victim.id === u.id) {
       if (u.id !== 'cart') m.direction = -Math.sign(dx)
       if (p >= impact) {
@@ -262,8 +303,8 @@ function animate(u: Unit, pose: Pose, time: number) {
         m.hp = hp
         m.loss = smooth((p - impact) / 0.45)
         m.hurt = smooth((p - impact) / 0.075) - smooth((p - impact - 0.09) / 0.24)
-        x += dx * m.hurt * 0.113
-        y += dy * m.hurt * 0.113
+        x += Math.sign(dx) * m.hurt * 10
+        y += Math.sign(dy) * m.hurt * 6
         if (hp <= 0) m.fall = smooth((p - impact) / 0.51)
       }
     }
@@ -280,11 +321,14 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
     .filter((u) => u.hp > 0)
     .map((u) => animate(u, pose, time))
     .sort((a, b) => a.y - b.y)
-  const gate = center(goal)
-  c.save()
-  c.translate(gate.x + 24, gate.y - 1)
-  standard(c, time, false, false, true)
-  c.restore()
+  for (const goal of maps[marks.mission].goals) {
+    const gate = center(goal)
+    if (troops.some((t) => t.u.at === goal)) continue
+    c.save()
+    c.translate(gate.x + 24, gate.y - 1)
+    standard(c, time, false, false, true)
+    c.restore()
+  }
   for (const { x, y, u, m } of troops) {
     c.save()
     c.translate(x, y + 5)
@@ -322,8 +366,22 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
     const a = center(beat.actor.at),
       b = center(beat.victim.at)
     c.save()
+    if (beat.actor.id === 'bow' && p > 0.16 && p < impact) {
+      const t = (p - 0.16) / (impact - 0.16)
+      for (const k of [-1, 0, 1]) {
+        const x = a.x + (b.x - a.x) * t + k * 9,
+          y = a.y + (b.y - a.y) * t - 18 - 140 * t * (1 - t) + k * 6
+        c.save()
+        c.translate(x, y)
+        c.rotate(Math.atan2(b.y - a.y - 140 + 280 * t, b.x - a.x))
+        line(c, [-28, 0, 0, 0], '#fff0b99c', 2)
+        line(c, [-15, 0, 0, 0], '#381b0d', 1.6)
+        line(c, [-4, -2, 1, 0, -4, 2], '#fff3c6', 1.5)
+        c.restore()
+      }
+    }
     c.translate(b.x, b.y - 4)
-    clash(c, b.x - a.x, b.y - a.y, p, beat.damage)
+    clash(c, b.x - a.x, b.y - a.y, p, beat.damage, beat.actor.id === 'bow')
     c.restore()
   }
 }

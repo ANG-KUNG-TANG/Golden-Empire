@@ -1,16 +1,26 @@
+import { useState } from 'react'
+import { Lock, Check, ChevronRight } from 'lucide-react'
+import type { Battle } from '../../adapters/wasm/battle'
+import boards from '../../../../../content/campaigns/B01-board.json'
+import './chapters.css'
 import { ArrowRight, Flag, MapPin, ScrollText, Sword, UserRound } from 'lucide-react'
 import { asset, character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
 export function Campaign({
   progress,
+  chapters,
+  cleared,
   onSelect,
   onGeneral,
 }: {
+  chapters: () => void
+  cleared: number
   progress: string
   onSelect: () => void
   onGeneral: () => void
 }) {
+  const next = Math.min(cleared, 3)
   return (
     <main className="campaign">
       <div className="hero">
@@ -18,8 +28,12 @@ export function Campaign({
           <span className="ornament" />
           Act I <span className="dot" /> {mission.act}
         </div>
-        <h1>{mission.title}</h1>
-        <p className="story">{mission.story}</p>
+        <h1>{cleared ? 'Act I' : mission.title}</h1>
+        <p className="story">
+          {cleared
+            ? `The Making of a Commander · ${cleared} of 4 missions complete.`
+            : mission.story}
+        </p>
         <div className="actions">
           <button type="button" className="primary" onClick={onSelect}>
             <ScrollText /> {progress} <ArrowRight />
@@ -28,10 +42,13 @@ export function Campaign({
             <UserRound /> View general
           </button>
         </div>
+        <button type="button" className="chapter-link" onClick={chapters}>
+          Campaign map · {cleared}/4 <ChevronRight />
+        </button>
       </div>
       <section className="summary" aria-label="Mission details">
         <div className="label-rule">
-          <span className="eyebrow">Mission 01</span>
+          <span className="eyebrow">Mission 0{next + 1}</span>
           <span />
           <small>
             {mission.region} · {mission.period}
@@ -47,7 +64,10 @@ export function Campaign({
           <div>
             <Flag />
             <span>
-              <small>Objective</small>Supply escort
+              <small>Objective</small>
+              {cleared
+                ? ['Escort', 'Protect infantry', 'Take the crossing', 'Defend the king'][next]
+                : 'Supply escort'}
             </span>
           </div>
           <div>
@@ -61,7 +81,7 @@ export function Campaign({
             <Sword />
             <span>
               <small>First victory</small>
-              {sword.name}
+              {cleared ? ['W01', 'S-B1', 'W02 spear', 'W09 banner'][next] : sword.name}
             </span>
           </div>
         </div>
@@ -113,6 +133,83 @@ export function Briefing({
       <button type="button" className="secondary" onClick={inspect}>
         Inspect equipment <ArrowRight />
       </button>
+    </Dialog>
+  )
+}
+
+export function Chapters({
+  cleared,
+  current,
+  close,
+  begin,
+}: {
+  cleared: number
+  current: Battle | null
+  close: () => void
+  begin: (i: number) => void
+}) {
+  const [index, select] = useState(
+    current && !current.result ? current.mission : Math.min(cleared, 3),
+  )
+  const board = boards[index]
+  const inProgress = current && !current.result
+  const blocked = inProgress && current.mission !== index
+  const resume = inProgress && current.mission === index
+  return (
+    <Dialog title="Act I missions" onClose={close}>
+      <div className="eyebrow">Act I · {cleared} / 4 complete</div>
+      <div className="mission-list">
+        {boards.map((entry, i) => (
+          <button
+            key={entry.title}
+            type="button"
+            aria-pressed={i === index}
+            disabled={i > cleared}
+            onClick={() => select(i)}
+          >
+            <b>B0{i + 1}</b>
+            {entry.title}
+            {i > cleared ? <Lock /> : i < cleared ? <Check /> : <ChevronRight />}
+          </button>
+        ))}
+      </div>
+      <div
+        className="scene"
+        style={{
+          backgroundImage:
+            'linear-gradient(0deg,#090f10f2,#08121422),url(' +
+            asset(index === 0 ? 'act-one-road' : 'valley').url +
+            ')',
+        }}
+      >
+        <small>DRAMATIZED · {board.limit} TURNS</small>
+        <p>“{board.opening}”</p>
+      </div>
+      <p>{board.brief}</p>
+      <div className="loot">
+        {index < cleared ? 'Earned' : 'First victory'} · {board.reward}
+      </div>
+      {blocked ? (
+        <p>Finish B0{current.mission + 1} before switching missions.</p>
+      ) : (
+        <button type="button" className="primary" onClick={() => begin(index)}>
+          {resume ? 'Continue battle' : index < cleared ? 'Replay' : 'Begin mission'} <ArrowRight />
+        </button>
+      )}
+      <details className="codex">
+        <summary>Act I codex · Rewards</summary>
+        <p>
+          Tabinshwehti serves as mentor through B04. These encounters and dialogue are dramatized.
+        </p>
+        {boards.map((m, i) => (
+          <p key={m.title}>
+            {i < cleared ? '✓' : '○'} B0{i + 1} · {m.reward}
+          </p>
+        ))}
+        <p>
+          Rally is available for training from B02. Equipment bonuses are reserved for the next act.
+        </p>
+      </details>
     </Dialog>
   )
 }

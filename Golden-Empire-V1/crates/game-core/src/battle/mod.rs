@@ -40,6 +40,8 @@ pub struct Unit {
 pub struct Battle {
     mission: usize,
     turn: u8,
+    cooldown: u8,
+    held: u8,
     units: Vec<Unit>,
     tutorial: bool,
     result: Option<&'static str>,
@@ -72,6 +74,7 @@ pub enum Action {
     Leave,
     Restart,
     EndTurn,
+    Rally,
     Move { actor: String, to: usize },
     Attack { actor: String, target: String },
 }
@@ -89,17 +92,21 @@ type Events = Vec<Value>;
 
 impl Campaign {
     fn start(&mut self, m: usize) -> Check<()> {
-        if m > self.cleared || m >= missions().len() {
+        if m >= missions().len() || m > self.cleared || m >= missions().len() {
             return Err("Mission locked");
         }
         let units = missions()[m]
             .deployment
             .iter()
             .map(|(id, kind, at)| {
-                let enemy = !matches!(id.as_str(), "bayin" | "cart" | "guard" | "bow" | "king");
+                let enemy = !matches!(
+                    id.as_str(),
+                    "bayin" | "cart" | "guard" | "spear" | "bow" | "king"
+                );
                 let (mut atk, mut def, speed, range) = match kind.as_str() {
                     "U01" => (35, 35, 3, 1),
                     "U02" => (55, 65, 3, 1),
+                    "U03" => (60, 80, 2, 1),
                     "U04" => (65, 30, 3, 3),
                     "Cart" => (0, 20, 2, 0),
                     _ => unreachable!(),
@@ -117,8 +124,8 @@ impl Campaign {
                     morale: 80,
                     atk,
                     def,
-                    speed,
-                    range,
+                    speed: if id == "king" { 0 } else { speed },
+                    range: if id == "king" { 0 } else { range },
                     moved: false,
                     attacked: false,
                 }
@@ -127,6 +134,8 @@ impl Campaign {
         self.battle = Some(Battle {
             mission: m,
             turn: 1,
+            cooldown: 0,
+            held: 0,
             units,
             tutorial: false,
             result: None,
@@ -137,11 +146,16 @@ impl Campaign {
     fn apply(&mut self, action: &Action) -> Check<Events> {
         let mut events = vec![];
         match action {
-            Action::Start { mission } if self.battle.is_none() => {
-                if mission != "B01" {
-                    return Err("Unknown mission");
+            Action::Start { mission } => {
+                let index = missions()
+                    .iter()
+                    .enumerate()
+                    .position(|(i, _)| mission == &format!("B{:02}", i + 1))
+                    .ok_or("Unknown mission")?;
+                if self.battle.as_ref().is_some_and(|b| b.result.is_none()) {
+                    return Err("Finish or leave the current mission");
                 }
-                self.start(0)?
+                self.start(index)?
             }
             Action::Leave if self.battle.is_some() => self.battle = None,
             Action::Restart => self.start(self.battle.as_ref().ok_or("No battle")?.mission)?,
@@ -172,7 +186,36 @@ impl Campaign {
                             .ok_or("Unknown target")?;
                         b.strike(i, j, &self.stats, &mut events)?;
                     }
-                    Action::EndTurn => b.enemy_turn(&self.stats, &mut events)?,
+                    Action::Rally => {
+                        if b.mission == 0 || b.cooldown > 0 {
+                            return Err("Rally unavailable");
+                        }
+                        let origin = b.units[b.friendly("bayin")?].at;
+                        let mut targets = Vec::new();
+                        for ally in &mut b.units {
+                            if !ally.enemy
+                                && ally.id != "bayin"
+                                && ally.hp > 0
+                                && ally.morale < 100
+                                && distance(origin, ally.at) <= 2
+                            {
+                                ally.morale = (ally.morale + 10).min(100);
+                                targets.push(ally.id.clone());
+                            }
+                        }
+                        if targets.is_empty() {
+                            return Err("No allies in range");
+                        }
+                        b.cooldown = 3;
+                        events.push(json!({"type":"rally","actorId":"bayin","targetIds":targets,"payload":10}));
+                    }
+                    Action::EndTurn => {
+                        b.enemy_turn(&self.stats, &mut events)?;
+                        b.cooldown = b.cooldown.saturating_sub(1);
+                        if b.mission == 3 {
+                            b.held = if b.occupies_goals() { b.held + 1 } else { 0 };
+                        }
+                    }
                     _ => return Err("Unavailable during a battle"),
                 }
                 let end = matches!(action, Action::EndTurn);
@@ -216,12 +259,27 @@ impl Battle {
     fn lost(&self) -> bool {
         self.friendly("bayin").is_err() || self.friendly(&missions()[self.mission].protect).is_err()
     }
-    fn won(&self) -> bool {
-        self.tutorial
-            && self
-                .units
+    fn occupies_goals(&self) -> bool {
+        missions()[self.mission].goals.iter().all(|n| {
+            self.units
                 .iter()
-                .any(|u| u.id == "cart" && u.at == missions()[0].goals[0])
+                .any(|u| !u.enemy && u.hp > 0 && u.at == *n)
+        })
+    }
+    fn won(&self) -> bool {
+        match self.mission {
+            0 => {
+                self.tutorial
+                    && self
+                        .units
+                        .iter()
+                        .any(|u| u.id == "cart" && u.at == missions()[0].goals[0])
+            }
+            1 => self.units.iter().all(|u| !u.enemy || u.hp == 0),
+            2 => self.occupies_goals(),
+            3 => self.held >= 2,
+            _ => false,
+        }
     }
     fn options(&self, stats: &[u8; 6]) -> Value {
         let mut options = json!({});

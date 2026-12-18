@@ -10,6 +10,71 @@
     ],
     "limit": 8,
     "goals": [26],
-    "protect": "cart"
+    "protect": "cart",
+    "title": "A Commander Rises",
+    "objective": "Escort the cart to I3",
+    "brief": "Move Bayinnaung once and escort the supply cart to I3. Both must survive.",
+    "opening": "The road to Toungoo is open. Bring the supplies through.",
+    "reward": "Command and W01",
+    "ending": "The supply column reached Toungoo."
+  },
+  {
+    "title": "Brothers in Arms",
+    "objective": "Protect infantry · Defeat all foes",
+    "brief": "Keep Bayinnaung and the infantry alive. Defeat both enemies. Archers shoot up to three hexes away. Rally nearby allies before attacking.",
+    "opening": "The infantry are cut off. Give them cover, and let them hear our drums.",
+    "reward": "S-B1 · Victor of Ten Directions and archers",
+    "ending": "The isolated infantry rejoin the column.",
+    "terrain": ["h..ff..fh", ".f....h..", "...rrrrro", "rrr......", "..f...f..", "hf...f..h"],
+    "limit": 7,
+    "goals": [],
+    "protect": "guard",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["guard", "U02", 22],
+      ["bow", "U04", 29],
+      ["scout", "U01", 15],
+      ["raider", "U01", 41]
+    ]
+  },
+  {
+    "title": "The Southern Campaign",
+    "objective": "Hold E3 and I3 together",
+    "brief": "Occupy the bridge at E3 and the town at I3 simultaneously. Keep Bayinnaung alive. Water blocks movement. Crossing onto the bridge costs two.",
+    "opening": "A crossing is a promise. Hold the bridge until the last company reaches town.",
+    "reward": "W02 · Royal spear",
+    "ending": "The road across the river is secure.",
+    "terrain": ["h.f.w.f.h", ".f..w..f.", "..rrbrrro", "rr..w....", ".f..w.h..", "h..fw...h"],
+    "limit": 10,
+    "goals": [22, 26],
+    "protect": "bayin",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["guard", "U02", 28],
+      ["bow", "U04", 10],
+      ["scout", "U01", 24],
+      ["raider", "U01", 42]
+    ]
+  },
+  {
+    "title": "The King’s Champion",
+    "objective": "Hold D3 and D4",
+    "brief": "Protect Tabinshwehti at B3 and Bayinnaung. Finish two consecutive enemy turns holding D3 and D4. The king remains at his post.",
+    "opening": "Two roads lead to the royal camp. If one falls, the other cannot save us.",
+    "reward": "W09 · Royal banner",
+    "ending": "Tabinshwehti entrusts the banner to his champion. Act I is complete.",
+    "terrain": ["hff....hh", "..f...f..", ".o.rrrrro", "rrr......", "..f..f...", "hf..h..fh"],
+    "limit": 8,
+    "goals": [21, 30],
+    "protect": "king",
+    "deployment": [
+      ["bayin", "U02", 20],
+      ["spear", "U03", 29],
+      ["bow", "U04", 10],
+      ["king", "U02", 19],
+      ["scout", "U01", 23],
+      ["raider", "U01", 32],
+      ["flank", "U01", 15]
+    ]
   }
 ]

@@ -11,7 +11,10 @@ export function parsePreferences(raw: unknown, reduced: boolean): Preferences {
 // Keep settings independent of future versioned campaign saves.
 export function openPreferences() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('golden-empires-preferences', 1)
+    const request = indexedDB.open(
+      preview() ? 'golden-empires-demo-b02' : 'golden-empires-preferences',
+      1,
+    )
     request.onupgradeneeded = () => request.result.createObjectStore('preferences')
     request.onblocked = () => reject(new Error('Storage blocked'))
     request.onerror = () => reject(request.error)
@@ -29,7 +32,10 @@ export function preferences(db: IDBDatabase, write?: Preferences | string, key =
 }
 
 // Preserve the last committed order during a reload before IndexedDB completes.
-const pendingKey = 'golden-empires:B01:pending'
+function preview() {
+  return typeof document !== 'undefined' && !!document.querySelector('#act-checkpoint')
+}
+const pendingKey = preview() ? 'golden-empires:demo:pending' : 'golden-empires:B01:pending'
 export async function saveBattle(db: IDBDatabase, raw: string) {
   try {
     localStorage.setItem(pendingKey, raw)
