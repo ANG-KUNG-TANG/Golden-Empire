@@ -8,7 +8,20 @@ export type Region = {
   stability: number
   supply: number
 }
+export type Pacts = {
+  turns: number[]
+  tribute: boolean[]
+  income: number[]
+  loyalty: number[]
+  streak: number
+  audience: boolean
+  oath: boolean
+}
 export type Realm = {
+  imperial: string[]
+  lead: string
+  chiang: boolean | null
+  accords: Pacts | null
   masterwork: string[]
   archers: boolean
   passSupply: number
@@ -35,8 +48,11 @@ export type Realm = {
   council: boolean
 }
 export type Order =
+  | { type: 'Pact'; payload: { court: number; tribute: boolean } }
+  | { type: 'RecruitEast'; payload: { region: string; kind: string } }
+  | { type: 'Aid' }
   | { type: 'Breach'; payload: { actor: string } }
-  | { type: 'Assign'; payload: { kind: 'U02' | 'U04'; confirm: boolean } }
+  | { type: 'Assign'; payload: { kind: 'U02' | 'U04' | 'U05' | 'U06'; confirm: boolean } }
   | { type: 'Terms'; payload: { tribute: boolean } }
   | { type: 'Settle' | 'Oath' | 'Relief' | 'Ratify' }
   | { type: 'Negotiate' | 'Appoint' | 'ImproveRally' | 'Trade' }
@@ -66,6 +82,7 @@ export type Unit = {
   def: number
 }
 export type Battle = {
+  pacts: Pacts
   north: {
     food: number | null
     depot: boolean

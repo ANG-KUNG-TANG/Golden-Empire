@@ -161,7 +161,7 @@
   gap: var(--gap);
 }
 .act-shelf {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .act-cover,
 .page-panel {
@@ -214,7 +214,7 @@
 }
 .act-copy h2 {
   min-height: 2em;
-  font-size: clamp(30px, 2.6vw, 48px);
+  font-size: clamp(25px, 2.1vw, 38px);
 }
 .act-bars {
   display: flex;
@@ -395,14 +395,14 @@
   margin: 5px 0 0;
   height: 22px;
 }
-.figures {
+.folio .figures {
   display: flex;
   gap: 0;
   padding: 12px 0;
   background: #0914148c;
   border-block: 1px solid #d2b07336;
 }
-.figures div {
+.folio .figures div {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
@@ -410,16 +410,16 @@
   flex: 1;
   text-align: center;
 }
-.figures div + div {
+.folio .figures div + div {
   border-left: 1px solid #d2b07336;
 }
-.figures dt {
+.folio .figures dt {
   text-transform: uppercase;
   color: #ccc6b2;
   font-size: 10px;
   letter-spacing: 0.06em;
 }
-.figures dd {
+.folio .figures dd {
   font: 500 28px/1 var(--display);
   color: #f8d38d;
 }
@@ -640,7 +640,6 @@
   .folio {
     width: 92%;
   }
-  .act-shelf,
   .study-grid {
     grid-template-columns: 1fr;
   }
@@ -820,5 +819,29 @@
   .lesson-tabs button {
     font-size: 11px;
     padding-left: 8px;
+  }
+}
+
+.act-cover:last-child {
+  background-position: 84% center;
+}
+.act-copy :is(a, button) {
+  padding-inline: 8px;
+  font-size: 14px;
+}
+@media (max-width: 1150px) {
+  .act-shelf {
+    grid-template-columns: 1fr 1fr;
+  }
+  .act-cover {
+    min-height: 360px;
+  }
+}
+@media (max-width: 640px) {
+  .act-shelf {
+    grid-template-columns: 1fr;
+  }
+  .act-cover {
+    min-height: 296px;
   }
 }

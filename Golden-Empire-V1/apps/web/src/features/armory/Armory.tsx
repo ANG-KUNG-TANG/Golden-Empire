@@ -1,11 +1,38 @@
+import data from '../../../../../content/campaigns/restoration.json'
 import { lazy, Suspense, Component, type ReactNode, useState } from 'react'
-import { BowArrow, RotateCcw, Shield, Sword, Swords, ZoomIn, ZoomOut, RotateCw } from 'lucide-react'
+import {
+  Mountain,
+  BowArrow,
+  RotateCcw,
+  Shield,
+  Sword,
+  Swords,
+  ZoomIn,
+  ZoomOut,
+  RotateCw,
+} from 'lucide-react'
 import { asset, kits, sword } from '../../catalog'
 import type { Preferences } from '../../persistence/preferences'
 import './armory.css'
 
 const Viewer = lazy(() => import('../../rendering/scene/Viewer'))
-const icons = [Sword, Shield, BowArrow]
+const elephant = data.recruits.find((t) => t.id === 'U06')
+if (!elephant) throw new Error('Missing elephant kit')
+const [attack, defense, move, range] = elephant.stats
+const training = [
+  ...kits,
+  {
+    id: elephant.id,
+    name: 'Elephants',
+    attack,
+    defense,
+    move,
+    range,
+    gold: elephant.price,
+    assetId: 'lan-na',
+  },
+]
+const icons = [Sword, Shield, BowArrow, Mountain]
 class ViewerGuard extends Component<
   { children: ReactNode; onFailure: () => void },
   { failed: boolean }
@@ -30,9 +57,12 @@ export function Armory({ prefs }: { prefs: Preferences }) {
   const [angle, setAngle] = useState(0.25)
   const [attack, setAttack] = useState(0)
   const [shown, setShown] = useState(true)
+  const mounted = kit.id === 'U06'
   const isSword = kit.assetId === sword.assetId
   const fallback = failed || prefs.portrait
-  const fallbackAsset = asset(asset('rig-h-practice').fallbackId ?? 'toungoo-portrait')
+  const fallbackAsset = mounted
+    ? asset('lan-na')
+    : asset(asset('rig-h-practice').fallbackId ?? 'toungoo-portrait')
   function adjust(step: number) {
     setZoom((z) => Math.min(1.6, Math.max(0.7, Math.round((z + step) * 10) / 10)))
   }
@@ -49,7 +79,7 @@ export function Armory({ prefs }: { prefs: Preferences }) {
         <h1>Armory</h1>
         <p>Inspect a practice figure and compare troop equipment.</p>
         <div className="kits">
-          {kits.map((item, i) => {
+          {training.map((item, i) => {
             const Icon = icons[i]
             return (
               <button
@@ -76,13 +106,23 @@ export function Armory({ prefs }: { prefs: Preferences }) {
             </div>
           ))}
         </dl>
-        <h3>{isSword ? sword.name : kit.id === 'U03' ? 'Training spear' : 'Training bow'}</h3>
+        <h3>
+          {mounted
+            ? 'Elephant harness'
+            : isSword
+              ? sword.name
+              : kit.id === 'U03'
+                ? 'Training spear'
+                : 'Training bow'}
+        </h3>
         <p className="note">
-          {isSword
-            ? 'W01 grants +' +
-              sword.attackBonus +
-              ' attack after the first B01 victory. The values above are base attributes.'
-            : 'This kit is for inspection only. Previewing it does not unlock a unit.'}
+          {mounted
+            ? 'W06 adds 5 defense to elephant commands after B17. Inspect the training harness here at any time.'
+            : isSword
+              ? 'W01 grants +' +
+                sword.attackBonus +
+                ' attack after the first B01 victory. The values above are base attributes.'
+              : 'This kit is for inspection only. Previewing it does not unlock a unit.'}
         </p>
         {!fallback && ready && (
           <div className="actions">
@@ -94,12 +134,12 @@ export function Armory({ prefs }: { prefs: Preferences }) {
                 setAttack(0)
               }}
             >
-              {shown ? 'Hide weapon' : 'Show weapon'}
+              {(shown ? 'Hide ' : 'Show ') + (mounted ? 'harness' : 'weapon')}
             </button>
-            {isSword && shown && !prefs.reduced && (
+            {(mounted || isSword) && shown && !prefs.reduced && (
               <button type="button" className="primary" onClick={() => setAttack((n) => n + 1)}>
                 <Swords />
-                Test swing
+                {mounted ? 'Test charge' : 'Test swing'}
               </button>
             )}
           </div>

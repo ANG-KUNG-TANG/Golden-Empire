@@ -21,6 +21,8 @@ export const pitch = 100,
 export const names: Record<string, string> = {
   bayin: 'Bayinnaung',
   watch: 'Relief guard',
+  tusk: 'Lan Na elephants',
+  warden: 'Gate guard',
   garrison: 'Garrison',
   marksmen: 'Hill archers',
   horse: 'Cavalry',
@@ -155,6 +157,19 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
         line(c, [x + i * 8, y - 14, x + i * 8, y + 14], i % 2 ? '#aa733e' : '#d8a65b', 7)
       for (const k of [-15, 15]) line(c, [x - 52, y + k, x + 52, y + k], '#482819', 3)
       destination(c, x, y + 23, `${coord(n)} · Ford`)
+    }
+  }
+  if (marks.mission === 14) {
+    const river = Array.from({ length: 6 }, (_, i) => center(3 + i * 9))
+    const points = [river[0].x, -5, ...river.flatMap((p) => [p.x, p.y]), river[5].x, height + 5]
+    line(c, points, '#534b28', 80)
+    line(c, points, '#71acad', 72)
+    line(c, points, '#217478', 64)
+    for (const n of [21, 39]) {
+      const { x, y } = center(n)
+      for (let j = -6; j <= 6; j++)
+        line(c, [x + 8 * j, y - 15, x + 8 * j, y + 15], j % 2 ? '#bb8648' : '#d7b170', 7)
+      for (const dy of [-15, 15]) line(c, [x - 52, y + dy, x + 52, y + dy], '#482819', 3)
     }
   }
   if (marks.mission === 2) {
@@ -320,25 +335,31 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
               : ' · Fort'
             : marks.mission === 9
               ? ' · Exit'
-              : marks.mission >= 10
-                ? control === 1
-                  ? ' · Held'
-                  : control === -1
-                    ? ' · Foe'
-                    : ' · Post'
-                : site
-                  ? ` · ${names[site.id]}`
-                  : marks.mission === 8
-                    ? n === 24
-                      ? ' · Court'
-                      : ' · Trust'
-                    : marks.mission === 6
-                      ? ' · Prome'
-                      : tile === 'b'
-                        ? ' · Bridge'
-                        : tile === 'o'
-                          ? ' · Gate'
-                          : ' · Hold'),
+              : marks.mission === 14
+                ? ' · Gate'
+                : marks.mission === 16
+                  ? site
+                    ? ` · ${names[site.id]}`
+                    : ' · Relief'
+                  : marks.mission >= 10
+                    ? control === 1
+                      ? ' · Held'
+                      : control === -1
+                        ? ' · Foe'
+                        : ' · Post'
+                    : site
+                      ? ` · ${names[site.id]}`
+                      : marks.mission === 8
+                        ? n === 24
+                          ? ' · Court'
+                          : ' · Trust'
+                        : marks.mission === 6
+                          ? ' · Prome'
+                          : tile === 'b'
+                            ? ' · Bridge'
+                            : tile === 'o'
+                              ? ' · Gate'
+                              : ' · Hold'),
       )
     }
     if (occupied && !busy) {
@@ -504,7 +525,12 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       }
       c.globalAlpha = 1
     }
-    if (u.kind !== 'Site') formation(c, u.id, u.enemy, m, u.kind, u.kit)
+    if (u.kind !== 'Site') formation(c, u.id, u.enemy, m, u.kind, u.kit, marks.mission === 16)
+    else if (marks.mission === 16) {
+      c.translate(32, 0)
+      c.scale(0.68, 0.68)
+      standard(c, time, false, false, false, true)
+    }
     c.restore()
   }
   for (const { x, y, u } of troops) {

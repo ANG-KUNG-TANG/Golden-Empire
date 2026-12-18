@@ -12,13 +12,15 @@ export function parsePreferences(raw: unknown, reduced: boolean): Preferences {
 export function openPreferences() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(
-      actThreePreview()
-        ? 'golden-empires-demo-b10'
-        : actTwoPreview()
-          ? 'golden-empires-demo-b05'
-          : preview()
-            ? 'golden-empires-demo-b02'
-            : 'golden-empires-preferences',
+      previewAct() === 4
+        ? 'golden-empires-demo-b14'
+        : actThreePreview()
+          ? 'golden-empires-demo-b10'
+          : actTwoPreview()
+            ? 'golden-empires-demo-b05'
+            : preview()
+              ? 'golden-empires-demo-b02'
+              : 'golden-empires-preferences',
       1,
     )
     request.onupgradeneeded = () => request.result.createObjectStore('preferences')
@@ -42,19 +44,20 @@ export function previewAct() {
   if (typeof document === 'undefined') return null
   const act = new URLSearchParams(location.search).get('act')
   if (act === 'main') return null
-  if (act === '2' || act === '3') return Number(act)
+  if (act === '2' || act === '3' || act === '4') return Number(act)
+  if (document.querySelector('#east-checkpoint')) return 4
   if (document.querySelector('#north-checkpoint')) return 3
   if (document.querySelector('#restoration-checkpoint')) return 2
   if (document.querySelector('#act-checkpoint')) return 1
   return null
 }
-export function campaignURL(act: 'main' | 2 | 3) {
+export function campaignURL(act: 'main' | 2 | 3 | 4) {
   const url = new URL(location.href)
   url.hash = ''
   if (
     act === 'main' &&
     !document.querySelector(
-      '#north-checkpoint,#restoration-checkpoint,#act-checkpoint,meta[name="battle-preview"]',
+      '#east-checkpoint,#north-checkpoint,#restoration-checkpoint,#act-checkpoint,meta[name="battle-preview"]',
     )
   )
     url.searchParams.delete('act')
@@ -71,13 +74,16 @@ export function actThreePreview() {
   return previewAct() === 3
 }
 // Preserve the last committed order during a reload before IndexedDB completes.
-const pendingKey = actThreePreview()
-  ? 'golden-empires:north:pending'
-  : actTwoPreview()
-    ? 'golden-empires:restoration:pending'
-    : preview()
-      ? 'golden-empires:demo:pending'
-      : 'golden-empires:B01:pending'
+const pendingKey =
+  previewAct() === 4
+    ? 'golden-empires:east:pending'
+    : actThreePreview()
+      ? 'golden-empires:north:pending'
+      : actTwoPreview()
+        ? 'golden-empires:restoration:pending'
+        : preview()
+          ? 'golden-empires:demo:pending'
+          : 'golden-empires:B01:pending'
 export async function saveBattle(db: IDBDatabase, raw: string) {
   try {
     localStorage.setItem(pendingKey, raw)

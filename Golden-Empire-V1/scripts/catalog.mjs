@@ -21,6 +21,11 @@ export function validateCatalog(data, manifest = read('manifest.json')) {
   assert.equal(manifest.schemaVersion, 1)
   assert.equal(byId.size, manifest.assets.length, 'Duplicate asset')
   const ids = new Set([character, mission, equipment, ...kits].map((c) => c.id))
+  ids.add(read('characters/CHR-R01.json').id)
+  for (const unit of read('campaigns/restoration.json').recruits) ids.add(unit.id)
+  read('campaigns/B01-board.json').forEach((_, i) => {
+    ids.add(`B${String(i + 1).padStart(2, '0')}`)
+  })
   for (const asset of manifest.assets) {
     if (asset.fallbackId) assert.ok(byId.has(asset.fallbackId), 'Missing fallback')
     for (const id of asset.relatedContentIds) assert.ok(ids.has(id), `Unknown content ${id}`)

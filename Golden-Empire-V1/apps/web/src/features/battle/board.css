@@ -932,3 +932,20 @@
   color: var(--gold);
   text-shadow: 1px 1px 3px #1b110a;
 }
+
+.envoy {
+  height: clamp(120px, 25vh, 238px);
+  display: flex;
+  align-items: end;
+  padding: 12px;
+  background-position: center 30%;
+  background-size: cover;
+}
+@media (max-width: 430px) {
+  .field .deployed:has(.soldier:nth-child(5)) .soldier {
+    width: 27px;
+  }
+  .field .battle-bar:has(.soldier:nth-child(5)) {
+    gap: 0 10px;
+  }
+}

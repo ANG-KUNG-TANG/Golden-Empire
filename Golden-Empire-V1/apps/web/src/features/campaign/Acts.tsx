@@ -21,6 +21,14 @@ const acts = [
     end: 13,
     art: 'realm',
   },
+  {
+    numeral: 'IV',
+    title: 'Beyond the Mountains',
+    years: '1557–1563',
+    start: 13,
+    end: 17,
+    art: 'lan-na',
+  },
 ]
 
 export function PreviewBanner({ unsafe }: { unsafe: boolean }) {
@@ -52,14 +60,14 @@ export function Acts({
   guide: () => void
 }) {
   const { battle, cleared } = snapshot
-  const current = battle && !battle.result ? battle.mission : Math.min(12, cleared)
+  const current = battle && !battle.result ? battle.mission : Math.min(16, cleared)
   return (
     <main className="folio">
       <div className="folio-heading">
         <div>
           <div className="eyebrow">
             <span className="ornament" />
-            {previewAct() ? 'Preview progress' : 'Campaign progress'} · {cleared} / 13
+            {previewAct() ? 'Preview progress' : 'Campaign progress'} · {cleared} / 17
           </div>
           <h1>Choose act</h1>
         </div>
@@ -112,7 +120,7 @@ export function Acts({
                 </p>
                 {locked ? (
                   <a
-                    href={campaignURL(i === 1 ? 2 : 3)}
+                    href={campaignURL(i === 1 ? 2 : i === 2 ? 3 : 4)}
                     target={unsafe ? '_blank' : undefined}
                     rel="noopener"
                     className="secondary"

@@ -48,38 +48,38 @@
       "bonus": 4,
       "gate": 10,
       "only": "U04"
+    },
+    {
+      "id": "W05",
+      "name": "Cavalry blade",
+      "slot": "weapon",
+      "stat": "attack",
+      "bonus": 5,
+      "gate": 14,
+      "only": "U05"
+    },
+    {
+      "id": "W06",
+      "name": "Elephant harness",
+      "slot": "mount",
+      "stat": "defense",
+      "bonus": 5,
+      "gate": 17,
+      "only": "U06"
     }
   ],
   "recruits": [
+    { "id": "U01", "name": "Militia", "price": 60, "stats": [35, 35, 3, 1] },
+    { "id": "U02", "name": "Infantry", "price": 100, "stats": [55, 65, 3, 1] },
+    { "id": "U03", "name": "Spearmen", "price": 120, "stats": [60, 80, 2, 1] },
+    { "id": "U04", "name": "Archers", "price": 140, "stats": [65, 30, 3, 3] },
+    { "id": "U05", "name": "Cavalry", "price": 220, "stats": [80, 55, 5, 1] },
     {
-      "id": "U01",
-      "name": "Militia",
-      "price": 60,
-      "stats": [35, 35, 3, 1]
-    },
-    {
-      "id": "U02",
-      "name": "Infantry",
-      "price": 100,
-      "stats": [55, 65, 3, 1]
-    },
-    {
-      "id": "U03",
-      "name": "Spearmen",
-      "price": 120,
-      "stats": [60, 80, 2, 1]
-    },
-    {
-      "id": "U04",
-      "name": "Archers",
-      "price": 140,
-      "stats": [65, 30, 3, 3]
-    },
-    {
-      "id": "U05",
-      "name": "Cavalry",
-      "price": 220,
-      "stats": [80, 55, 5, 1]
+      "id": "U06",
+      "name": "War elephants",
+      "stats": [95, 85, 2, 1],
+      "price": 400,
+      "region": "Chiang Mai"
     }
   ]
 }

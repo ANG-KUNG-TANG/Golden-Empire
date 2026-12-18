@@ -12,7 +12,8 @@ import { AnimationMixer, LoopOnce, Box3, Vector3 } from 'three'
 import { kits, type Kit } from '../../catalog'
 import { loadModels, type Models } from '../models/load'
 
-type Controls = {
+import { Elephant } from './Elephant'
+export type Controls = {
   kit: Kit
   visible: boolean
   reduced: boolean
@@ -174,7 +175,7 @@ export default function Viewer(props: Controls) {
           <directionalLight position={[3, 4, 4]} intensity={2.45} color="#ffdfb0" />
           <directionalLight position={[-3, 2, -3]} intensity={4} color="#ffd392" />
           <directionalLight position={[-3, 1, 2]} intensity={1.15} color="#bbd9ee" />
-          <Figure models={models} {...props} />
+          {props.kit.id === 'U06' ? <Elephant {...props} /> : <Figure models={models} {...props} />}
         </Canvas>
       )}
     </div>

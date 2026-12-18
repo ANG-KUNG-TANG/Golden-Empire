@@ -2,6 +2,48 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "lan-na",
+      "url": "/assets/art/lan-na.webp",
+      "relatedContentIds": [
+        "B14",
+        "B15",
+        "B16",
+        "B17",
+        "U06"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Beyond the Mountains",
+      "sourceRefs": [
+        "Original generated Act IV concept art · dramatized"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 504614,
+      "fileHash": "sha256:73367ac4765cd80582b69488ab60721920a6153a6902ce47fd1bd706e66d1666",
+      "fallbackId": null
+    },
+    {
+      "assetId": "mekuti",
+      "url": "/assets/art/mekuti.webp",
+      "relatedContentIds": [
+        "CHR-R01",
+        "B15",
+        "B16"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Beyond the Mountains",
+      "sourceRefs": [
+        "Original generated Act IV concept art · dramatized"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 305274,
+      "fileHash": "sha256:f616d477903e060fcc618c2226f5a8b7ee744918148c232ff3a24ee25dd542f7",
+      "fallbackId": null
+    },
+    {
       "assetId": "court",
       "url": "/assets/art/court.webp",
       "relatedContentIds": [

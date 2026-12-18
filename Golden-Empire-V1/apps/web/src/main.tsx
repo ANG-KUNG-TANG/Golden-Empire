@@ -33,16 +33,20 @@ async function boot() {
     db = undefined
   }
   const initial = parsePreferences(raw, matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const restoration = actThreePreview()
-    ? (document.querySelector('#north-checkpoint')?.textContent ??
-      JSON.stringify((await import('../../../scripts/b10-checkpoint.json')).default))
-    : actTwoPreview()
-      ? (document.querySelector('#restoration-checkpoint')?.textContent ??
-        JSON.stringify((await import('../../../scripts/b05-checkpoint.json')).default))
-      : null
+  const restoration =
+    previewAct() === 4
+      ? (document.querySelector('#east-checkpoint')?.textContent ??
+        JSON.stringify((await import('../../../scripts/b14-checkpoint.json')).default))
+      : actThreePreview()
+        ? (document.querySelector('#north-checkpoint')?.textContent ??
+          JSON.stringify((await import('../../../scripts/b10-checkpoint.json')).default))
+        : actTwoPreview()
+          ? (document.querySelector('#restoration-checkpoint')?.textContent ??
+            JSON.stringify((await import('../../../scripts/b05-checkpoint.json')).default))
+          : null
   if (!corrupt && restoration && !game.battle.read().revision && !game.battle.load(restoration))
     throw new Error('Invalid campaign checkpoint')
-  const hasChoice = ['main', '2', '3'].includes(
+  const hasChoice = ['main', '2', '3', '4'].includes(
     new URLSearchParams(location.search).get('act') ?? '',
   )
   const battlePreview =

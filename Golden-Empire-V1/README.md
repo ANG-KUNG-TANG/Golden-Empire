@@ -1,8 +1,10 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Phase 5.1 · 0.5.1**
+**V1 · Phase 6 · 0.6.0**
 
-Select **Campaign → Choose act** to open an earned act or try a separate Act II or III preview. **Generals** shows the active commander. **Troops** lets you compare formations and equipment. **Field Guide** lets you try routes, fort defenses and council choices without altering your save. See [P5.1 installation and checks](docs/P5_1.md).
+**Act IV · Beyond the Mountains** adds the eastern pass, Chiang Mai, a two-court negotiation and the border defense. Continue after B13 or [start the Act IV preview](http://localhost:5173/?act=4) with a separate save. Open **Armory → Elephants → Test charge** to see the 3D training model. See [P6 installation, rules and walkthrough](docs/P6.md).
+
+Select **Campaign → Choose act** to open an earned act or try a separate Act II, III or IV preview. **Generals** shows the active commander. **Troops** lets you compare formations and equipment. **Field Guide** lets you try routes, fort defenses and council choices without altering your save. See [P5.1 installation and checks](docs/P5_1.md).
 
 The Northern Kingdoms adds B10–B13. [Start Act III](http://localhost:5173/?act=3) using the default development port, or continue the main campaign after B09. The shortcut has a separate save. See [Phase 5 setup and walkthrough](docs/P5.md) for ZIP installation, code locations and a tested route through all four missions.
 
@@ -29,7 +31,7 @@ Choose **Mission briefing** to see both objectives. Close with Escape. Select **
 
 Open [the battle directly](http://localhost:5173/#battle) on the default Vite port. To see the first clash, choose E3 with Bayinnaung selected, confirm the move and end your turn. For an escort victory, follow the route in [P2](docs/P2.md#optional-walkthrough).
 
-Run `npm run standalone` for five portable files. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
+Run `npm run standalone` for six portable files. Open `dist/Golden_Empires_P6_B14.html` to begin Act IV. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
 
 ## Where to work
 
@@ -67,7 +69,7 @@ cargo test --workspace --locked
 npm run wasm
 ```
 
-Rebuild Wasm after editing Rust, Cargo inputs or B01. The bindings and input fingerprint under `apps/web/src/adapters/wasm/generated` are generated together. Commit them together. The browser build checks input freshness, and CI recompiles from source. Use `cargo fmt --all` to format Rust.
+Rebuild Wasm after editing Rust, Cargo inputs, B01, the campaign board list or restoration catalog. The bindings and input fingerprint under `apps/web/src/adapters/wasm/generated` are generated together. Commit them together. The browser build checks input freshness, and CI recompiles from source. Use `cargo fmt --all` to format Rust.
 
 ## Verify or build
 

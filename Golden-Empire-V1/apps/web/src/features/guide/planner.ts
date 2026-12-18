@@ -42,31 +42,12 @@ export function council(terms: number, settled: boolean, relief: boolean, oath: 
 
 export const troops = [
   ...catalog.recruits,
-  { id: 'U06', name: 'War elephants', stats: [95, 85, 2, 1], price: 400 },
   { id: 'U07', name: 'Matchlocks', stats: [85, 35, 2, 3], price: 250 },
   { id: 'U08', name: 'Artillery', stats: [100, 25, 1, 4], price: 450 },
   { id: 'U09', name: 'River fleet', stats: [65, 55, 4, 2], price: 250 },
 ]
 export const gear = [
   ...catalog.gear,
-  {
-    id: 'W05',
-    name: 'Cavalry blade',
-    slot: 'weapon',
-    stat: 'attack',
-    bonus: 5,
-    gate: 14,
-    only: 'U05',
-  },
-  {
-    id: 'W06',
-    name: 'Elephant harness',
-    slot: 'mount',
-    stat: 'defense',
-    bonus: 5,
-    gate: 17,
-    only: 'U06',
-  },
   { id: 'W07', name: 'Matchlock', slot: 'weapon', stat: 'attack', bonus: 6, gate: 18, only: 'U07' },
   {
     id: 'W08',
@@ -92,15 +73,18 @@ export function checkKit(
     issues.push(`Requires ${troops.find((u) => u.id === item.only)?.name} (${item.only}).`)
   if (item.id === 'W08') issues.push('The cannon belongs to an artillery crew and targets forts.')
   if (!catalog.recruits.some((u) => u.id === unit.id)) issues.push('This company is planned.')
-  else if (unit.id !== 'U02' && unit.id !== 'U04')
-    issues.push('Bayinnaung can only lead infantry or archers.')
+  else if (['U01', 'U03'].includes(unit.id)) issues.push('Bayinnaung cannot lead this formation.')
+  else if (unit.id === 'U05' && cleared < 14) issues.push('Cavalry command opens after B14.')
+  else if (unit.id === 'U06' && cleared < 15)
+    issues.push('Elephant command opens after B15 for B17.')
   else if (unit.id === 'U04' && cleared < 10) issues.push('Archer command opens after B10.')
-  if (item.gate > 13) issues.push('This item is planned.')
+  if (item.gate > 17) issues.push('This item is planned.')
   else if (cleared < item.gate) issues.push(`Earn this item in ${battleId(item.gate - 1)}.`)
   if (cleared < 5) issues.push('Equipment opens after B05.')
   if (level === 2 && cleared < 9) issues.push('Level 2 requires the workshop after B09.')
   if (level === 3 && cleared < 13) issues.push('Level 3 requires Royal General after B13.')
-  const bonus = issues.length ? 0 : Math.round(item.bonus * [1, 1.25, 1.5][level - 1])
+  if (level === 4 && cleared < 17) issues.push('Level 4 requires Imperial Marshal after B17.')
+  const bonus = issues.length ? 0 : Math.round(item.bonus * [1, 1.25, 1.5, 1.75][level - 1])
   const base = (
     { attack: unit.stats[0], defense: unit.stats[1], morale: 80 } as Record<string, number>
   )[item.stat]

@@ -88,7 +88,7 @@ impl Battle {
             && distance(u.at, missions()[10].goals[1]) == 1
     }
     pub(super) fn update_control(&mut self) {
-        if self.mission != 10 && self.mission != 11 {
+        if !matches!(self.mission, 10 | 11 | 13) {
             return;
         }
         for (i, at) in missions()[self.mission].goals.iter().enumerate() {

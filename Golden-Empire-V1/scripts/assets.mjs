@@ -7,6 +7,8 @@ const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
 const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
 const inventory = [
+  ['lan-na', '/assets/art/lan-na.webp', ['B14', 'B15', 'B16', 'B17', 'U06']],
+  ['mekuti', '/assets/art/mekuti.webp', ['CHR-R01', 'B15', 'B16']],
   ...['court', 'realm', 'delta'].map((name) => [name, `/assets/art/${name}.webp`, ['CHR-B01']]),
   ...battleArt.map((name) => [name, `/assets/art/${name}.webp`, ['B01']]),
   ['toungoo-portrait', '/assets/art/toungoo.webp', ['CHR-B01']],
@@ -43,6 +45,10 @@ async function describe([assetId, url, relatedContentIds]) {
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,
     fallbackId: model ? 'toungoo-portrait' : null,
+  }
+  if (['lan-na', 'mekuti'].includes(assetId)) {
+    record.era = 'Beyond the Mountains'
+    record.sourceRefs = ['Original generated Act IV concept art · dramatized']
   }
   if (!model) return record
   const result = await validator.validateBytes(new Uint8Array(data))
