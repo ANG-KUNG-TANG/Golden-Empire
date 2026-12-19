@@ -20,6 +20,9 @@ export const pitch = 100,
   hexHeight = 78
 export const names: Record<string, string> = {
   bayin: 'Bayinnaung',
+  shot: 'Matchlocks',
+  gun: 'Artillery',
+  ally: 'Allied spearmen',
   watch: 'Relief guard',
   tusk: 'Lan Na elephants',
   warden: 'Gate guard',
@@ -61,6 +64,7 @@ export function center(n: number) {
 }
 export type Markers = {
   north: Battle['north']
+  linked: string[]
   mission: number
   actor: string
   target?: number
@@ -159,13 +163,15 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       destination(c, x, y + 23, `${coord(n)} · Ford`)
     }
   }
-  if (marks.mission === 14) {
-    const river = Array.from({ length: 6 }, (_, i) => center(3 + i * 9))
+  if (marks.mission === 14 || marks.mission === 18) {
+    const river = Array.from({ length: 6 }, (_, i) =>
+      center((marks.mission === 18 ? 4 : 3) + i * 9),
+    )
     const points = [river[0].x, -5, ...river.flatMap((p) => [p.x, p.y]), river[5].x, height + 5]
     line(c, points, '#534b28', 80)
     line(c, points, '#71acad', 72)
     line(c, points, '#217478', 64)
-    for (const n of [21, 39]) {
+    for (const n of marks.mission === 18 ? [22, 40] : [21, 39]) {
       const { x, y } = center(n)
       for (let j = -6; j <= 6; j++)
         line(c, [x + 8 * j, y - 15, x + 8 * j, y + 15], j % 2 ? '#bb8648' : '#d7b170', 7)
@@ -329,37 +335,43 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
         x,
         y + 25,
         coord(n) +
-          (tile === 't'
-            ? marks.north.breached
-              ? ' · Open'
-              : ' · Fort'
-            : marks.mission === 9
-              ? ' · Exit'
-              : marks.mission === 14
-                ? ' · Gate'
-                : marks.mission === 16
-                  ? site
-                    ? ` · ${names[site.id]}`
-                    : ' · Relief'
-                  : marks.mission >= 10
-                    ? control === 1
-                      ? ' · Held'
-                      : control === -1
-                        ? ' · Foe'
-                        : ' · Post'
-                    : site
-                      ? ` · ${names[site.id]}`
-                      : marks.mission === 8
-                        ? n === 24
-                          ? ' · Court'
-                          : ' · Trust'
-                        : marks.mission === 6
-                          ? ' · Prome'
-                          : tile === 'b'
-                            ? ' · Bridge'
-                            : tile === 'o'
-                              ? ' · Gate'
-                              : ' · Hold'),
+          (marks.mission === 20
+            ? n === 43
+              ? ' · Ferry'
+              : ' · Watch'
+            : marks.mission === 22 && site
+              ? ` · ${names[site.id]}`
+              : tile === 't'
+                ? marks.north.breached
+                  ? ' · Open'
+                  : ' · Fort'
+                : marks.mission === 9
+                  ? ' · Exit'
+                  : marks.mission === 14
+                    ? ' · Gate'
+                    : marks.mission === 16
+                      ? site
+                        ? ` · ${names[site.id]}`
+                        : ' · Relief'
+                      : marks.mission >= 10
+                        ? control === 1
+                          ? ' · Held'
+                          : control === -1
+                            ? ' · Foe'
+                            : ' · Post'
+                        : site
+                          ? ` · ${names[site.id]}`
+                          : marks.mission === 8
+                            ? n === 24
+                              ? ' · Court'
+                              : ' · Trust'
+                            : marks.mission === 6
+                              ? ' · Prome'
+                              : tile === 'b'
+                                ? ' · Bridge'
+                                : tile === 'o'
+                                  ? ' · Gate'
+                                  : ' · Hold'),
       )
     }
     if (occupied && !busy) {
@@ -457,7 +469,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       dy = b.y - a.y
     if (beat.actor.id === u.id) {
       const amount =
-        u.kind === 'U04'
+        u.range > 1
           ? 0
           : -0.065 * smooth(p / 0.18) +
             0.43 * smooth((p - 0.18) / 0.24) -
@@ -472,7 +484,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       m.stride = p * Math.PI * 5
       m.direction = Math.sign(dx)
       m.slope = dy / 60
-      if (u.kind === 'U04') m.walk = 0
+      if (u.range > 1) m.walk = 0
     } else if (beat.victim.id === u.id) {
       if (u.id !== 'cart') m.direction = -Math.sign(dx)
       if (p >= impact) {
@@ -498,6 +510,14 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
     .filter((u) => u.hp > 0)
     .map((u) => animate(u, pose, time))
     .sort((a, b) => a.y - b.y)
+  const pair = troops.filter((t) => marks.linked.includes(t.u.id) && t.u.hp)
+  if (pair.length === 2) {
+    c.save()
+    c.setLineDash([6, 5])
+    line(c, [pair[0].x, pair[0].y, pair[1].x, pair[1].y], '#ffe38a', 3)
+    c.restore()
+    for (const t of pair) ring(c, t.x, t.y + 4, '#fff2a1', '#ae5d11', 39)
+  }
   for (const goal of maps[marks.mission].goals) {
     const gate = center(goal)
     if (troops.some((t) => t.u.at === goal)) continue
@@ -525,7 +545,18 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       }
       c.globalAlpha = 1
     }
-    if (u.kind !== 'Site') formation(c, u.id, u.enemy, m, u.kind, u.kit, marks.mission === 16)
+    if (u.kind !== 'Site')
+      formation(
+        c,
+        u.id,
+        u.enemy,
+        m,
+        u.kind,
+        u.kit,
+        marks.mission === 16,
+        marks.mission >= 18 && u.enemy,
+        u.reload > 0,
+      )
     else if (marks.mission === 16) {
       c.translate(32, 0)
       c.scale(0.68, 0.68)
@@ -534,6 +565,8 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
     c.restore()
   }
   for (const { x, y, u } of troops) {
+    if (!beat && u.hp > 0 && (u.reload || marks.linked.includes(u.id)))
+      destination(c, x, y + 24, u.reload ? 'Reload' : '↑ 8%')
     if (u.hp > 0 && (beat?.type !== 'attack' || u.id === beat.actor.id || u.id === beat.victim.id))
       badge(
         c,
@@ -562,8 +595,38 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
         c.restore()
       }
     }
+    if (['U07', 'U08'].includes(beat.actor.kind) && p > 0.22 && p < 0.83) {
+      const heavy = beat.actor.kind === 'U08'
+      const theta = Math.atan2(b.y - a.y, b.x - a.x)
+      const t = clamp((p - 0.22) / (impact - 0.22))
+      const dx = Math.cos(theta) * 38,
+        dy = Math.sin(theta) * 38
+      const fade = clamp((0.83 - p) * 2)
+      c.save()
+      if (p < impact) {
+        const x = a.x + dx + (b.x - a.x - dx) * t,
+          y = a.y + dy + (b.y - a.y - dy) * t - 14
+        line(c, [x - 15 * Math.cos(theta), y - 15 * Math.sin(theta), x, y], '#ffecb3', 2.5)
+        if (heavy) oval(c, x, y, 4.5, 4.5, '#30291c', '#ffa749')
+      }
+      c.translate(a.x + dx, a.y + dy - 15)
+      if (p < 0.32) oval(c, 0, 0, heavy ? 14 : 7, 7, '#ffdc86bf')
+      for (let k = 0; k < (heavy ? 10 : 6); k++) {
+        c.globalAlpha = fade * 0.46
+        const drift = (p - 0.22) * 48
+        oval(
+          c,
+          Math.cos(k * 3.8) * drift * 0.7 + drift * 0.34,
+          -drift * (0.7 + k * 0.08),
+          6 + drift * 0.37,
+          6 + drift * 0.31,
+          k % 2 ? '#efe9da' : '#a7a19a',
+        )
+      }
+      c.restore()
+    }
     c.translate(b.x, b.y - 4)
-    clash(c, b.x - a.x, b.y - a.y, p, beat.damage, beat.actor.kind === 'U04')
+    clash(c, b.x - a.x, b.y - a.y, p, beat.damage, beat.actor.range > 1)
     c.restore()
   }
 }

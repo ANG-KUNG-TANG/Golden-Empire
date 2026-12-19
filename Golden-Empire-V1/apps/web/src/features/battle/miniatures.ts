@@ -66,6 +66,7 @@ export function standard(
   royal = false,
   goal = false,
   regional = false,
+  violet = false,
 ) {
   const pole = goal ? 47 : 52
   line(c, [0, 1, 0, -pole - 1], edge, 2.65)
@@ -73,13 +74,15 @@ export function standard(
   shape(c, [-2, -pole, 0, -pole - 6, 2, -pole, 0, -pole + 3], gleam, '#723713', 0.85)
   c.save()
   c.translate(0, -pole + 1)
-  const cloth = regional
-    ? ['#afeada', '#118a80', '#08443f', '#20b0a5']
-    : enemy
-      ? ['#fe6736', '#ae1e10', '#79140e', '#ec3216']
-      : goal
-        ? ['#fdcd4d', '#f99c0f', '#cc6300', '#ffe76c']
-        : ['#43deea', '#147dbc', '#103676', '#27a9ef']
+  const cloth = violet
+    ? ['#a28ac5', '#634386', '#361f59', '#8661a8']
+    : regional
+      ? ['#afeada', '#118a80', '#08443f', '#20b0a5']
+      : enemy
+        ? ['#fe6736', '#ae1e10', '#79140e', '#ec3216']
+        : goal
+          ? ['#fdcd4d', '#f99c0f', '#cc6300', '#ffe76c']
+          : ['#43deea', '#147dbc', '#103676', '#27a9ef']
   const wind = (p: number) => Math.sin(time * 4.2 + p) * 1.3
   const a = wind(2),
     b = wind(4),
@@ -94,7 +97,9 @@ export function standard(
   line(c, [0, 0, -9, a - 1, -17, b, -25, h - 1], gleam, 0.85)
   line(c, [0, 14, -8, a + 12, -15, b + 14, -24, h + 14], gold, 1)
   const symbol = royal || goal ? gleam : '#fffbde'
-  if (regional) {
+  if (violet) {
+    shape(c, [-17, a + 11, -13, a + 7, -11, a + 1, -9, a + 7, -5, a + 11], gleam)
+  } else if (regional) {
     line(c, [-18, a + 11, -11, a + 4, -4, a + 11], gleam, 2)
     line(c, [-14, a + 11, -11, a + 8, -8, a + 11], gold, 1.4)
   } else if (enemy) {
@@ -131,6 +136,10 @@ function soldier(
   index: number,
   kit: string[] = [],
   mounted = false,
+  violet = false,
+  firearm = false,
+  crew = false,
+  reload = false,
 ) {
   const clock = m.time * 3 + index * 2.7
   const step = m.stride + index * 0.9
@@ -141,9 +150,9 @@ function soldier(
   const lean = 4 * cut - 2 * windup - m.hurt * 4 + 1.1 * m.walk
   const drop =
     Math.sin(clock) * 0.47 + 1.7 * windup - Math.abs(Math.sin(step)) * m.walk * 1.9 + 1.4 * m.hurt
-  const light = side ? '#ff7040' : '#44daff',
-    cloth = side ? '#c72914' : '#0c72b9',
-    dark = side ? '#711510' : '#132d5a'
+  const light = violet ? '#f3e3bc' : side ? '#ff7040' : '#44daff',
+    cloth = violet ? '#613478' : side ? '#c72914' : '#0c72b9',
+    dark = violet ? '#392354' : side ? '#711510' : '#132d5a'
   const plate = chief ? gold : iron
   const highlight = chief ? gleam : steel
   c.save()
@@ -202,7 +211,24 @@ function soldier(
       windup * 1.45 +
       cut * (1.56 + m.slope * 0.55),
   )
-  if (bow) {
+  if (firearm) {
+    const aim = smooth(p / 0.19) - smooth((p - 0.47) / 0.33)
+    c.rotate(
+      -(spear ? 0.38 : 0.25) -
+        windup * -0.99 -
+        cut * (1.56 + m.slope * 0.55) +
+        (reload ? 0.32 + 0.13 * Math.sin(m.time * 3) : 1.11 + 0.43 * aim),
+    )
+    line(c, [0, 5, 0, -20], edge, 4)
+    line(c, [0, 6, 0, -11], '#935126', 2.5)
+    line(c, [0.4, -5, 0.4, -20], kit.includes('W07') ? gleam : steel, 1.55)
+    line(c, [-2, -6, 1, -6], gold, 1.6)
+    line(c, [0, -10, 4, -6, 2, 3], edge, 3.5)
+    line(c, [0, -10, 4, -6, 2, 3], '#c98951', 2)
+  } else if (crew) {
+    line(c, [0, -9, 0, 5], edge, 2.5)
+    line(c, [0, -9, 0, 5], gold, 1)
+  } else if (bow) {
     c.rotate(-cut * 1.56)
     line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], edge, 2.8)
     line(c, [0, -12, 4, -8, 6, -3, 6, 4, 4, 8, 0, 12], gold, 1.3)
@@ -270,7 +296,7 @@ function soldier(
       shape(c, [-1, -8, -1, -12, -5, -15, -9, -13, -4, -12, 0, -7], '#fa481d', '#7a240c', 0.85)
   }
   line(c, [-3, 4, 2, 5], cloth, 2.4)
-  if (bow) {
+  if (bow || firearm || crew) {
     c.restore()
     return
   }
@@ -479,6 +505,46 @@ function elephant(c: Context, m: Motion, armored: boolean, royal: boolean) {
   c.restore()
 }
 
+// The gun carriage rocks at release. Wheels follow the travel phase independently.
+function artillery(c: Context, m: Motion, bronze: boolean, reload: boolean) {
+  const recoil = smooth((m.attack - 0.21) / 0.075) - smooth((m.attack - 0.32) / 0.5)
+  const lift = Math.sin(m.stride) * m.walk
+  c.save()
+  c.translate(-7 * recoil, 5 + lift)
+  for (const x of [-20, -6]) {
+    c.save()
+    c.translate(x, x === -20 ? -6 : -15)
+    c.scale(0.78, 0.8)
+    soldier(c, { ...m, attack: 0 }, false, false, false, false, 2, [], false, false, false, true)
+    c.restore()
+  }
+  const oak = shade(c, 0, -25, 0, 7, '#bd7134', '#733b1c', '#432414')
+  line(c, [-29, 6, -9, -10, 21, -11], edge, 10)
+  line(c, [-29, 6, -9, -10, 21, -11], '#aa5c29', 7)
+  c.save()
+  c.translate(2, -17)
+  c.rotate(-0.13 + recoil * 0.08)
+  const barrel = shade(c, 0, -7, 0, 8, '#281b11', bronze ? gleam : '#dbab61', '#886338', '#261d1a')
+  shape(c, [-22, -8, 30, -5, 30, 5, -22, 9, -25, 0], barrel, edge, 1.5)
+  for (const x of [-20, -10, 14, 26]) line(c, [x, -6, x, 6], bronze ? gleam : gold, 2)
+  oval(c, 30, 0, 3, 6, edge, gold, 1.3)
+  if (reload) {
+    line(c, [27, 0, 46 + 2 * Math.sin(m.time * 3), 0], edge, 3)
+    line(c, [27, 0, 46 + 2 * Math.sin(m.time * 3), 0], gold, 1.4)
+  }
+  c.restore()
+  c.translate(-2, -5)
+  c.rotate(m.stride * 0.55 - recoil * 0.45)
+  oval(c, 0, 0, 14, 14, oak, edge, 1.6)
+  oval(c, 0, 0, 11, 11, '#2d1e17', gold, 1.1)
+  for (let k = 0; k < 10; k++) {
+    c.rotate(tau / 10)
+    line(c, [0, 0, 0, 11], '#d79249', 2.4)
+  }
+  oval(c, 0, 0, 4, 4, bronze ? gleam : gold, edge, 1.3)
+  c.restore()
+}
+
 export function formation(
   c: Context,
   id: string,
@@ -487,6 +553,8 @@ export function formation(
   kind: string,
   kit: string[],
   eastern = false,
+  violet = false,
+  reload = false,
 ) {
   const cart = id === 'cart'
   const royal = id === 'bayin' || id === 'king'
@@ -494,7 +562,7 @@ export function formation(
   c.save()
   c.scale(m.direction, 1)
   c.translate(-28, -4)
-  standard(c, m.time, enemy, royal, false, eastern && !enemy && kind === 'U06')
+  standard(c, m.time, enemy, royal, false, eastern && !enemy && kind === 'U06', violet)
   c.translate(28, 4)
   if (royal && kit.includes('W09')) {
     c.save()
@@ -502,7 +570,8 @@ export function formation(
     standard(c, m.time, false, true, true)
     c.restore()
   }
-  if (kind === 'U06')
+  if (kind === 'U08') artillery(c, m, kit.includes('W08'), reload)
+  else if (kind === 'U06')
     elephant(c, { ...m, fall: m.hp <= 0 ? m.loss : 0 }, kit.includes('W06'), royal)
   else if (kind === 'U05') {
     for (let i = 0; i < 3; i++) {
@@ -554,9 +623,19 @@ export function formation(
         kind === 'U04',
         i,
         kit,
+        false,
+        violet,
+        kind === 'U07',
+        false,
+        reload,
       )
       c.restore()
     })
+  }
+  if (royal && kit.includes('W12')) {
+    shape(c, [-33, 1, -18, 1, -19, 15, -32, 15], '#842518', gold, 1.5)
+    oval(c, -25.5, 1, 8, 3, '#ffdf9b', edge, 1)
+    line(c, [-32, 3, -29, 14, -25, 4, -22, 14, -19, 3], gold, 1.3)
   }
   c.restore()
 }

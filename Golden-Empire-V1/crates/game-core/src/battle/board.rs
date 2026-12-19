@@ -47,7 +47,7 @@ pub fn routes(b: &Battle, map: &Mission, actor: usize) -> Vec<Route> {
             let next = spent
                 + match tile(map, dest) {
                     b'w' => continue,
-                    b'm' if unit.kind == "U06" => continue,
+                    b'm' if matches!(unit.kind.as_str(), "U06" | "U08") => continue,
                     b'm' => 3,
                     b'b' | b'h' | b'f' => 2,
                     _ => 1,

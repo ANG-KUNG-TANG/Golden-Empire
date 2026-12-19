@@ -5,14 +5,14 @@ validateCatalog(catalog)
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const boards = JSON.parse(readFileSync('content/campaigns/B01-board.json'))
-assert.equal(boards.length, 17)
+assert.equal(boards.length, 23)
 for (const [index, board] of boards.entries()) {
   if (index >= 9 && index < 12) {
     assert.equal(board.deployment.filter(([id]) => id === 'bow').length, 1)
     assert.equal(board.deployment.filter(([id]) => id === 'bayin').length, 1)
     assert.equal(board.food, [6, null, 5][index - 9])
   }
-  if (index >= 13 && index !== 15) {
+  if (index >= 13 && index < 17 && index !== 15) {
     for (const id of ['horse', 'bow', 'bayin'])
       assert.equal(board.deployment.filter(([key]) => key === id).length, 1)
     if (index === 16)
@@ -46,13 +46,19 @@ for (const [index, board] of boards.entries()) {
       [24],
       [],
       [22],
+      [],
+      [21, 25],
+      [24],
+      [21, 43],
+      [],
+      [25],
     ][index],
   )
   assert.ok(board.limit > 0 && board.deployment.some(([id]) => id === board.protect))
   assert.equal(new Set(board.deployment.map((d) => d[2])).size, board.deployment.length)
   for (const [, kind, pos] of board.deployment)
     assert.ok(
-      ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'Cart', 'Site'].includes(kind) &&
+      ['U01', 'U02', 'U03', 'U04', 'U05', 'U06', 'U07', 'U08', 'Cart', 'Site'].includes(kind) &&
         tiles[pos] &&
         tiles[pos] !== 'w',
     )
@@ -115,4 +121,21 @@ for (const [site, at] of [
     boards[16].deployment.some(([id, kind, n]) => id === site && kind === 'Site' && n === at),
   )
 }
-console.log('Validated all 17 boards, training kits, eastern court, elephant and mounted gear.')
+for (const [i, map] of boards.entries()) {
+  for (const [, kind] of map.deployment) {
+    if (kind === 'U07') assert.ok(i >= 18)
+    if (kind === 'U08') assert.ok(i >= 19)
+  }
+  if (i >= 18)
+    for (const key of ['shot', 'horse', 'bayin'])
+      assert.equal(map.deployment.filter(([id]) => id === key).length, 1)
+}
+for (const [id, gate] of [
+  ['W07', 18],
+  ['W08', 20],
+  ['W12', 23],
+])
+  assert.equal(realm.gear.find((g) => g.id === id).gate, gate)
+console.log(
+  'Validated all 23 boards, training kits, court decisions, mounted gear and gunpowder units.',
+)

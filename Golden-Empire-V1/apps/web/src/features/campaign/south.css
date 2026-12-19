@@ -1,0 +1,176 @@
+.river-atlas .dispatch,
+.river-atlas .province-notes {
+  background: #161322;
+}
+.river-atlas .court {
+  background-position: center 42%;
+  min-height: 135px;
+}
+.river-atlas .river-city {
+  aspect-ratio: 2;
+  min-height: 305px;
+}
+.river-city i {
+  font-style: normal;
+}
+.river-outcome,
+.demand-body .era,
+.demand-pledge,
+.petition p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.river-outcome {
+  color: #ffd990;
+  font-size: 13px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.river-outcome span {
+  color: #e7dcff;
+}
+.demand {
+  min-height: 100svh;
+  background: #150e1f center/cover;
+  padding: clamp(16px, 4vh, 56px) clamp(24px, 5vw, 112px);
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.demand-body {
+  width: min(600px, 55%);
+  margin: auto 0;
+  display: grid;
+  gap: clamp(14px, 2.3vh, 26px);
+  justify-items: start;
+  text-shadow: 0 2px 6px #000;
+}
+.demand-body h1 {
+  font: 500 clamp(46px, 5.5vw, 94px) / 0.95 var(--display);
+  margin: 0;
+}
+.demand-body blockquote {
+  font: 500 clamp(22px, 2vw, 34px) / 1.12 var(--display);
+  color: #ffdd9f;
+  margin: 0;
+}
+.demand-body p {
+  line-height: 1.56;
+  font-size: 15px;
+  margin: 0;
+  max-width: 62ch;
+}
+.demand-body small,
+.demand-pledge span {
+  line-height: 1.4;
+  color: #d9cbae;
+  font-size: 13px;
+}
+.demand-body .primary {
+  min-width: 245px;
+}
+.petition {
+  display: grid;
+  gap: 15px;
+  background: #160f20c9;
+  border-block: 1px solid #efc78266;
+  width: 100%;
+  padding: 20px;
+}
+.petition h2 {
+  font: 500 26px/1 var(--display);
+  margin: 0;
+}
+.court-choice {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.court-choice button {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  justify-content: start;
+  color: #ffdfab;
+  font: 500 22px/1.1 var(--display);
+  border: 1px solid #d3a96399;
+  background: linear-gradient(105deg, #513b62ad, #382c49ad);
+  padding: 16px;
+}
+.court-choice button:hover {
+  background: #644e78;
+}
+.court-choice small {
+  font-family: Inter, sans-serif;
+}
+.demand-pledge {
+  flex-wrap: wrap;
+}
+.demand-pledge .secondary {
+  font-size: 13px;
+  min-height: 40px;
+}
+.river-atlas .river-city button[aria-pressed='true'] span {
+  background: linear-gradient(#8165a6, #392154);
+  box-shadow:
+    0 0 0 4px #241b26,
+    0 0 0 6px #ffe6a3,
+    0 0 24px #f2b352;
+}
+.river-atlas .river-city button[aria-pressed='true'] strong {
+  background: #37254a;
+}
+@media (max-width: 1100px) {
+  .river-city i {
+    display: none;
+  }
+  .demand-body {
+    width: min(550px, 69%);
+  }
+}
+@media (max-width: 760px) {
+  .demand {
+    padding: 16px;
+    background-position: 64% center;
+  }
+  .demand .bar-north {
+    gap: 5px;
+  }
+  .demand .bar-north button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .demand .bar-north .era {
+    font-size: 10px;
+  }
+  .demand-body {
+    width: 100%;
+    margin-top: 15vh;
+    background: linear-gradient(0deg, #140e20ed 75%, transparent);
+    padding: 12px;
+  }
+  .petition {
+    padding: 12px;
+  }
+  .court-choice {
+    gap: 8px;
+  }
+  .court-choice button {
+    font-size: 19px;
+    padding: 10px;
+  }
+  .court-choice small {
+    font-size: 11px;
+  }
+  .demand-body .primary {
+    width: 100%;
+  }
+  .river-atlas .river-city {
+    min-height: 255px;
+    aspect-ratio: 1.5;
+  }
+}

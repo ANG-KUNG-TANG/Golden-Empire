@@ -9,6 +9,9 @@ const officers = [
   ['Thado Dhamma Yaza II', 'Infantry and escort', 'Proposed'],
   ['Nanda Bayin', 'Cavalry leadership', 'Proposed'],
   ['Binnya Dala', 'Diplomacy and support', 'Act IV adviser'],
+  ['Maha Chakkraphat', 'Fortifications', 'Act V · Royal demand'],
+  ['Mahin', 'Resistance', 'Act V · Political break'],
+  ['Maha Thammaracha', 'Alliance', 'Act V · Allied camp'],
   ['Mekuti', 'Ruler of Lan Na', 'Act IV rival'],
 ]
 
@@ -64,13 +67,15 @@ export function Generals({
             </p>
             <p>
               Command ·{' '}
-              {r.lead === 'U06'
-                ? 'War elephants'
-                : r.lead === 'U05'
-                  ? 'Cavalry'
-                  : r.archers
-                    ? 'Archers'
-                    : 'Infantry'}
+              {r.lead === 'U07'
+                ? 'Matchlocks'
+                : r.lead === 'U06'
+                  ? 'War elephants'
+                  : r.lead === 'U05'
+                    ? 'Cavalry'
+                    : r.archers
+                      ? 'Archers'
+                      : 'Infantry'}
             </p>
           </div>
         </section>
@@ -94,10 +99,16 @@ export function Generals({
               ? '10 morale.'
               : `10 morale in Act I and ${[10, 13, 15][r.rally - 1]} in later acts.`}
           </p>
+          <h3>Grand Imperial Army · {cleared >= 22 ? 'Learned' : 'After B22'}</h3>
+          <p>
+            In Act V, link two different classes beside the commander for +8% attack this turn. The
+            three-turn cooldown is independent of Rally.
+          </p>
           <h3>Oath of Allegiance · {cleared >= 13 ? 'Learned' : 'After B13'}</h3>
           <p>
             In B16, use the Oath once after an audience to raise both courts’ loyalty by 10. On a
-            B13 replay, use it after one decision to gain 10 loyalty without changing stability.
+            B13 replay, use it after one decision to gain 10 loyalty without changing stability. In
+            B18, swear the Oath after your reply to reduce resistance by 10.
           </p>
           {cleared >= 5 ? (
             <button type="button" className="folio-link" onClick={() => prepare('Equipment')}>

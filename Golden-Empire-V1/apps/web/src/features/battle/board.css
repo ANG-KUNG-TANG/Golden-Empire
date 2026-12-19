@@ -949,3 +949,25 @@
     gap: 0 10px;
   }
 }
+.field .coordinate {
+  top: 56px;
+  background: #412756f2;
+  color: #fce2a5;
+}
+.field .deployed :is(.shot, .gun, .ally) strong {
+  color: #ffe1a8;
+  font:
+    600 12px Inter,
+    sans-serif;
+}
+.field .coordinate:disabled {
+  background: #292337;
+}
+@media (max-width: 650px) {
+  .field .coordinate {
+    top: 44px;
+  }
+  .field .deployed :is(.shot, .gun, .ally) strong {
+    font-size: 9px;
+  }
+}

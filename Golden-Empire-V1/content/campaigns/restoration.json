@@ -66,20 +66,83 @@
       "bonus": 5,
       "gate": 17,
       "only": "U06"
+    },
+    {
+      "id": "W07",
+      "name": "Matchlock",
+      "slot": "weapon",
+      "stat": "attack",
+      "bonus": 6,
+      "gate": 18,
+      "only": "U07"
+    },
+    {
+      "id": "W08",
+      "name": "Siege cannon",
+      "slot": "armament",
+      "stat": "siege",
+      "bonus": 7,
+      "gate": 20,
+      "only": "U08"
+    },
+    {
+      "id": "W12",
+      "name": "Royal war drum",
+      "slot": "banner",
+      "stat": "morale",
+      "bonus": 4,
+      "gate": 23
     }
   ],
   "recruits": [
-    { "id": "U01", "name": "Militia", "price": 60, "stats": [35, 35, 3, 1] },
-    { "id": "U02", "name": "Infantry", "price": 100, "stats": [55, 65, 3, 1] },
-    { "id": "U03", "name": "Spearmen", "price": 120, "stats": [60, 80, 2, 1] },
-    { "id": "U04", "name": "Archers", "price": 140, "stats": [65, 30, 3, 3] },
-    { "id": "U05", "name": "Cavalry", "price": 220, "stats": [80, 55, 5, 1] },
+    {
+      "id": "U01",
+      "name": "Militia",
+      "price": 60,
+      "stats": [35, 35, 3, 1]
+    },
+    {
+      "id": "U02",
+      "name": "Infantry",
+      "price": 100,
+      "stats": [55, 65, 3, 1]
+    },
+    {
+      "id": "U03",
+      "name": "Spearmen",
+      "price": 120,
+      "stats": [60, 80, 2, 1]
+    },
+    {
+      "id": "U04",
+      "name": "Archers",
+      "price": 140,
+      "stats": [65, 30, 3, 3]
+    },
+    {
+      "id": "U05",
+      "name": "Cavalry",
+      "price": 220,
+      "stats": [80, 55, 5, 1]
+    },
     {
       "id": "U06",
       "name": "War elephants",
       "stats": [95, 85, 2, 1],
       "price": 400,
       "region": "Chiang Mai"
+    },
+    {
+      "id": "U07",
+      "name": "Matchlocks",
+      "price": 250,
+      "stats": [85, 35, 2, 3]
+    },
+    {
+      "id": "U08",
+      "name": "Artillery",
+      "price": 450,
+      "stats": [100, 25, 1, 4]
     }
   ]
 }

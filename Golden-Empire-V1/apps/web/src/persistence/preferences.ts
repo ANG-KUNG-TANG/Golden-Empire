@@ -12,15 +12,17 @@ export function parsePreferences(raw: unknown, reduced: boolean): Preferences {
 export function openPreferences() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(
-      previewAct() === 4
-        ? 'golden-empires-demo-b14'
-        : actThreePreview()
-          ? 'golden-empires-demo-b10'
-          : actTwoPreview()
-            ? 'golden-empires-demo-b05'
-            : preview()
-              ? 'golden-empires-demo-b02'
-              : 'golden-empires-preferences',
+      previewAct() === 5
+        ? 'golden-empires-demo-b18'
+        : previewAct() === 4
+          ? 'golden-empires-demo-b14'
+          : actThreePreview()
+            ? 'golden-empires-demo-b10'
+            : actTwoPreview()
+              ? 'golden-empires-demo-b05'
+              : preview()
+                ? 'golden-empires-demo-b02'
+                : 'golden-empires-preferences',
       1,
     )
     request.onupgradeneeded = () => request.result.createObjectStore('preferences')
@@ -44,20 +46,21 @@ export function previewAct() {
   if (typeof document === 'undefined') return null
   const act = new URLSearchParams(location.search).get('act')
   if (act === 'main') return null
-  if (act === '2' || act === '3' || act === '4') return Number(act)
+  if (act === '2' || act === '3' || act === '4' || act === '5') return Number(act)
+  if (document.querySelector('#south-checkpoint')) return 5
   if (document.querySelector('#east-checkpoint')) return 4
   if (document.querySelector('#north-checkpoint')) return 3
   if (document.querySelector('#restoration-checkpoint')) return 2
   if (document.querySelector('#act-checkpoint')) return 1
   return null
 }
-export function campaignURL(act: 'main' | 2 | 3 | 4) {
+export function campaignURL(act: 'main' | 2 | 3 | 4 | 5) {
   const url = new URL(location.href)
   url.hash = ''
   if (
     act === 'main' &&
     !document.querySelector(
-      '#east-checkpoint,#north-checkpoint,#restoration-checkpoint,#act-checkpoint,meta[name="battle-preview"]',
+      '#south-checkpoint,#east-checkpoint,#north-checkpoint,#restoration-checkpoint,#act-checkpoint,meta[name="battle-preview"]',
     )
   )
     url.searchParams.delete('act')
@@ -75,15 +78,17 @@ export function actThreePreview() {
 }
 // Preserve the last committed order during a reload before IndexedDB completes.
 const pendingKey =
-  previewAct() === 4
-    ? 'golden-empires:east:pending'
-    : actThreePreview()
-      ? 'golden-empires:north:pending'
-      : actTwoPreview()
-        ? 'golden-empires:restoration:pending'
-        : preview()
-          ? 'golden-empires:demo:pending'
-          : 'golden-empires:B01:pending'
+  previewAct() === 5
+    ? 'golden-empires:south:pending'
+    : previewAct() === 4
+      ? 'golden-empires:east:pending'
+      : actThreePreview()
+        ? 'golden-empires:north:pending'
+        : actTwoPreview()
+          ? 'golden-empires:restoration:pending'
+          : preview()
+            ? 'golden-empires:demo:pending'
+            : 'golden-empires:B01:pending'
 export async function saveBattle(db: IDBDatabase, raw: string) {
   try {
     localStorage.setItem(pendingKey, raw)

@@ -20,7 +20,8 @@ import {
 import type { BattleView, Order } from '../../adapters/wasm/battle'
 import { NorthernAtlas } from './NorthernAtlas'
 import { EasternAtlas } from './EasternAtlas'
-import { actThreePreview, actTwoPreview } from '../../persistence/preferences'
+import { SouthAtlas } from './SouthAtlas'
+import { previewAct, actThreePreview, actTwoPreview } from '../../persistence/preferences'
 import { asset, battleId } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 import { FormationPreview } from './FormationPreview'
@@ -77,10 +78,13 @@ export function Restoration({
           ? 8
           : cleared === 13 && actThreePreview() && battle?.mission === 12
             ? 12
-            : Math.min(cleared, 16)),
+            : cleared === 17 && previewAct() === 4 && battle?.mission === 16
+              ? 16
+              : Math.min(cleared, 22)),
   )
   const north = index >= 9
   const east = index >= 13
+  const south = index >= 17
   const [tab, setTab] = useState<Tab>(initialTab ?? 'Campaign map')
   const [pending, ask] = useState<Proposal>()
   const [done, report] = useState('')
@@ -111,11 +115,13 @@ export function Restoration({
         <div>
           <div className="act-heading">
             <div className="era">
-              {east
-                ? 'Act IV　/　1557–1563'
-                : north
-                  ? 'Act III　/　1553–1557'
-                  : 'Act II　/　1550–1552'}
+              {south
+                ? 'Act V　/　1563–1569'
+                : east
+                  ? 'Act IV　/　1557–1563'
+                  : north
+                    ? 'Act III　/　1553–1557'
+                    : 'Act II　/　1550–1552'}
             </div>
             <button type="button" className="choose-act" onClick={chooseAct}>
               <Layers3 />
@@ -123,7 +129,13 @@ export function Restoration({
             </button>
           </div>
           <h1>
-            {east ? 'Beyond the Mountains' : north ? 'The Northern Kingdoms' : 'The Broken Crown'}
+            {south
+              ? 'The War of the White Elephants'
+              : east
+                ? 'Beyond the Mountains'
+                : north
+                  ? 'The Northern Kingdoms'
+                  : 'The Broken Crown'}
           </h1>
         </div>
         <div className="purse">
@@ -158,7 +170,9 @@ export function Restoration({
         ))}
       </div>
       {tab === 'Campaign map' ? (
-        east ? (
+        south ? (
+          <SouthAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
+        ) : east ? (
           <EasternAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
         ) : north ? (
           <NorthernAtlas snapshot={snapshot} index={index} select={select} begin={begin} />
@@ -295,7 +309,13 @@ export function Restoration({
               <progress max={cost} value={Math.min(cost, r.xp)} />
               <FormationPreview items={r.equipped} kind={r.lead} />
               <p>
-                {['weapon', 'protection', 'banner', ...(cleared >= 17 ? ['mount'] : [])]
+                {[
+                  'weapon',
+                  'protection',
+                  'banner',
+                  ...(cleared >= 17 ? ['mount'] : []),
+                  ...(cleared >= 20 ? ['armament'] : []),
+                ]
                   .map((slot) => r.equipped[slot] || `No ${slot}`)
                   .join(' · ')}
               </p>
@@ -303,7 +323,7 @@ export function Restoration({
           </section>
           <section className="registry">
             <div className="era">
-              {east ? 'Act IV' : north ? 'Act III' : 'Act II'}　/　{tab}
+              {south ? 'Act V' : east ? 'Act IV' : north ? 'Act III' : 'Act II'}　/　{tab}
             </div>
             <h2>
               {forge
@@ -377,8 +397,8 @@ export function Restoration({
                   {forge
                     ? cleared < 9
                       ? 'Appoint the council in B09 to upgrade equipment.'
-                      : 'Upgrade costs in gold and materials · Lv 2 at B09 (80 / 10), Lv 3 at B13 (160 / 20), Lv 4 at B17 (280 / 35).'
-                    : 'Equip one item per slot. Archers can lead in Acts III and IV. Cavalry can lead eastern battles after B14. The elephant leads B17 only. In other battles infantry takes command and restricted gear stays in storage.'}
+                      : 'Upgrade costs in gold and materials · Lv 2 at B09 (80 / 10), Lv 3 at B13 (160 / 20), Lv 4 at B17 (280 / 35), Lv 5 at B23 (450 / 55).'
+                    : 'Equip one item per slot. Archers can lead in Acts III and IV. Cavalry can lead in Acts IV and V. Matchlocks can lead in Act V. W08 boosts attack against forts for one artillery crew. The reserve gets it only if no other artillery deploys. The elephant leads B17 only. In other battles infantry takes command and restricted gear stays in storage.'}
                 </p>
                 {forge && r.siegeWorkshop && (
                   <details className="siege-notes">
@@ -399,10 +419,17 @@ export function Restoration({
                           ['U04', 'archers', 10],
                           ['U05', 'cavalry', 14],
                           ['U06', 'elephants', 15],
+                          ['U07', 'matchlocks', 18],
                         ] as const
                       ).map(([kind, label, gate]) => {
                         const equipped = catalog.gear
-                          .filter((g) => g.only && g.only !== kind && r.equipped[g.slot] === g.id)
+                          .filter(
+                            (g) =>
+                              g.id !== 'W08' &&
+                              g.only &&
+                              g.only !== kind &&
+                              r.equipped[g.slot] === g.id,
+                          )
                           .map((g) => g.id)
                         const title = `Command ${label}`
                         return (
@@ -432,16 +459,24 @@ export function Restoration({
                 )}
                 {catalog.gear.map((g) => {
                   const equipped = r.equipped[g.slot] === g.id
-                  const unlocked = cleared >= g.gate
+                  const unlocked = cleared >= g.gate && (g.id !== 'W12' || r.south.drum)
                   const raised = r.upgrades.includes(g.id)
                   const master = r.masterwork.includes(g.id)
-                  const level = r.imperial.includes(g.id) ? 4 : master ? 3 : raised ? 2 : 1
+                  const level = r.supreme.includes(g.id)
+                    ? 5
+                    : r.imperial.includes(g.id)
+                      ? 4
+                      : master
+                        ? 3
+                        : raised
+                          ? 2
+                          : 1
                   const current = Math.round(g.bonus * (1 + (level - 1) / 4))
                   const bonus = Math.round(g.bonus * (1 + level / 4))
-                  const fee = [0, 80, 160, 280][level],
-                    mats = [0, 10, 20, 35][level]
-                  const needs = [0, 9, 13, 17][level]
-                  const restricted = g.only && g.only !== r.lead
+                  const fee = [0, 80, 160, 280, 450][level],
+                    mats = [0, 10, 20, 35, 55][level]
+                  const needs = [0, 9, 13, 17, 23][level]
+                  const restricted = g.id !== 'W08' && g.only && g.only !== r.lead
                   return (
                     <div className="record" key={g.id}>
                       <div>
@@ -455,15 +490,20 @@ export function Restoration({
                       </div>
                       <span>
                         +{current}
-                        {forge && level < 4 ? ` → +${bonus}` : ''} {g.stat}
+                        {forge && level < 5 ? ` → +${bonus}` : ''}{' '}
+                        {g.id === 'W08' ? 'vs fort' : g.stat}
                       </span>
                       {!unlocked ? (
-                        <span>After {battleId(g.gate - 1)}</span>
+                        <span>
+                          {g.id === 'W12'
+                            ? 'Save both districts in B23'
+                            : `After ${battleId(g.gate - 1)}`}
+                        </span>
                       ) : forge ? (
-                        level === 4 || cleared < needs ? (
+                        level === 5 || cleared < needs ? (
                           <span>
                             Lv {level} ✓
-                            {level < 4
+                            {level < 5
                               ? ` · Lv ${level + 1} after B${String(needs).padStart(2, '0')}`
                               : ''}
                           </span>
@@ -490,11 +530,13 @@ export function Restoration({
                         )
                       ) : restricted ? (
                         <span>
-                          {g.only === 'U06'
-                            ? 'Elephants'
-                            : g.only === 'U05'
-                              ? 'Cavalry'
-                              : 'Archers'}{' '}
+                          {g.only === 'U07'
+                            ? 'Matchlocks'
+                            : g.only === 'U06'
+                              ? 'Elephants'
+                              : g.only === 'U05'
+                                ? 'Cavalry'
+                                : 'Archers'}{' '}
                           only
                         </span>
                       ) : (
@@ -577,7 +619,7 @@ export function Restoration({
                 <p>
                   {cleared < 9
                     ? 'The council authorizes recruitment after B09.'
-                    : 'Recruit once per class. One reserve deploys at A3. Chiang Mai elephants cost 400 gold after B15 and deploy only in Act IV battles. B17 also provides a free elephant company.'}
+                    : 'Recruit once per class. One reserve deploys at A3. Chiang Mai elephants cost 400 gold after B15 and deploy only in Act IV battles. B17 provides free elephants. Matchlock reserves deploy from B19 and artillery reserves from B21.'}
                 </p>
                 {catalog.recruits.map((u) => {
                   const owned = r.hired.includes(u.id),
@@ -609,6 +651,10 @@ export function Restoration({
                           },
                           selected ? 'Stand down' : 'Deploy',
                         )
+                      ) : u.id === 'U07' && cleared < 18 ? (
+                        <span>After B18</span>
+                      ) : u.id === 'U08' && cleared < 20 ? (
+                        <span>After B20</span>
                       ) : u.region && cleared < 15 ? (
                         <span>After B15</span>
                       ) : (

@@ -64,7 +64,7 @@ export function useEffects(view: BattleView, reduced: boolean, speed: number, so
           cue('move')
         const windup = impact - 0.14 * settings.current.speed
         if (beat.type === 'attack' && previous < windup && pose.current.progress >= windup)
-          cue('swing')
+          cue(beat.actor.kind === 'U08' ? 'cannon' : beat.actor.kind === 'U07' ? 'volley' : 'swing')
       }
       if (beat.type === 'attack' && previous < impact && pose.current.progress >= impact) {
         setStruck(true)

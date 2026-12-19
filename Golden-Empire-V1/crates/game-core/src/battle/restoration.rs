@@ -71,6 +71,8 @@ pub(super) struct Realm {
     upgrades: Vec<String>,
     masterwork: Vec<String>,
     imperial: Vec<String>,
+    supreme: Vec<String>,
+    pub(super) south: siam::Court,
     pub(super) lead: String,
     pub(super) chiang: Option<bool>,
     accords: Option<east::Pacts>,
@@ -103,6 +105,8 @@ impl Default for Realm {
             upgrades: vec![],
             masterwork: vec![],
             imperial: vec![],
+            supreme: vec![],
+            south: siam::Court::default(),
             lead: "U02".into(),
             chiang: None,
             accords: None,
@@ -197,6 +201,31 @@ impl Realm {
             }
         }
         let mut optional = 0;
+        match id {
+            18 => {
+                self.south = b.court.clone();
+                self.south.resistance = self.south.starting_resistance();
+            }
+            20 => {
+                self.south.compact = b.court.compact;
+                self.south.resistance = self.south.starting_resistance();
+            }
+            21 => {
+                self.south.rescued = b.court.rescued;
+                self.south.resistance = b.court.resistance;
+                optional = u32::from(b.court.rescued);
+            }
+            23 => {
+                self.rank = "Supreme Commander";
+                self.cap = 45;
+                optional = b
+                    .units
+                    .iter()
+                    .filter(|u| u.kind == "Site" && u.hp > 0)
+                    .count() as u32;
+            }
+            _ => {}
+        }
         if id == 7 {
             self.supplies = b.units.iter().any(|u| u.id == "cart" && u.hp >= 60);
             optional = u32::from(self.supplies);
@@ -209,11 +238,13 @@ impl Realm {
                 .count() as u8;
             optional = self.districts as u32;
         }
-        let finale = u32::from(id == 4 || id == 9 || id == 13 || id == 17);
+        let finale = u32::from(id == 4 || id == 9 || id == 13 || id == 17 || id == 23);
         let xp = if id <= 4 {
             120
         } else if id <= 9 {
             240
+        } else if id >= 18 {
+            600
         } else if id >= 14 {
             480
         } else {
@@ -234,7 +265,7 @@ impl Realm {
         catalog()
             .gear
             .iter()
-            .find(|g| g.id == id && g.gate <= cleared)
+            .find(|g| g.id == id && g.gate <= cleared && (id != "W12" || self.south.drum))
             .ok_or("Item unavailable in this era")
     }
     pub(super) fn bonus(&self, stat: &str, kind: &str) -> u8 {
@@ -247,7 +278,9 @@ impl Realm {
                     && self.equipped.get(&g.slot) == Some(&g.id)
             })
             .map(|g| {
-                if self.imperial.contains(&g.id) {
+                if self.supreme.contains(&g.id) {
+                    g.bonus * 2
+                } else if self.imperial.contains(&g.id) {
                     (g.bonus * 7 + 2) / 4
                 } else if self.masterwork.contains(&g.id) {
                     (g.bonus * 3 + 1) / 2
@@ -307,6 +340,7 @@ impl Realm {
                     "U02" | "U04" => 10,
                     "U05" => 14,
                     "U06" => 15,
+                    "U07" => 18,
                     _ => return Err("Unknown formation"),
                 };
                 if cleared < gate {
@@ -338,11 +372,12 @@ impl Realm {
                     if self.gear(id, cleared)?.slot != *slot {
                         return Err("Incompatible equipment slot");
                     }
-                    if self
-                        .gear(id, cleared)?
-                        .only
-                        .as_ref()
-                        .is_some_and(|k| *k != self.lead)
+                    if id != "W08"
+                        && self
+                            .gear(id, cleared)?
+                            .only
+                            .as_ref()
+                            .is_some_and(|k| *k != self.lead)
                     {
                         return Err("Assign the matching formation first");
                     }
@@ -356,10 +391,16 @@ impl Realm {
                     return Err("Workshop requires B09");
                 }
                 self.gear(item, cleared)?;
-                if self.imperial.contains(item) {
-                    return Err("Already at level 4");
+                if self.supreme.contains(item) {
+                    return Err("Already at level 5");
                 }
-                if self.masterwork.contains(item) {
+                if self.imperial.contains(item) {
+                    if cleared < 23 {
+                        return Err("Level 5 requires B23");
+                    }
+                    self.post(format!("{item} · Level 5"), -450, -55, 0)?;
+                    self.supreme.push(item.clone());
+                } else if self.masterwork.contains(item) {
                     if cleared < 17 {
                         return Err("Level 4 requires B17");
                     }
@@ -399,6 +440,11 @@ impl Realm {
                             && region == "Chiang Mai"
                             && cleared >= 15
                             && self.chiang.is_some() => {}
+                    Action::Recruit { .. }
+                        if kind == "U07" && cleared < 18 || kind == "U08" && cleared < 20 =>
+                    {
+                        return Err("Specialist company locked")
+                    }
                     Action::Recruit { .. } if kind != "U06" => {}
                     _ => return Err("Recruit elephants at Chiang Mai after B15"),
                 }
