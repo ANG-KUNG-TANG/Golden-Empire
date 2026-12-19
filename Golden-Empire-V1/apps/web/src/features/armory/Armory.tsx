@@ -1,3 +1,5 @@
+import { Gallery } from '../battle/command/Muster'
+import { Sprite } from '../battle/command/Landscape'
 import data from '../../../../../content/campaigns/restoration.json'
 import { lazy, Suspense, Component, type ReactNode, useState } from 'react'
 import {
@@ -50,6 +52,7 @@ class ViewerGuard extends Component<
 }
 
 export function Armory({ prefs }: { prefs: Preferences }) {
+  const [painted, show] = useState(false)
   const [kit, setKit] = useState(kits[0])
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -70,6 +73,12 @@ export function Armory({ prefs }: { prefs: Preferences }) {
     setZoom(1)
     setAngle(0.25)
   }
+  if (painted)
+    return (
+      <main className="cr-armory">
+        <Gallery back={() => show(false)} />
+      </main>
+    )
   return (
     <main className="armory">
       <section className="kit">
@@ -77,7 +86,13 @@ export function Armory({ prefs }: { prefs: Preferences }) {
           <span className="ornament" /> Training yard
         </div>
         <h1>Armory</h1>
-        <p>Inspect a practice figure and compare troop equipment.</p>
+        <button type="button" className="cr-open" onClick={() => show(true)}>
+          <Sprite sheet="captains" id={0} />
+          <span>
+            Painted roster<small>8 companies · 6 commanders</small>
+          </span>
+          <Swords />
+        </button>
         <div className="kits">
           {training.map((item, i) => {
             const Icon = icons[i]

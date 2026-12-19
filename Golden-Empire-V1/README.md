@@ -1,6 +1,10 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Phase 7 · 0.7.0**
+**V1 · Battle update · 0.7.1**
+
+[Play the Northern Frontier](http://localhost:5173/?act=3&field=B10) or open **Battle levels** from an existing combat mission. Each victory opens a larger map. The 20 battles have 117 levels in all. Raise a legion at your city, put a general in command and break the fortifications before sending troops in. The new maps use painted troops, terrain and ships. The original story and its saves remain available.
+
+[Mac installation and first turn](docs/P7_1.md) · [Interactive battle rules](http://localhost:5173/?rules=1) · **Armory → Painted roster**
 
 **Act V · The War of the White Elephants** adds B18–B23. Choose your terms at court, escort families to the ferry and take the capital with matchlocks and artillery. Continue the main campaign after B17 or [start at B18 with a separate save](http://localhost:5173/?act=5). See [P7 installation, combat rules and walkthrough](docs/P7.md).
 
