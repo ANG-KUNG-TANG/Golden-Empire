@@ -2,6 +2,106 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "companies",
+      "url": "/assets/art/companies.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 892010,
+      "fileHash": "sha256:5e1c08cd28d0ae110905069ba0d2f656bcce559239cf969f579db81e1e16212a",
+      "fallbackId": null
+    },
+    {
+      "assetId": "captains",
+      "url": "/assets/art/captains.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 629124,
+      "fileHash": "sha256:f5fbe734c00dcdd124fe739e8a48231dff49f97d66c108cd08d9d679d18c8070",
+      "fallbackId": null
+    },
+    {
+      "assetId": "landforms",
+      "url": "/assets/art/landforms.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 688798,
+      "fileHash": "sha256:e4ef8cbf7f64479f13ab4f7ffded2da6cf90cc331d15f0d47ecb4cfb62918fc3",
+      "fallbackId": null
+    },
+    {
+      "assetId": "citadels",
+      "url": "/assets/art/citadels.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 716840,
+      "fileHash": "sha256:a191074ff4d53f62476dbf7ac91b5282ed2a07b8f49e104133b78c91405e254f",
+      "fallbackId": null
+    },
+    {
+      "assetId": "marches",
+      "url": "/assets/art/marches.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 478232,
+      "fileHash": "sha256:f9585c9db625a253236bf5620713eeda790801b4bdbef4479519bfd1a68590ad",
+      "fallbackId": null
+    },
+    {
       "assetId": "bastion",
       "url": "/assets/art/bastion.webp",
       "relatedContentIds": [

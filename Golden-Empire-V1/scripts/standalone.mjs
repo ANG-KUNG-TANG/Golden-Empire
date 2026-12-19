@@ -1,4 +1,5 @@
 // Produce a portable local preview. The normal site keeps models and Three lazy.
+import { resolve } from 'node:path'
 import { build } from 'vite'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -99,4 +100,33 @@ writeFileSync(
     '<head>',
     () => `<head><script type="application/json" id="south-checkpoint">${actFive}</script>`,
   ),
+)
+const fieldPreview = html.replace(
+  '<head>',
+  () =>
+    `<head><meta name="field-start" content="B10"><script type="application/json" id="north-checkpoint">${actThree}</script>`,
+)
+writeFileSync('dist/Golden_Empires_P7_1_Battles.html', fieldPreview)
+const rules = await build({
+  root: 'apps/web',
+  configFile: false,
+  publicDir: false,
+  build: {
+    write: false,
+    cssCodeSplit: false,
+    assetsInlineLimit: 2000000,
+    rollupOptions: {
+      input: resolve('apps/web/src/battle-rules.tsx'),
+      output: { inlineDynamicImports: true },
+    },
+  },
+})
+const styles = rules.output.find((file) => file.fileName.endsWith('.css')).source
+const flow = rules.output.find((file) => file.type === 'chunk' && file.isEntry).code
+writeFileSync(
+  'dist/Golden_Empires_Battle_Rules.html',
+  `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How a battle unfolds · Golden Empires</title><style>${styles}</style></head>
+<body><div id="root"></div><script type="module">${flow.replace(/<\/script/gi, '<\\/script')}</script><template id="licenses"><pre>${notices}</pre></template></body></html>`,
 )

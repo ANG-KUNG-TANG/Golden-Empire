@@ -1,3 +1,5 @@
+import { levels } from '../battle/command/theater'
+import { Swords } from 'lucide-react'
 import { useState } from 'react'
 import {
   Layers3,
@@ -47,6 +49,7 @@ const tabs = [
 export type Tab = (typeof tabs)[number][0]
 type Proposal = { title: string; details: string; action: Order; gold?: number; materials?: number }
 type Props = {
+  expand: (mission: number) => void
   chooseAct: () => void
   initialIndex?: number
   initialTab?: Tab
@@ -60,6 +63,7 @@ function signed(n: number) {
   return n > 0 ? `+${n}` : String(n)
 }
 export function Restoration({
+  expand,
   snapshot,
   earlier,
   begin,
@@ -123,6 +127,16 @@ export function Restoration({
                     ? 'Act III　/　1553–1557'
                     : 'Act II　/　1550–1552'}
             </div>
+            {levels(index + 1) > 0 && (
+              <button
+                type="button"
+                className="choose-act cr-story-link"
+                onClick={() => expand(index + 1)}
+              >
+                <Swords />
+                Battle levels · {levels(index + 1)}
+              </button>
+            )}
             <button type="button" className="choose-act" onClick={chooseAct}>
               <Layers3 />
               Choose act

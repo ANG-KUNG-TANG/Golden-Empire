@@ -1,3 +1,5 @@
+import { levels } from '../battle/command/theater'
+import { Swords } from 'lucide-react'
 import { useState } from 'react'
 import { Layers3, Lock, Check, ChevronRight } from 'lucide-react'
 import type { Battle } from '../../adapters/wasm/battle'
@@ -9,6 +11,7 @@ import { Dialog } from '../../state/ui/Dialog'
 
 const boards = allBoards.slice(0, 4)
 export function Campaign({
+  expand,
   chooseAct,
   progress,
   chapters,
@@ -16,6 +19,7 @@ export function Campaign({
   onSelect,
   onGeneral,
 }: {
+  expand: (mission: number) => void
   chooseAct: () => void
   chapters: () => void
   cleared: number
@@ -46,6 +50,14 @@ export function Campaign({
           </button>
         </div>
         <div className="chapter-links">
+          <button
+            type="button"
+            className="choose-act cr-story-link"
+            onClick={() => expand(next + 1)}
+          >
+            <Swords />
+            Battle levels · {levels(next + 1)}
+          </button>
           <button type="button" className="chapter-link" onClick={chapters}>
             Campaign map · {cleared}/4 <ChevronRight />
           </button>

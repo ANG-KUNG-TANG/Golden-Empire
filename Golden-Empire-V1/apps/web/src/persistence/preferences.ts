@@ -57,6 +57,8 @@ export function previewAct() {
 export function campaignURL(act: 'main' | 2 | 3 | 4 | 5) {
   const url = new URL(location.href)
   url.hash = ''
+  url.searchParams.delete('field')
+  url.searchParams.delete('rules')
   if (
     act === 'main' &&
     !document.querySelector(

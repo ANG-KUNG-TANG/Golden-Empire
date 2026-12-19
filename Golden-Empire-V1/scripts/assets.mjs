@@ -6,7 +6,9 @@ import validator from 'gltf-validator'
 const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
 const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
+const fieldArt = ['companies', 'captains', 'landforms', 'citadels', 'marches']
 const inventory = [
+  ...fieldArt.map((id) => [id, `/assets/art/${id}.webp`, ['B01', 'B10', 'B23']]),
   ['bastion', '/assets/art/bastion.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
   ['ayutthaya', '/assets/art/ayutthaya.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
   ['ivory', '/assets/art/ivory.webp', ['B18']],
@@ -48,6 +50,10 @@ async function describe([assetId, url, relatedContentIds]) {
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,
     fallbackId: model ? 'toungoo-portrait' : null,
+  }
+  if (fieldArt.includes(assetId)) {
+    record.era = 'Field command'
+    record.sourceRefs = ['Original artwork for the expanded battles']
   }
   if (['lan-na', 'mekuti'].includes(assetId)) {
     record.era = 'Beyond the Mountains'

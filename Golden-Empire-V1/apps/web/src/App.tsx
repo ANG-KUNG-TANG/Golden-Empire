@@ -1,3 +1,6 @@
+import { Command } from './features/battle/command/Command'
+import { levels } from './features/battle/command/theater'
+import { WarTable } from './features/battle/command/WarTable'
 import { Restoration, type Tab } from './features/campaign/Restoration'
 import { Battlefield } from './features/battle/Battlefield'
 import type { Order } from './adapters/wasm/battle'
@@ -39,6 +42,17 @@ type Props = {
 }
 export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   const [match, setMatch] = useState(() => game.battle.read())
+  const [field, setField] = useState(() => {
+    const q = new URLSearchParams(location.search)
+    const requested =
+      q.get('field') ??
+      (q.has('act')
+        ? null
+        : document.querySelector('meta[name="field-start"]')?.getAttribute('content'))
+    const n = Number(requested?.replace(/^B/i, ''))
+    return levels(n) ? n : 0
+  })
+  const [rules, showRules] = useState(new URLSearchParams(location.search).has('rules'))
   const [playing, setPlaying] = useState(battlePreview)
   const [warning, setWarning] = useState(corrupt)
   const [storageError, setStorageError] = useState(!db)
@@ -105,6 +119,29 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     setDestination({})
     setPlaying(true)
   }
+  if (rules) return <WarTable back={() => showRules(false)} />
+  if (field)
+    return (
+      <Command
+        mission={field}
+        back={() => setField(0)}
+        reduced={prefs.reduced}
+        story={(n) => {
+          const i = n - 1
+          if ((current && !current.result && current.mission !== i) || i > match.snapshot.cleared) {
+            setField(0)
+            setPlaying(false)
+            chooseAct()
+          } else if (
+            (current?.mission === i && !current.result) ||
+            order({ type: 'Start', payload: { mission: battleId(i) } })
+          ) {
+            setField(0)
+            play()
+          }
+        }}
+      />
+    )
   if (playing && current?.mission === 17)
     return (
       <Demand
@@ -137,6 +174,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   if (playing && current)
     return (
       <Battlefield
+        expand={() => setField(current.mission + 1)}
         battle={current}
         view={match}
         order={order}
@@ -175,7 +213,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.7.0</span>
+          <span className="build">V1 · Preview 0.7.1</span>
           <button
             type="button"
             className="icon"
@@ -196,7 +234,11 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         />
       )}
       {page === 'Field Guide' && (
-        <FieldGuide troops={() => navigate('Troops')} chooseAct={chooseAct} />
+        <FieldGuide
+          rules={() => showRules(true)}
+          troops={() => navigate('Troops')}
+          chooseAct={chooseAct}
+        />
       )}
       {page === 'Troops' && (
         <Troops snapshot={match.snapshot} prepare={prepare} guide={() => navigate('Field Guide')} />
@@ -208,6 +250,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       {page === 'Campaign' &&
         (match.snapshot.cleared >= 4 ? (
           <Restoration
+            expand={setField}
             key={String(destination.index) + destination.tab}
             chooseAct={chooseAct}
             initialIndex={destination.index}
@@ -225,6 +268,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           />
         ) : (
           <Campaign
+            expand={setField}
             chooseAct={chooseAct}
             chapters={() => showChapters(true)}
             cleared={Math.min(4, match.snapshot.cleared)}
@@ -292,7 +336,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.7.0</div>
+          <div className="eyebrow">Golden Empires · 0.7.1</div>
           <h2>Display</h2>
           <label>
             Reduce motion

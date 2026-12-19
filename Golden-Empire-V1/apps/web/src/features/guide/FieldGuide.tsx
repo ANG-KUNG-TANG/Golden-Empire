@@ -286,7 +286,15 @@ function ScenarioPanel({ index, reset }: { index: number; reset: () => void }) {
   )
 }
 
-export function FieldGuide({ troops, chooseAct }: { troops: () => void; chooseAct: () => void }) {
+export function FieldGuide({
+  troops,
+  chooseAct,
+  rules,
+}: {
+  rules: () => void
+  troops: () => void
+  chooseAct: () => void
+}) {
   const [index, setIndex] = useState(0)
   const [version, renew] = useState(0)
   return (
@@ -300,6 +308,10 @@ export function FieldGuide({ troops, chooseAct }: { troops: () => void; chooseAc
           <h1>Field Guide</h1>
         </div>
         <div className="guide-links">
+          <button type="button" className="folio-link" onClick={rules}>
+            <ArrowRight />
+            Battle rules
+          </button>
           <button type="button" className="folio-link" onClick={troops}>
             <Users />
             Troops &amp; gear

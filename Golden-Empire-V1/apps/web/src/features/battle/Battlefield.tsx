@@ -29,6 +29,7 @@ import { MapView } from './MapView'
 import './board.css'
 
 type Props = {
+  expand: () => void
   view: BattleView
   battle: Battle
   order: (action: Order) => boolean
@@ -46,7 +47,7 @@ function describe(e: BattleView['events'][number]) {
   return e.type === 'victory' ? 'Mission complete.' : 'Mission failed.'
 }
 
-export function Battlefield({ view, battle: b, order, back, reduced, error }: Props) {
+export function Battlefield({ expand, view, battle: b, order, back, reduced, error }: Props) {
   const map = maps[b.mission],
     terrain = map.terrain.join('').split('')
   const commander = b.units.find((u) => u.id === 'bayin')
@@ -264,6 +265,15 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           </div>
         </div>
         <div className="battle-tools">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={expand}
+            title="Battle levels"
+            aria-label="Battle levels"
+          >
+            <Swords />
+          </button>
           <button
             type="button"
             aria-label="Battle guide and log"
@@ -717,6 +727,10 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             </div>
           )}
           <p>{map.brief}</p>
+          <button type="button" className="secondary" onClick={expand}>
+            <Swords />
+            Play battle levels
+          </button>
           {b.mission >= 18 && (
             <p>
               Matchlocks have range 3. Artillery has range 4. Both can move while reloading but must
