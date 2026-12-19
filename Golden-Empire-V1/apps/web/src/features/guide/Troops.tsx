@@ -34,11 +34,11 @@ const roles = [
   ],
   [
     'Gunpowder infantry',
-    'A proposed ranged company with a reload between volleys. Planned for B18.',
+    'Available after B18. Range three. Move while reloading and fire again on the following turn.',
   ],
   [
     'Siege crew',
-    'Protect the crew while it targets a fort. The proposed siege cannon belongs to this company at B20.',
+    'Protect the crew while it targets a fort. W08 boosts attack against forts only. Reload for one turn after firing.',
   ],
   [
     'River operations',
@@ -58,7 +58,7 @@ export function Troops({
   const [sample, change] = useState(example)
   const unit = troops.find((u) => u.id === sample.unit) ?? troops[0]
   const index = troops.indexOf(unit)
-  const planned = index >= 6
+  const planned = index >= 8
   const item = gear.find((g) => g.id === sample.item) ?? gear[0]
   const { realm, cleared } = snapshot
   const { issues, bonus, base } = checkKit(unit, item, sample.level, sample.cleared)
@@ -68,24 +68,30 @@ export function Troops({
       ? 'Deployed'
       : realm.hired.includes(unit.id)
         ? 'Recruited'
-        : unit.id === 'U06' && cleared < 15
-          ? 'Recruit after B15'
-          : cleared >= 9
-            ? 'Available'
-            : 'Recruit after B09'
+        : unit.id === 'U07' && cleared < 18
+          ? 'Recruit after B18'
+          : unit.id === 'U08' && cleared < 20
+            ? 'Recruit after B20'
+            : unit.id === 'U06' && cleared < 15
+              ? 'Recruit after B15'
+              : cleared >= 9
+                ? 'Available'
+                : 'Recruit after B09'
   function useSave() {
     const equipped = realm.equipped.mount ?? realm.equipped.weapon ?? 'W01'
     change({
       unit: realm.lead,
       item: equipped,
       cleared,
-      level: realm.imperial.includes(equipped)
-        ? 4
-        : realm.masterwork.includes(equipped)
-          ? 3
-          : realm.upgrades.includes(equipped)
-            ? 2
-            : 1,
+      level: realm.supreme.includes(equipped)
+        ? 5
+        : realm.imperial.includes(equipped)
+          ? 4
+          : realm.masterwork.includes(equipped)
+            ? 3
+            : realm.upgrades.includes(equipped)
+              ? 2
+              : 1,
     })
   }
   return (
@@ -93,7 +99,7 @@ export function Troops({
       <div className="folio-heading">
         <div>
           <div className="eyebrow">
-            <span className="ornament" />6 campaign classes · 3 planned
+            <span className="ornament" />8 campaign classes · 1 planned
           </div>
           <h1>Troops</h1>
         </div>
@@ -130,7 +136,7 @@ export function Troops({
           <div
             className="company-art"
             style={{
-              backgroundImage: `linear-gradient(180deg,#0d1415a1,transparent 40%,#121b19d9),url(${asset(planned ? 'realm' : 'delta').url})`,
+              backgroundImage: `linear-gradient(180deg,#0d1415a1,transparent 40%,#121b19d9),url(${asset(planned ? 'realm' : index >= 6 ? 'ayutthaya' : 'delta').url})`,
             }}
           >
             <div className="eyebrow">{status}</div>
@@ -173,7 +179,7 @@ export function Troops({
               {gear.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.id} · {g.name}
-                  {g.gate > 17 ? ' (planned)' : ''}
+                  {g.gate > 23 ? ' (planned)' : ''}
                 </option>
               ))}
             </select>
@@ -185,7 +191,7 @@ export function Troops({
                 value={sample.cleared}
                 onChange={(e) => change({ ...sample, cleared: Number(e.target.value) })}
               >
-                {Array.from({ length: 18 }, (_, n) => (
+                {Array.from({ length: 24 }, (_, n) => (
                   <option key={battleId(n)} value={n}>
                     {n ? battleId(n - 1) : 'None'}
                   </option>
@@ -198,7 +204,7 @@ export function Troops({
                 value={sample.level}
                 onChange={(e) => change({ ...sample, level: Number(e.target.value) })}
               >
-                {[1, 2, 3, 4].map((n) => (
+                {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>
                     Level {n}
                   </option>
@@ -207,7 +213,7 @@ export function Troops({
             </label>
           </div>
           <div className="guide-reward">
-            {item.slot} · {item.id === 'W12' ? 'Optional ' : ''}
+            {item.slot} · {item.id === 'W12' ? 'Both districts · ' : ''}
             {battleId(item.gate - 1)} · +{item.bonus} {item.stat} at Lv 1
           </div>
           <output className="guide-feedback" data-warning={issues.length > 0}>
@@ -230,7 +236,9 @@ export function Troops({
                 ? 'Level 1 → 2 costs 80 gold and 10 materials.'
                 : sample.level === 3
                   ? 'Level 2 → 3 costs 160 gold and 20 materials.'
-                  : 'Level 3 → 4 costs 280 gold and 35 materials.'}
+                  : sample.level === 4
+                    ? 'Level 3 → 4 costs 280 gold and 35 materials.'
+                    : 'Level 4 → 5 costs 450 gold and 55 materials.'}
             </p>
           )}
           <div className="book-line">

@@ -7,6 +7,9 @@ const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
 const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
 const inventory = [
+  ['bastion', '/assets/art/bastion.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
+  ['ayutthaya', '/assets/art/ayutthaya.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
+  ['ivory', '/assets/art/ivory.webp', ['B18']],
   ['lan-na', '/assets/art/lan-na.webp', ['B14', 'B15', 'B16', 'B17', 'U06']],
   ['mekuti', '/assets/art/mekuti.webp', ['CHR-R01', 'B15', 'B16']],
   ...['court', 'realm', 'delta'].map((name) => [name, `/assets/art/${name}.webp`, ['CHR-B01']]),
@@ -49,6 +52,10 @@ async function describe([assetId, url, relatedContentIds]) {
   if (['lan-na', 'mekuti'].includes(assetId)) {
     record.era = 'Beyond the Mountains'
     record.sourceRefs = ['Original generated Act IV concept art · dramatized']
+  }
+  if (['ivory', 'ayutthaya', 'bastion'].includes(assetId)) {
+    record.era = 'The War of the White Elephants'
+    record.sourceRefs = ['Original Act V illustration · dramatized']
   }
   if (!model) return record
   const result = await validator.validateBytes(new Uint8Array(data))

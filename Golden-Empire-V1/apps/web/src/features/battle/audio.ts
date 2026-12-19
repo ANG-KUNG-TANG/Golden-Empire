@@ -42,12 +42,31 @@ function noise(
   source.start(t)
 }
 
-export function cue(kind: 'move' | 'attack' | 'swing' | 'victory' | 'defeat' | 'select' | 'turn') {
+export function cue(
+  kind:
+    | 'drums'
+    | 'cannon'
+    | 'volley'
+    | 'move'
+    | 'attack'
+    | 'swing'
+    | 'victory'
+    | 'defeat'
+    | 'select'
+    | 'turn',
+) {
   try {
     ctx ??= new AudioContext()
     const c = ctx
     if (c.state === 'suspended') void c.resume()
-    if (kind === 'attack') {
+    if (kind === 'drums') {
+      tone(c, 116, 42, 0.23, 0.4)
+      tone(c, 135, 51, 0.24, 0.5, 0.19)
+    } else if (kind === 'volley' || kind === 'cannon') {
+      const gun = kind === 'cannon'
+      tone(c, gun ? 110 : 180, 37, 0.22, gun ? 0.56 : 0.22)
+      noise(c, gun ? 980 : 2200, 94, gun ? 0.62 : 0.31, 0.33, 0.006)
+    } else if (kind === 'attack') {
       noise(c, 3700, 700, 0.19, 0.3, 0.008)
       tone(c, 200, 49, 0.22, 0.23)
       for (const f of [835, 1322, 2073, 2934]) tone(c, f, f * 0.986, 0.045, 0.33)

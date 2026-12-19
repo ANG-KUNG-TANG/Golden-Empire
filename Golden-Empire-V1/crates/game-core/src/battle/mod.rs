@@ -3,6 +3,7 @@ mod combat;
 mod east;
 mod north;
 mod restoration;
+mod siam;
 use restoration::Realm;
 const BASE: [u8; 6] = [98, 92, 85, 97, 91, 95];
 use board::{distance, routes};
@@ -41,11 +42,14 @@ pub struct Unit {
     range: i32,
     moved: bool,
     attacked: bool,
+    reload: u8,
+    siege: u8,
     grade: &'static str,
     kit: Vec<String>,
 }
 #[derive(Clone, Serialize, Debug)]
 pub struct Battle {
+    court: siam::Court,
     north: north::North,
     pacts: east::Pacts,
     mission: usize,
@@ -86,6 +90,10 @@ impl Default for Campaign {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(tag = "type", content = "payload", deny_unknown_fields)]
 pub enum Action {
+    Reply { envoy: bool },
+    Prepare { stores: bool },
+    Compact { lenient: bool },
+    Coordinate { a: String, b: String },
     Start { mission: String },
     Leave,
     Restart,
@@ -131,12 +139,14 @@ impl Campaign {
             return Err("Mission locked");
         }
         let mut deployment = missions()[m].deployment.clone();
+        let south = (18..=22).contains(&m);
         let east = matches!(m, 13 | 14 | 16);
-        if (9..12).contains(&m) || east {
+        if (9..12).contains(&m) || east || south {
             // Assign one existing company. A missing mounted unit falls back to infantry.
             let captain = match self.realm.lead.as_str() {
-                "U04" => Some("bow"),
-                "U05" if east => Some("horse"),
+                "U04" if !south => Some("bow"),
+                "U07" if south => Some("shot"),
+                "U05" if east || south => Some("horse"),
                 "U06" if m == 16 => Some("tusk"),
                 _ => None,
             };
@@ -150,14 +160,21 @@ impl Campaign {
                 }
             }
         }
-        if (4..12).contains(&m) || east {
+        if (4..12).contains(&m) || east || south {
             if let Some(kind) = &self.realm.reserve {
-                if east || kind != "U06" {
+                if match kind.as_str() {
+                    "U06" => east,
+                    "U07" => south,
+                    "U08" => m >= 20,
+                    _ => true,
+                } {
                     deployment.push(("reserve".into(), kind.clone(), 18));
                 }
             }
         }
         let stats = if m < 4 { BASE } else { self.stats };
+        // One W08. Scenario companies are deployed before the optional reserve.
+        let mut cannon = self.realm.bonus("siege", "U08");
         let units = deployment
             .into_iter()
             .map(|(id, kind, at)| {
@@ -171,6 +188,9 @@ impl Campaign {
                         | "king"
                         | "horse"
                         | "tusk"
+                        | "shot"
+                        | "gun"
+                        | "ally"
                         | "refuge"
                         | "ward"
                         | "market"
@@ -188,7 +208,13 @@ impl Campaign {
                     hp: 100,
                     morale: 80,
                     atk,
-                    def: if m == 16 && kind == "Site" { 45 } else { def },
+                    reload: 0,
+                    siege: 0,
+                    def: if matches!(m, 16 | 22) && kind == "Site" {
+                        45
+                    } else {
+                        def
+                    },
                     speed: if matches!(id.as_str(), "king" | "garrison" | "marksmen" | "warden") {
                         0
                     } else {
@@ -204,6 +230,13 @@ impl Campaign {
                 };
                 if m >= 4 {
                     self.realm.prepare_unit(&mut unit);
+                    if m >= 19 && !unit.enemy && unit.kind == "U08" && cannon > 0 {
+                        unit.siege = std::mem::take(&mut cannon);
+                        unit.kit.push("W08".into());
+                    }
+                    if !unit.enemy && unit.range > 0 {
+                        unit.morale = (unit.morale + self.realm.south.morale_bonus(m)).min(100);
+                    }
                 }
                 unit
             })
@@ -216,7 +249,15 @@ impl Campaign {
         if m == 10 {
             north.control[1] = -1;
         }
+        if m == 18 && self.realm.south.stores == Some(true) {
+            north.food = Some(8)
+        }
+        let mut court = siam::Court::default();
+        if m == 20 {
+            court.resistance = self.realm.south.starting_resistance();
+        }
         self.battle = Some(Battle {
+            court,
             north,
             pacts: if m == 15 {
                 east::Pacts::open(self.realm.chiang.unwrap_or(false))
@@ -281,13 +322,22 @@ impl Campaign {
                 }
                 let map = &missions()[b.mission];
                 let stats = if b.mission < 4 { &BASE } else { &self.stats };
-                if b.mission == 15 {
+                if b.mission == 17 {
+                    b.resolved = b.court.debate(action)?;
+                } else if b.mission == 15 {
                     b.resolved = b.pacts.council(action)?;
                 } else if b.mission == 12 {
                     b.resolved = b.north.council(action, self.cleared >= 13)?;
                     b.stability = b.north.region.stability;
                 } else {
                     match action {
+                        Action::Compact { lenient } if b.mission == 19 && b.occupies_goals() => {
+                            b.court.compact = Some(*lenient);
+                            b.resolved = true;
+                        }
+                        Action::Coordinate { a, b: other } if self.cleared >= 22 => {
+                            b.coordinate(a, other)?
+                        }
                         Action::Breach { actor } => {
                             let i = b.friendly(actor)?;
                             if !b.can_breach(&b.units[i]) {
@@ -304,6 +354,11 @@ impl Campaign {
                                 .ok_or("Choose a reachable hex")?;
                             b.resupply(actor, &route.path);
                             b.advance(i, route, &mut events);
+                            if b.mission == 20 && actor == "cart" && *to == 43 {
+                                b.court.rescued = true;
+                                b.units[i].speed = 0;
+                                b.court.resistance = b.court.resistance.saturating_sub(20);
+                            }
                             if actor == "bayin" {
                                 b.tutorial = true
                             }
@@ -368,6 +423,7 @@ impl Campaign {
                         }
                         Action::EndTurn => {
                             b.enemy_turn(stats, &mut events)?;
+                            b.report();
                             if !b.lost() {
                                 if let Some(food) = &mut b.north.food {
                                     *food = food.saturating_sub(1);
@@ -397,6 +453,10 @@ impl Campaign {
                         self.command = true;
                         b.reward = true;
                     }
+                    if b.mission == 22 && b.districts_safe() && !self.realm.south.drum {
+                        self.realm.south.drum = true;
+                        b.court.drum = true;
+                    }
                 } else if end {
                     if b.turn == map.limit {
                         b.result = Some("defeat")
@@ -423,7 +483,8 @@ impl Battle {
             .ok_or("Select a friendly unit")
     }
     fn lost(&self) -> bool {
-        self.friendly("bayin").is_err()
+        self.court.resistance >= 100
+            || self.friendly("bayin").is_err()
             || self.friendly(&missions()[self.mission].protect).is_err()
             || (self.mission == 16 && self.friendly("market").is_err())
     }
@@ -447,7 +508,7 @@ impl Battle {
             2 => self.occupies_goals(),
             3 => self.held >= 2,
             4 => end && self.turn >= 5 && self.rallied,
-            5 | 8 | 12 | 14 | 15 => self.resolved,
+            5 | 8 | 12 | 14 | 15 | 17 | 19 => self.resolved,
             16 => self.resolved && end && self.turn >= 4,
             9 => {
                 end && self
@@ -455,7 +516,16 @@ impl Battle {
                     .iter()
                     .any(|u| u.id == "cart" && u.at == 26 && u.hp > 0)
             }
-            10 | 11 | 13 => end && self.north.control == [1, 1],
+            20 => {
+                end && self.turn >= 4
+                    && self
+                        .units
+                        .iter()
+                        .any(|u| !u.enemy && u.range > 0 && u.hp > 0 && u.at == 21)
+            }
+            21 => self.units.iter().all(|u| !u.enemy || u.hp == 0),
+            22 => self.occupies_goals(),
+            10 | 11 | 13 | 18 => end && self.north.control == [1, 1],
             6 | 7 => self.units.iter().any(|u| {
                 !u.enemy
                     && u.range > 0
@@ -467,7 +537,7 @@ impl Battle {
     }
     fn options(&self, stats: &[u8; 6]) -> Value {
         let mut options = json!({});
-        if self.result.is_some() || matches!(self.mission, 12 | 15) {
+        if self.result.is_some() || matches!(self.mission, 12 | 15 | 17) {
             return options;
         }
         for (i, u) in self

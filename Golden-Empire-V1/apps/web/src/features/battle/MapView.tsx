@@ -84,14 +84,14 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     const point = center(focusCell.at)
     setCamera((old) => ({ ...old, x: point.x / width, y: point.y / height }))
   }, [focusCell])
-  const { actor, target, options, units, busy, mission, north } = marks
+  const { actor, target, options, units, busy, mission, north, linked } = marks
   const terrain = maps[mission].terrain.join('').split('')
   useLayoutEffect(() => {
     const base = groundLayer.current?.getContext('2d')
     const c = unitsLayer.current?.getContext('2d')
     const plane = world.current
     if (!base || !c || !plane) return
-    const markers = { north, mission, actor, target, options, units, busy }
+    const markers = { north, linked, mission, actor, target, options, units, busy }
     for (const ctx of [base, c])
       ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
     paintGround(base, loaded && atlas.current ? atlas.current : new Image(), markers)
@@ -129,6 +129,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
   }, [
     mission,
     north,
+    linked,
     actor,
     target,
     options,
@@ -154,7 +155,9 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     <div
       className="map-window"
       ref={viewport}
-      style={{ backgroundImage: `url(${asset(mission >= 4 ? 'delta' : 'valley').url})` }}
+      style={{
+        backgroundImage: `url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
+      }}
       onPointerDown={(e) => {
         moving.current = false
         if (
@@ -197,7 +200,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           height: h,
           left: (size.w - w) / 2,
           top: (size.h - h) / 2,
-          backgroundImage: `url(${asset(mission >= 4 ? 'delta' : 'valley').url})`,
+          backgroundImage: `url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
         }}
       >
         <canvas ref={groundLayer} {...resolution} />
@@ -219,6 +222,8 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
                   ? 'Breached fort'
                   : ground[tile],
               unit && names[unit.id],
+              unit?.reload ? 'Reloading' : '',
+              unit && linked.includes(unit.id) ? 'Linked +8%' : '',
               unit && `${unit.hp} HP`,
               reachable && 'Move',
               hostile && 'Attack',
@@ -258,7 +263,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           aria-label="Pan to map position"
           title="Tap the map to pan"
           style={{
-            backgroundImage: `linear-gradient(#14221277,#14221277), url(${asset(mission >= 4 ? 'delta' : 'valley').url})`,
+            backgroundImage: `linear-gradient(#14221277,#14221277), url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
           }}
           onClick={(e) => {
             if (!e.detail) {

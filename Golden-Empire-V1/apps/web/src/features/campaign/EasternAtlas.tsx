@@ -134,9 +134,9 @@ export function EasternAtlas({ snapshot, index, select, begin }: Props) {
         <div className="province-notes">
           <div className="bar-north">
             <span className="era">
-              {cleared === 17 ? 'Imperial Marshal' : 'Lan Na · Eastern route'}
+              {cleared >= 17 ? 'Imperial Marshal' : 'Lan Na · Eastern route'}
             </span>
-            <span>{cleared - 13} / 4</span>
+            <span>{Math.min(4, cleared - 13)} / 4</span>
           </div>
           <p>{note}</p>
           <div className="east-houses">
@@ -162,7 +162,13 @@ export function EasternAtlas({ snapshot, index, select, begin }: Props) {
             <ChevronLeft />
             Act III
           </button>
-          <span>{cleared === 17 ? 'Dispatch received · Ayutthaya' : 'Dramatized campaign'}</span>
+          {cleared >= 17 ? (
+            <button type="button" disabled={active} onClick={() => select(Math.min(cleared, 22))}>
+              Act V <ArrowRight />
+            </button>
+          ) : (
+            <span>Dramatized campaign</span>
+          )}
         </div>
       </div>
     </div>

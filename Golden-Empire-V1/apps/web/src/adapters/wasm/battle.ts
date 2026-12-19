@@ -17,7 +17,20 @@ export type Pacts = {
   audience: boolean
   oath: boolean
 }
+export type Court = {
+  envoy: boolean | null
+  stores: boolean | null
+  compact: boolean | null
+  oath: boolean
+  rescued: boolean
+  resistance: number
+  linked: string[]
+  cooldown: number
+  drum: boolean
+}
 export type Realm = {
+  supreme: string[]
+  south: Court
   imperial: string[]
   lead: string
   chiang: boolean | null
@@ -48,11 +61,15 @@ export type Realm = {
   council: boolean
 }
 export type Order =
+  | { type: 'Reply'; payload: { envoy: boolean } }
+  | { type: 'Prepare'; payload: { stores: boolean } }
+  | { type: 'Compact'; payload: { lenient: boolean } }
+  | { type: 'Coordinate'; payload: { a: string; b: string } }
   | { type: 'Pact'; payload: { court: number; tribute: boolean } }
   | { type: 'RecruitEast'; payload: { region: string; kind: string } }
   | { type: 'Aid' }
   | { type: 'Breach'; payload: { actor: string } }
-  | { type: 'Assign'; payload: { kind: 'U02' | 'U04' | 'U05' | 'U06'; confirm: boolean } }
+  | { type: 'Assign'; payload: { kind: 'U02' | 'U04' | 'U05' | 'U06' | 'U07'; confirm: boolean } }
   | { type: 'Terms'; payload: { tribute: boolean } }
   | { type: 'Settle' | 'Oath' | 'Relief' | 'Ratify' }
   | { type: 'Negotiate' | 'Appoint' | 'ImproveRally' | 'Trade' }
@@ -66,6 +83,8 @@ export type Order =
   | { type: 'Attack'; payload: { actor: string; target: string } }
   | { type: 'Rally' | 'Leave' | 'Restart' | 'EndTurn' }
 export type Unit = {
+  reload: number
+  siege: number
   id: string
   grade: string
   kit: string[]
@@ -82,6 +101,7 @@ export type Unit = {
   def: number
 }
 export type Battle = {
+  court: Court
   pacts: Pacts
   north: {
     food: number | null

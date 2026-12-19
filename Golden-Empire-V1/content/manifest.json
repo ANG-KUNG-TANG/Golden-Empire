@@ -2,6 +2,68 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "bastion",
+      "url": "/assets/art/bastion.webp",
+      "relatedContentIds": [
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The War of the White Elephants",
+      "sourceRefs": [
+        "Original Act V illustration · dramatized"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 242264,
+      "fileHash": "sha256:7af2267e262ec9164cc6dace3dbe8ce3960432cb436b39b8953a956fa2442376",
+      "fallbackId": null
+    },
+    {
+      "assetId": "ayutthaya",
+      "url": "/assets/art/ayutthaya.webp",
+      "relatedContentIds": [
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The War of the White Elephants",
+      "sourceRefs": [
+        "Original Act V illustration · dramatized"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 382792,
+      "fileHash": "sha256:b8f5acbb83bb8c62470e9e0817adc333b13cfa7e69815638295968a2f708bdf9",
+      "fallbackId": null
+    },
+    {
+      "assetId": "ivory",
+      "url": "/assets/art/ivory.webp",
+      "relatedContentIds": [
+        "B18"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "The War of the White Elephants",
+      "sourceRefs": [
+        "Original Act V illustration · dramatized"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 292438,
+      "fileHash": "sha256:915bb03641e2d8bbaccd5158c962d01feb1bd380cc0ee2a7ca0823e600bca5ad",
+      "fallbackId": null
+    },
+    {
       "assetId": "lan-na",
       "url": "/assets/art/lan-na.webp",
       "relatedContentIds": [

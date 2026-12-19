@@ -16,6 +16,8 @@ impl Battle {
             || t.hp == 0
             || a.enemy == t.enemy
             || a.attacked
+            || a.reload > 0
+            || (self.court.rescued && t.id == "cart")
             || distance(a.at, t.at) > a.range
         {
             return None;
@@ -36,7 +38,14 @@ impl Battle {
         } else {
             0
         };
-        let attack = (a.atk as i32 * (84 + a.morale as i32 / 5 + formation) + 50) / 100;
+        let mut power = a.atk as i32;
+        if tile(&missions()[self.mission], t.at) == b't' {
+            power += a.siege as i32;
+        }
+        if self.court.linked.contains(&a.id) {
+            power = (power * 108 + 50) / 100;
+        }
+        let attack = (power * (84 + a.morale as i32 / 5 + formation) + 50) / 100;
         let hit = attack - (t.def as i32 * defense + 150) / 300;
         Some((hit.clamp(10, 100) as u8).min(t.hp))
     }
@@ -49,6 +58,9 @@ impl Battle {
     ) -> Check<()> {
         let amount = self.damage(i, j, stats).ok_or("Target unavailable")?;
         self.units[i].attacked = true;
+        if matches!(self.units[i].kind.as_str(), "U07" | "U08") {
+            self.units[i].reload = 2;
+        }
         let a = self.units[i].id.clone();
         let t = &mut self.units[j];
         t.hp -= amount;
@@ -84,7 +96,9 @@ impl Battle {
                     self.units
                         .iter()
                         .enumerate()
-                        .filter(|(_, t)| !t.enemy && t.hp > 0)
+                        .filter(|(_, t)| {
+                            !t.enemy && t.hp > 0 && !(self.court.rescued && t.id == "cart")
+                        })
                         .map(move |(j, t)| {
                             let gap = distance(dest, t.at) - actor.range;
                             ((gap.max(0), t.hp, r.cost, j, dest), r, j)

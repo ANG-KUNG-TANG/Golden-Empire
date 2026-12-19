@@ -42,24 +42,11 @@ export function council(terms: number, settled: boolean, relief: boolean, oath: 
 
 export const troops = [
   ...catalog.recruits,
-  { id: 'U07', name: 'Matchlocks', stats: [85, 35, 2, 3], price: 250 },
-  { id: 'U08', name: 'Artillery', stats: [100, 25, 1, 4], price: 450 },
   { id: 'U09', name: 'River fleet', stats: [65, 55, 4, 2], price: 250 },
 ]
 export const gear = [
   ...catalog.gear,
-  { id: 'W07', name: 'Matchlock', slot: 'weapon', stat: 'attack', bonus: 6, gate: 18, only: 'U07' },
-  {
-    id: 'W08',
-    name: 'Siege cannon',
-    slot: 'unit armament',
-    stat: 'attack',
-    bonus: 7,
-    gate: 20,
-    only: 'U08',
-  },
   { id: 'W11', name: 'Council seal', slot: 'regalia', stat: 'administration', bonus: 4, gate: 25 },
-  { id: 'W12', name: 'Royal war drum', slot: 'banner', stat: 'morale', bonus: 4, gate: 23 },
 ].sort((a, b) => a.id.localeCompare(b.id))
 
 export function checkKit(
@@ -71,22 +58,30 @@ export function checkKit(
   const issues: string[] = []
   if (item.only && item.only !== unit.id)
     issues.push(`Requires ${troops.find((u) => u.id === item.only)?.name} (${item.only}).`)
-  if (item.id === 'W08') issues.push('The cannon belongs to an artillery crew and targets forts.')
+  if (item.id === 'W08' && unit.id !== 'U08')
+    issues.push('The cannon belongs to an artillery crew and targets forts.')
   if (!catalog.recruits.some((u) => u.id === unit.id)) issues.push('This company is planned.')
   else if (['U01', 'U03'].includes(unit.id)) issues.push('Bayinnaung cannot lead this formation.')
   else if (unit.id === 'U05' && cleared < 14) issues.push('Cavalry command opens after B14.')
   else if (unit.id === 'U06' && cleared < 15)
     issues.push('Elephant command opens after B15 for B17.')
   else if (unit.id === 'U04' && cleared < 10) issues.push('Archer command opens after B10.')
-  if (item.gate > 17) issues.push('This item is planned.')
+  if (unit.id === 'U08' && item.id !== 'W08')
+    issues.push('Artillery accepts only its crew armament.')
+  if (unit.id === 'U07' && cleared < 18) issues.push('Matchlock command opens after B18.')
+  if (level === 5 && cleared < 23) issues.push('Level 5 requires Supreme Commander after B23.')
+  if (item.gate > 23) issues.push('This item is planned.')
   else if (cleared < item.gate) issues.push(`Earn this item in ${battleId(item.gate - 1)}.`)
   if (cleared < 5) issues.push('Equipment opens after B05.')
   if (level === 2 && cleared < 9) issues.push('Level 2 requires the workshop after B09.')
   if (level === 3 && cleared < 13) issues.push('Level 3 requires Royal General after B13.')
   if (level === 4 && cleared < 17) issues.push('Level 4 requires Imperial Marshal after B17.')
-  const bonus = issues.length ? 0 : Math.round(item.bonus * [1, 1.25, 1.5, 1.75][level - 1])
+  const bonus = issues.length ? 0 : Math.round(item.bonus * [1, 1.25, 1.5, 1.75, 2][level - 1])
   const base = (
-    { attack: unit.stats[0], defense: unit.stats[1], morale: 80 } as Record<string, number>
+    { attack: unit.stats[0], siege: unit.stats[0], defense: unit.stats[1], morale: 80 } as Record<
+      string,
+      number
+    >
   )[item.stat]
   return { issues, bonus, base }
 }

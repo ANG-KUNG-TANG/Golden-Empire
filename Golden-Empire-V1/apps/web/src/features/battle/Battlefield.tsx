@@ -57,31 +57,65 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
   const occupied = b.north.control.filter((x) => x === 1).length
   const [audience, hear] = useState(false)
   const [rationWarning, warn] = useState(false)
+  const [links, link] = useState(false)
+  const [terms, debate] = useState(false)
+  const adjacent = b.units.filter((u) => {
+    if (
+      !commander ||
+      u.enemy ||
+      !u.hp ||
+      u.range === 0 ||
+      u.attacked ||
+      u.reload ||
+      u.id === 'bayin'
+    )
+      return false
+    const p = center(commander.at),
+      q = center(u.at)
+    return Math.abs(p.y - q.y) < 60 && Math.abs(p.x - q.x) + (p.y === q.y ? 0 : 50) <= 100
+  })
+  const pairs = adjacent.flatMap((a, i) =>
+    adjacent
+      .slice(i + 1)
+      .filter((v) => v.kind !== a.kind)
+      .map((v) => [a, v]),
+  )
+  const sites = b.units.filter((u) => u.kind === 'Site' && u.hp).length
   const progress =
-    b.mission === 16
-      ? b.resolved
-        ? 'Relief sent'
-        : 'Aid needed'
-      : b.mission === 13
-        ? `${occupied}/2 · ${food} food`
-        : b.mission === 9
-          ? `${food} food`
-          : b.mission === 10
-            ? `${occupied}/2 · ${b.north.breached ? 'Breached' : 'Fort +25%'}`
-            : b.mission === 11
+    b.mission === 22
+      ? `${sites}/2 safe · Fort +25%`
+      : b.mission === 21
+        ? `${b.units.filter((u) => u.enemy && u.hp).length} foes`
+        : b.mission === 20
+          ? `${b.court.resistance}% resistance · ${b.court.rescued ? 'Safe' : b.units.some((u) => u.id === 'cart' && u.hp) ? 'Cart → H5' : 'Cart lost'}`
+          : b.mission === 19
+            ? 'Fort +25%'
+            : b.mission === 18
               ? `${occupied}/2 · ${food} food`
-              : b.mission === 4
-                ? (b.rallied ? 'Rallied' : 'Rally needed') +
-                  ' · ' +
-                  (b.units.find((u) => u.id === 'refuge')?.hp ?? 0) +
-                  ' HP'
-                : b.mission === 6
-                  ? `Cart ${b.units.find((u) => u.id === 'cart')?.hp ?? 0}/60`
-                  : b.mission === 7
-                    ? `${b.units.filter((u) => u.kind === 'Site' && u.hp).length}/2 safe`
-                    : b.mission === 8
-                      ? `${b.stability}/60`
-                      : ''
+              : b.mission === 16
+                ? b.resolved
+                  ? 'Relief sent'
+                  : 'Aid needed'
+                : b.mission === 13
+                  ? `${occupied}/2 · ${food} food`
+                  : b.mission === 9
+                    ? `${food} food`
+                    : b.mission === 10
+                      ? `${occupied}/2 · ${b.north.breached ? 'Breached' : 'Fort +25%'}`
+                      : b.mission === 11
+                        ? `${occupied}/2 · ${food} food`
+                        : b.mission === 4
+                          ? (b.rallied ? 'Rallied' : 'Rally needed') +
+                            ' · ' +
+                            (b.units.find((u) => u.id === 'refuge')?.hp ?? 0) +
+                            ' HP'
+                          : b.mission === 6
+                            ? `Cart ${b.units.find((u) => u.id === 'cart')?.hp ?? 0}/60`
+                            : b.mission === 7
+                              ? `${b.units.filter((u) => u.kind === 'Site' && u.hp).length}/2 safe`
+                              : b.mission === 8
+                                ? `${b.stability}/60`
+                                : ''
   const canRally =
     commander &&
     b.units.some((u) => {
@@ -122,6 +156,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
     if (busy || !order(action)) return
     if (sound && action.type !== 'Rally' && (action.type === 'EndTurn' || reduced))
       cue(action.type === 'Attack' ? 'attack' : action.type === 'Move' ? 'move' : 'turn')
+    if (sound && action.type === 'Coordinate') cue('drums')
     if (sound && action.type === 'Rally') cue('turn')
     aim(undefined)
     focusOn(undefined)
@@ -130,13 +165,15 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       const deployment = map.deployment.find(
         ([id]) =>
           id ===
-          (commander?.kind === 'U06'
-            ? 'tusk'
-            : commander?.kind === 'U05'
-              ? 'horse'
-              : commander?.kind === 'U04'
-                ? 'bow'
-                : 'bayin'),
+          (commander?.kind === 'U07'
+            ? 'shot'
+            : commander?.kind === 'U06'
+              ? 'tusk'
+              : commander?.kind === 'U05'
+                ? 'horse'
+                : commander?.kind === 'U04'
+                  ? 'bow'
+                  : 'bayin'),
       )
       if (deployment) focusOn({ at: Number(deployment[2]) })
     }
@@ -161,21 +198,29 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
     focusOn(center ? { at: n } : undefined)
   }
   const hint =
-    target !== undefined
-      ? destination +
-        ' · ' +
-        ground[terrain[target]] +
-        ' · ' +
-        (enemy ? `${names[enemy.id]} is out of reach.` : 'No legal move here.')
-      : !unit
-        ? 'Choose a surviving unit.'
-        : options?.attacks.length
-          ? 'Choose a red target to preview your attack.'
-          : !options?.moves.length
-            ? 'Select another unit or end your turn.'
-            : !b.mission && !b.tutorial && actor === 'bayin'
-              ? 'Choose a blue dot to move your commander.'
-              : 'Choose a blue dot to preview the route.'
+    unit?.reload === 2
+      ? 'Fired this turn · Reloading next turn.'
+      : unit?.reload === 1
+        ? 'Reloading · Move now, fire again next turn.'
+        : unit?.id === 'cart' && b.mission === 20
+          ? b.court.rescued
+            ? 'Families safe at the ferry.'
+            : 'Move the cart to H5 to evacuate the families.'
+          : target !== undefined
+            ? destination +
+              ' · ' +
+              ground[terrain[target]] +
+              ' · ' +
+              (enemy ? `${names[enemy.id]} is out of reach.` : 'No legal move here.')
+            : !unit
+              ? 'Choose a surviving unit.'
+              : options?.attacks.length
+                ? 'Choose a red target to preview your attack.'
+                : !options?.moves.length
+                  ? 'Select another unit or end your turn.'
+                  : !b.mission && !b.tutorial && actor === 'bayin'
+                    ? 'Choose a blue dot to move your commander.'
+                    : 'Choose a blue dot to preview the route.'
   return (
     <main className={`field ${reduced ? 'still' : ''}`} data-action={active?.type ?? 'idle'}>
       <div className="orders">
@@ -191,13 +236,15 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           </button>
           <div>
             <small>
-              {b.mission >= 13
-                ? 'Act IV'
-                : b.mission >= 9
-                  ? 'Act III'
-                  : actTwo
-                    ? 'Act II'
-                    : 'Act I'}
+              {b.mission >= 17
+                ? 'Act V'
+                : b.mission >= 13
+                  ? 'Act IV'
+                  : b.mission >= 9
+                    ? 'Act III'
+                    : actTwo
+                      ? 'Act II'
+                      : 'Act I'}
               　·　Battle {battleId(b.mission).slice(1)}
             </small>
             <h1>{map.title}</h1>
@@ -262,6 +309,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       <div className="theatre">
         <MapView
           north={b.north}
+          linked={b.court.linked}
           mission={b.mission}
           actor={actor}
           target={target}
@@ -315,6 +363,25 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
               {b.mission === 5 ? 'Negotiate surrender' : 'Appoint council'}
             </button>
           )}
+        {b.mission >= 18 && view.snapshot.cleared >= 22 && (
+          <button
+            type="button"
+            className="rally coordinate"
+            disabled={busy || !!b.result || !!b.court.cooldown}
+            onClick={() => link(true)}
+          >
+            <Crown size={14} />
+            {b.court.cooldown ? `Link · ${b.court.cooldown} turns` : 'Link troops'}
+          </button>
+        )}
+        {!busy &&
+          !b.result &&
+          b.mission === 19 &&
+          b.units.some((u) => !u.enemy && u.hp && u.at === 24) && (
+            <button type="button" className="primary decree" onClick={() => debate(true)}>
+              Hear the terms
+            </button>
+          )}
         {!busy && !b.result && b.mission === 14 && commander?.at === 24 && (
           <button type="button" className="primary decree" onClick={() => hear(true)}>
             <Crown />
@@ -349,7 +416,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
       <div className="battle-bar">
         <div
           className={
-            b.units.some((u) => u.id === 'reserve') || b.mission === 16
+            b.units.some((u) => u.id === 'reserve') || b.mission >= 16
               ? 'roster deployed'
               : 'roster'
           }
@@ -379,7 +446,9 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
                 disabled={!u.hp || busy}
                 onClick={() => choose(u.at, true)}
               >
-                {id === 'horse' || id === 'reserve' ? (
+                {['ally', 'shot', 'gun'].includes(id) ? (
+                  <strong>{id === 'ally' ? 'Ally' : id === 'shot' ? 'U07' : 'U08'}</strong>
+                ) : id === 'horse' || id === 'reserve' ? (
                   <strong>{id === 'horse' ? '♞' : u.kind}</strong>
                 ) : (
                   <span
@@ -416,6 +485,7 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
               <div className="figures">
                 <span title="Attack">
                   <Swords /> {unit.atk}
+                  {b.court.linked.includes(unit.id) ? ' +8%' : ''}
                 </span>
                 <span title="Defense">
                   <Shield /> {unit.def}
@@ -470,7 +540,12 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
               <div className="forecast">
                 <span style={{ backgroundImage: `url(${portrait})` }} />
                 <div>
-                  <small>{names[hit.target]}</small>
+                  <small>
+                    {names[hit.target]}
+                    {unit?.siege && enemy && terrain[enemy.at] === 't'
+                      ? ` · +${unit.siege} vs fort`
+                      : ''}
+                  </small>
                   <p>{enemy?.hp} HP</p>
                 </div>
               </div>
@@ -485,7 +560,13 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           ) : (
             <div className="guidance">
               <small>
-                {b.mission ? map.objective : !b.tutorial ? 'Move Bayinnaung once' : 'Supply escort'}
+                {unit?.kind === 'U07' || unit?.kind === 'U08'
+                  ? `${unit.kind === 'U08' ? 'Artillery' : 'Matchlocks'} · Range ${unit.range}${unit.siege ? ` · +${unit.siege} vs fort` : ''}`
+                  : b.mission
+                    ? map.objective
+                    : !b.tutorial
+                      ? 'Move Bayinnaung once'
+                      : 'Supply escort'}
               </small>
               <p>{hint}</p>
             </div>
@@ -574,6 +655,55 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           ))}
         </Dialog>
       )}
+      {terms && (
+        <Dialog title="The first submission" onClose={() => debate(false)}>
+          <span className="eyebrow">1564 · Maha Chakkraphat</span>
+          <h2>Tributary terms</h2>
+          <p>
+            “We will send tribute. Leave the granaries with their keepers.” The court remains in
+            power. Your terms affect resistance in B21.
+          </p>
+          {[true, false].map((lenient) => (
+            <button
+              key={String(lenient)}
+              type="button"
+              className={lenient ? 'primary' : 'secondary'}
+              onClick={() => {
+                debate(false)
+                issue({ type: 'Compact', payload: { lenient } })
+              }}
+            >
+              {lenient ? 'Protect the granaries' : 'Demand a levy · +10 morale, +15 resistance'}
+            </button>
+          ))}
+        </Dialog>
+      )}
+      {links && (
+        <Dialog title="Grand Imperial Army" onClose={() => link(false)}>
+          <span className="eyebrow">S-B2 · Three-turn cooldown</span>
+          <h2>Grand Imperial Army</h2>
+          <p>
+            Link two different classes beside the commander for +8% attack this turn. Choose units
+            that have not fired and are ready. Rally has its own cooldown.
+          </p>
+          {pairs.length === 0 && (
+            <p>Move two ready companies to adjacent hexes around your commander.</p>
+          )}
+          {pairs.map(([a, b]) => (
+            <button
+              type="button"
+              className="secondary"
+              key={a.id + b.id}
+              onClick={() => {
+                link(false)
+                issue({ type: 'Coordinate', payload: { a: a.id, b: b.id } })
+              }}
+            >
+              {names[a.id]} {coord(a.at)} + {names[b.id]} {coord(b.at)}
+            </button>
+          ))}
+        </Dialog>
+      )}
       {info && (
         <Dialog title="Battle guide" onClose={() => setInfo(false)}>
           <div className="eyebrow">
@@ -587,6 +717,24 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
             </div>
           )}
           <p>{map.brief}</p>
+          {b.mission >= 18 && (
+            <p>
+              Matchlocks have range 3. Artillery has range 4. Both can move while reloading but must
+              skip one turn of fire. W08 applies only against a fort.
+            </p>
+          )}
+          {b.mission === 20 && (
+            <p>
+              A cart at H5 is safe and lowers resistance by 20. Civilian rescue is optional. Occupy
+              D3 with a fighting company.
+            </p>
+          )}
+          {b.mission === 22 && (
+            <p>
+              Open Link troops before attacking. Two different classes next to your commander can
+              gain +8% attack for this turn. Protect both D2 and D5 for W12.
+            </p>
+          )}
           {b.mission === 16 && (
             <p>
               Move to E3 early to draw the raiders away. Send relief once to restore up to 25 HP at
@@ -609,13 +757,15 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
           {b.mission >= 9 && (
             <p>
               Command ·{' '}
-              {commander?.kind === 'U06'
-                ? 'Elephants'
-                : commander?.kind === 'U05'
-                  ? 'Cavalry'
-                  : commander?.kind === 'U04'
-                    ? 'Archers'
-                    : 'Infantry'}
+              {commander?.kind === 'U07'
+                ? 'Matchlocks'
+                : commander?.kind === 'U06'
+                  ? 'Elephants'
+                  : commander?.kind === 'U05'
+                    ? 'Cavalry'
+                    : commander?.kind === 'U04'
+                      ? 'Archers'
+                      : 'Infantry'}
               . A single star marks Veterans and two stars mark Elites.
             </p>
           )}
@@ -690,22 +840,42 @@ export function Battlefield({ view, battle: b, order, back, reduced, error }: Pr
                     ? ' Terms · Tribute.'
                     : ' Terms · Alliance.'
                   : '')
-              : b.units.some(
-                    (u) =>
-                      !u.hp &&
-                      ([map.protect, 'bayin'].includes(u.id) ||
-                        (b.mission === 16 && u.kind === 'Site')),
-                  )
-                ? 'A protected unit fell.'
-                : food === 0
-                  ? 'Your army ran out of food. Finish the last enemy turn with at least one ration.'
-                  : 'Time ran out before the objectives were complete.'}
+              : b.court.resistance >= 100
+                ? 'Resistance reached 100. Keep a fighting company at D3.'
+                : b.units.some(
+                      (u) =>
+                        !u.hp &&
+                        ([map.protect, 'bayin'].includes(u.id) ||
+                          (b.mission === 16 && u.kind === 'Site')),
+                    )
+                  ? 'A protected unit fell.'
+                  : food === 0
+                    ? 'Your army ran out of food. Finish the last enemy turn with at least one ration.'
+                    : 'Time ran out before the objectives were complete.'}
           </p>
+          {b.result === 'victory' && b.mission === 20 && (
+            <p>
+              {b.court.rescued
+                ? 'The last families reached the ferry.'
+                : 'The ferry left without the families.'}{' '}
+              Resistance · {b.court.resistance}
+            </p>
+          )}
+          {b.result === 'victory' && b.mission === 22 && (
+            <p>
+              {sites} of 2 districts safe.{' '}
+              {b.court.drum
+                ? 'W12 royal war drum earned.'
+                : view.snapshot.realm.south.drum
+                  ? 'Royal war drum already earned.'
+                  : 'Save both districts on a replay to earn W12.'}
+            </p>
+          )}
           {b.result === 'victory' && (
             <p>
               {b.reward
-                ? `First victory · ${map.reward} unlocked.`
-                : 'Replay complete · Rewards already earned.'}
+                ? `First victory · ${map.reward.split(' · Optional')[0]}`
+                : 'Replay complete · First victory rewards already paid.'}
             </p>
           )}
           {b.reward && actTwo && last && (
