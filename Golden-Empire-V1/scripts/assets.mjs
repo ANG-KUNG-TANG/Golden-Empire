@@ -6,7 +6,7 @@ import validator from 'gltf-validator'
 const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
 const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
-const fieldArt = ['companies', 'captains', 'landforms', 'citadels', 'marches']
+const fieldArt = ['legends', 'companies', 'captains', 'landforms', 'citadels', 'marches']
 const inventory = [
   ...fieldArt.map((id) => [id, `/assets/art/${id}.webp`, ['B01', 'B10', 'B23']]),
   ['bastion', '/assets/art/bastion.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],

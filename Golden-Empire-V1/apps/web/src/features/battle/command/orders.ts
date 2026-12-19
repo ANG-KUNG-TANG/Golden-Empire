@@ -1,3 +1,4 @@
+import { weather } from './chronicle'
 import {
   type Theater,
   type Company,
@@ -24,14 +25,17 @@ import {
 export type Order =
   | { op: 'move' | 'attack' | 'siege'; id: number; to: number }
   | { op: 'skill'; id: number }
+  | { op: 'assign'; id: number; general: number }
   | { op: 'deploy'; base: number; to: number; kinds: number[]; general: number }
   | { op: 'end' }
 export type Beat = {
-  kind: 'march' | 'hit' | 'banner' | 'fall' | 'skill' | 'income'
+  kind: 'march' | 'hit' | 'banner' | 'fall' | 'skill' | 'income' | 'deploy' | 'assign'
   from: number
   to: number
   value: string
   side: Side
+  weapon?: number
+  work?: Structure['kind']
   path?: number[]
   scene?: Theater
 }
@@ -46,8 +50,16 @@ export const ship = (u: Company) => u.slots[0].kind === 7
 export const speed = (u: Company) =>
   Math.min(...u.slots.map((k) => arms[k.kind].move)) +
   (u.boost ? (u.general === 3 ? 3 : u.general === 5 ? 2 : 0) : 0)
-const reach = (u: Company, k: number) => arms[k].range + Number(u.boost && u.general === 2)
-export const range = (u: Company) => Math.max(...u.slots.map((k) => reach(u, k.kind)))
+export function weaponRange(s: Theater, k: number) {
+  const base = arms[k].range
+  if (!s.wide || base === 1) return base
+  const sky = weather(s.mission, s.level)
+  return base + Number(k === 7 && sky === 'Open water') - Number(sky === 'Monsoon')
+}
+const reach = (s: Theater, u: Company, k: number) =>
+  weaponRange(s, k) + Number(u.boost && u.general === 2)
+export const range = (u: Company, s: Theater) =>
+  Math.max(...u.slots.map((k) => reach(s, u, k.kind)))
 export const label = (u: Company) =>
   u.general >= 0 ? generals[u.general].name : arms[u.slots[0].kind].name
 export const income = (s: Theater, side: Side) => {
@@ -162,10 +174,10 @@ function march(s: Theater, u: Company, to: number, path: number[], beats: Beat[]
 const isUnit = (x: Structure | Company): x is Company => 'slots' in x
 export function forecast(s: Theater, u: Company, t: Company | Structure) {
   const gap = distance(s, u.at, t.at)
-  if (!opposed(u.side, t.side) || !gap || gap > range(u) || (!isUnit(t) && !t.hp)) return 0
+  if (!opposed(u.side, t.side) || !gap || gap > range(u, s) || (!isUnit(t) && !t.hp)) return 0
   let power = 0
   for (const slot of u.slots) {
-    if (reach(u, slot.kind) < gap) continue
+    if (reach(s, u, slot.kind) < gap) continue
     const a = arms[slot.kind],
       g = generals[u.general]
     let p = a.power * (1 + rank(slot.xp) * 0.1) * (0.65 + slot.hp * 0.0035)
@@ -219,7 +231,21 @@ function hurt(
   side: Side,
   beats: Beat[],
 ) {
-  announce(s, beats, { kind: 'hit', from, to: t.at, value: `−${n}`, side })
+  const source = at(s, from)
+  const gap = distance(s, from, t.at)
+  const weapon =
+    source?.side === side
+      ? source.slots.find((slot) => reach(s, source, slot.kind) >= gap)?.kind
+      : undefined
+  announce(s, beats, {
+    kind: 'hit',
+    weapon,
+    work: isUnit(t) ? undefined : t.kind,
+    from,
+    to: t.at,
+    value: `−${n}`,
+    side,
+  })
   if (isUnit(t)) {
     wound(t, n)
     if (t.slots.length) return
@@ -230,6 +256,7 @@ function hurt(
   }
   announce(s, beats, {
     kind: 'fall',
+    work: isUnit(t) ? undefined : t.kind,
     from: t.at,
     to: t.at,
     value: isUnit(t) ? 'Routed' : 'Breached',
@@ -244,7 +271,7 @@ function strike(s: Theater, u: Company, t: Company | Structure, beats: Beat[]) {
   const count = isUnit(t) ? t.slots.length : 1
   hurt(s, t, n, u.at, u.side, beats)
   const removed = count - (isUnit(t) ? t.slots.length : Number(t.hp > 0))
-  for (const k of u.slots) if (distance(s, u.at, t.at) <= reach(u, k.kind)) k.xp += 1 + removed
+  for (const k of u.slots) if (distance(s, u.at, t.at) <= reach(s, u, k.kind)) k.xp += 1 + removed
   if (counter) hurt(s, u, counter, t.at, t.side as Side, beats)
   victory(s)
 }
@@ -294,7 +321,7 @@ function deploy(s: Theater, o: Extract<Order, { op: 'deploy' }>, beats: Beat[]) 
   for (const key of ['gold', 'wood', 'energy'] as const) s.funds.You[key] -= cost[key]
   const u = spawn(s, 'You', o.to, o.kinds, o.general)
   announce(s, beats, {
-    kind: 'banner',
+    kind: 'deploy',
     from: o.base,
     to: o.to,
     side: u.side,
@@ -378,7 +405,7 @@ function advance(s: Theater, u: Company, beats: Beat[]) {
   const hits = options
     .flatMap((n) =>
       targets
-        .filter((t) => distance(s, n, t.at) <= range(u))
+        .filter((t) => distance(s, n, t.at) <= range(u, s))
         .map((t) => ({
           n,
           t,
@@ -396,7 +423,7 @@ function advance(s: Theater, u: Company, beats: Beat[]) {
     let best = Infinity
     for (const [n, path] of long) {
       for (const t of targets) {
-        const gap = Math.max(0, distance(s, n, t.at) - range(u))
+        const gap = Math.max(0, distance(s, n, t.at) - range(u, s))
         const score = gap * 1000 + path.cost + (isUnit(t) ? 0.6 : 0)
         if (score >= best) continue
         best = score
@@ -452,7 +479,31 @@ export function act(state: Theater, order: Order, animate = false) {
   else {
     const u = s.units.find((a) => a.id === order.id && a.side === 'You')
     safe(!!u, 'Choose your own legion.')
-    if (order.op === 'skill') ability(s, u, beats)
+    if (order.op === 'assign') {
+      const id = order.general
+      safe(
+        Number.isInteger(id) &&
+          id >= 0 &&
+          id < generals.length &&
+          !s.units.some((v) => v.side === 'You' && v.general === id),
+        'Choose an available general.',
+      )
+      safe(u.general < 0 && !u.fired, 'Choose an uncommanded legion before it attacks.')
+      safe(
+        s.funds.You.gold >= 20 && s.funds.You.energy >= 1,
+        'An appointment costs 20 gold and 1 energy.',
+      )
+      s.funds.You.gold -= 20
+      s.funds.You.energy--
+      u.general = id
+      announce(s, beats, {
+        kind: 'assign',
+        side: u.side,
+        from: u.at,
+        to: u.at,
+        value: generals[id].name,
+      })
+    } else if (order.op === 'skill') ability(s, u, beats)
     else if (order.op === 'move') {
       const p = paths(s, u).get(order.to)
       safe(!!p, 'Move to an open, reachable hex.')
@@ -470,6 +521,6 @@ export function act(state: Theater, order: Order, animate = false) {
   ].slice(0, 40)
   return { state: s, beats }
 }
-export function replay(mission: number, level: number, commands: Order[]) {
-  return commands.reduce((s, o) => act(s, o).state, makeField(mission, level))
+export function replay(mission: number, level: number, commands: Order[], classic = false) {
+  return commands.reduce((s, o) => act(s, o).state, makeField(mission, level, classic))
 }

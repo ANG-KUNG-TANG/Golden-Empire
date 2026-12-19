@@ -1,10 +1,10 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Battle update · 0.7.1**
+**V1 · Siege lines · 0.7.2**
 
-[Play the Northern Frontier](http://localhost:5173/?act=3&field=B10) or open **Battle levels** from an existing combat mission. Each victory opens a larger map. The 20 battles have 117 levels in all. Raise a legion at your city, put a general in command and break the fortifications before sending troops in. The new maps use painted troops, terrain and ships. The original story and its saves remain available.
+[Play the Siege of Ayutthaya](http://localhost:5173/?act=5&field=B23) or choose **Battle levels** in the campaign. Select the battlefield title to explore five battles in each of five acts. The 25 tactical battles contain 146 expanding levels with different defenses, ranges and turn limits. Choose the crown to assign a general to an existing legion. Use **Recruit** at a base to raise troops or build warships. The original story and its saves are still available.
 
-[Mac installation and first turn](docs/P7_1.md) · [Interactive battle rules](http://localhost:5173/?rules=1) · **Armory → Painted roster**
+[Mac installation, first-turn guide and historical sources](docs/P7_2.md) · [Interactive battle rules](http://localhost:5173/?rules=1) · **Armory → Painted roster**
 
 **Act V · The War of the White Elephants** adds B18–B23. Choose your terms at court, escort families to the ferry and take the capital with matchlocks and artillery. Continue the main campaign after B17 or [start at B18 with a separate save](http://localhost:5173/?act=5). See [P7 installation, combat rules and walkthrough](docs/P7.md).
 
@@ -37,7 +37,7 @@ Choose **Mission briefing** to see both objectives. Close with Escape. Select **
 
 Open [the battle directly](http://localhost:5173/#battle) on the default Vite port. To see the first clash, choose E3 with Bayinnaung selected, confirm the move and end your turn. For an escort victory, follow the route in [P2](docs/P2.md#optional-walkthrough).
 
-Run `npm run standalone` for seven portable files. Open `dist/Golden_Empires_P7_B18.html` to begin Act V. Open `dist/Golden_Empires_P6_B14.html` to begin Act IV. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
+Run `npm run standalone` for ten portable files. Open `dist/Golden_Empires_P7_2_Siege.html` for the wide battlefields. Open `dist/Golden_Empires_P7_B18.html` to begin Act V. Open `dist/Golden_Empires_P6_B14.html` to begin Act IV. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
 
 ## Where to work
 

@@ -2,6 +2,26 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "legends",
+      "url": "/assets/art/legends.webp",
+      "relatedContentIds": [
+        "B01",
+        "B10",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Field command",
+      "sourceRefs": [
+        "Original artwork for the expanded battles"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 756844,
+      "fileHash": "sha256:f24ed85f645050e93c07ac05695d9c18d9beed13f5720650c5306ff420d35053",
+      "fallbackId": null
+    },
+    {
       "assetId": "companies",
       "url": "/assets/art/companies.webp",
       "relatedContentIds": [

@@ -12,6 +12,8 @@ import {
 } from './theater'
 import { type Order, costs, deployError, pads } from './orders'
 import { Sprite } from './Landscape'
+import { Cards } from './Banners'
+import { weaponRange } from './orders'
 import './command.css'
 export function Purse({ a }: { a: Army }) {
   return (
@@ -31,14 +33,14 @@ export function Purse({ a }: { a: Army }) {
     </span>
   )
 }
-function Strip({ k }: { k: number }) {
+function Strip({ k, s }: { k: number; s?: Theater }) {
   const a = arms[k]
   return (
     <div className="cr-stats">
       {[
         ['Attack', a.power],
         ['Armor', a.armor],
-        ['Range', a.range],
+        ['Range', s ? weaponRange(s, k) : a.range],
         ['Move', a.move],
       ].map(([n, v]) => (
         <div key={n}>
@@ -98,34 +100,14 @@ export function Muster({ s, b, deploy }: { s: Theater; b: Structure; deploy: (o:
                 ),
             )}
           </div>
-          <Strip k={view} />
+          <Strip k={view} s={s} />
           <p>{arms[view].note}</p>
         </div>
         <div>
           <h3>
             General <small>Optional · 20 gold, 1 energy</small>
           </h3>
-          <div className="cr-leaders">
-            {generals.map((v, i) => {
-              const used = s.units.find((u) => u.side === 'You' && u.general === i)
-              return (
-                <button
-                  key={v.name}
-                  type="button"
-                  title={v.trait}
-                  aria-pressed={i === leader}
-                  disabled={!!used}
-                  onClick={() => assign(i === leader ? -1 : i)}
-                >
-                  <Sprite sheet="captains" id={i} />
-                  <span>
-                    {v.name}
-                    <small>{used ? location(s, used.at) : v.role}</small>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          <Cards s={s} selected={leader} onPick={assign} optional />
           <p>
             {g
               ? `${g.trait} · ${g.skill} · ${g.effect}`
@@ -201,7 +183,8 @@ export function Gallery({ back }: { back: () => void }) {
             </button>
           ))}
         </div>
-        <div className="cr-art">
+        <div className="cr-art fl-pair">
+          <Sprite sheet="legends" id={i} />
           <Sprite id={k} />
         </div>
         <div className="cr-profile">
