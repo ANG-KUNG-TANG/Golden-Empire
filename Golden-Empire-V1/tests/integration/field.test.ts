@@ -20,13 +20,16 @@ import {
   response,
   ship,
   victory,
+  weaponRange,
 } from '../../apps/web/src/features/battle/command/orders'
+import legacy from './legacy-routes.json'
+import { acts } from '../../apps/web/src/features/battle/command/chronicle'
 import solutions from './field-routes.json'
 import { decode } from './field-orders'
 describe('field command', () => {
-  it('has a checked winning line on every level across the 20 existing battles', () => {
+  it('has a checked winning line on every level across the 25 tactical battles', () => {
     const routes: Record<string, string> = solutions
-    expect(battles).toHaveLength(20)
+    expect(battles).toHaveLength(25)
     expect([13, 16, 18].map(levels)).toEqual([0, 0, 0])
     let total = 0
     for (const mission of battles) {
@@ -53,7 +56,7 @@ describe('field command', () => {
         total++
       }
     }
-    expect(total).toBe(117)
+    expect(total).toBe(146)
   }, 30000)
   it('enforces recruitment limits, treasury deductions, shipyards and officer uniqueness', () => {
     const s = makeField(10, 1)
@@ -63,17 +66,17 @@ describe('field command', () => {
     expect(deployError(s, base, [7], -1)).toBeTruthy()
     expect(deployError(s, base, [0, 1, 2, 3], -1)).toBeTruthy()
     expect(deployError(s, base, [0], 0)).toBeTruthy()
-    expect(deployError(s, base, [4, 4], -1)).toContain('gold')
+    expect(deployError(s, base, [4, 4, 4], -1)).toContain('gold')
     const r = act(s, { op: 'deploy', base: s.home, to, kinds: [0, 2], general: 2 }).state
     expect(at(r, to)?.general).toBe(2)
-    expect(r.funds.You).toEqual({ gold: 60, wood: 80, energy: 5 })
-    expect(s.funds.You.gold).toBe(165)
+    expect(r.funds.You).toEqual({ gold: 95, wood: 100, energy: 6 })
+    expect(s.funds.You.gold).toBe(200)
     expect(income(r, 'You').gold).toBe(40)
     expect(deployError(r, base, [0], 2)).toBeTruthy()
   })
   it('keeps vessels on water, lets both types use bridges and forecasts return fire', () => {
     const s = makeField(10, 1)
-    const [blue, red] = ['G3', 'G5'].map((id) => s.units.find((u) => location(s, u.at) === id))
+    const [blue, red] = ['I4', 'J6'].map((id) => s.units.find((u) => location(s, u.at) === id))
     const land = s.units.find((u) => !ship(u))
     if (!blue || !red || !land) throw Error('Missing river forces')
     expect(canStand(s, blue, s.home)).toBe(false)
@@ -130,6 +133,7 @@ describe('field command', () => {
     const s = makeField(10, 1)
     const unit = s.units.find((u) => u.side === 'You' && u.general === 0)
     if (!unit) throw Error('No vanguard')
+    unit.at = s.home + 1
     unit.slots[0].hp = 60
     const skill = { op: 'skill', id: unit.id } as const
     const empowered = act(s, skill).state
@@ -142,5 +146,31 @@ describe('field command', () => {
     expect(result.beats.at(-1)?.kind).toBe('income')
     expect(result.beats.every((beat) => !!beat.scene)).toBe(true)
     expect(result.state).toEqual(act(empowered, { op: 'end' }).state)
+  })
+
+  it('replays all 117 original journal formats on their original terrain', () => {
+    expect(Object.keys(legacy)).toHaveLength(117)
+    for (const [k, r] of Object.entries(legacy)) {
+      const [m, l] = k.split('/').map(Number)
+      expect(replay(m, l, r.split(' ').map(decode), true).result, k).toBe('Victory')
+    }
+  }, 30000)
+  it('covers all five acts and adjusts artillery and naval ranges to conditions', () => {
+    expect(acts.map((a) => a.ids.length)).toEqual([5, 5, 5, 5, 5])
+    expect(new Set(acts.flatMap((a) => a.ids))).toEqual(new Set(battles))
+    expect(weaponRange(makeField(23, 1), 7)).toBe(4)
+    expect(weaponRange(makeField(23, 4), 7)).toBe(2)
+    expect(weaponRange(makeField(23, 4), 6)).toBe(3)
+  })
+  it('assigns a commander to an existing legion and rejects duplicate appointments', () => {
+    const s = makeField(23, 1)
+    const units = s.units.filter((u) => u.side === 'You' && u.general < 0)
+    const order = { op: 'assign', id: units[0].id, general: 5 } as const
+    const next = act(s, order, true)
+    expect(next.state.funds.You).toEqual({ gold: 180, wood: 115, energy: 8 })
+    expect(next.beats[0].kind).toBe('assign')
+    expect(at(next.state, units[0].at)?.general).toBe(5)
+    expect(() => act(next.state, { ...order, id: units[1].id })).toThrow()
+    expect(() => act(next.state, { ...order, general: 2 })).toThrow()
   })
 })

@@ -68,9 +68,14 @@ import {
 import { Landscape, Sprite } from './Landscape'
 import { Purse, Muster, Gallery } from './Muster'
 import { WarTable } from './WarTable'
+import { duration } from './Motion'
+import { acts, actOf, conditions, fieldType, extra } from './chronicle'
+import { Banners, Dispatch } from './Banners'
 import './command.css'
+import './siege.css'
 type Modal =
   | 'recruit'
+  | 'generals'
   | 'levels'
   | 'restart'
   | 'reports'
@@ -95,11 +100,19 @@ function read(m: number, l: number, fresh = false) {
   const blank = { state: makeField(m, l), orders: [] as Order[], warning: '' }
   if (fresh) return blank
   try {
-    const raw = localStorage.getItem(`${key(m)}.${l}`)
+    const previous = localStorage.getItem(`${key(m)}.${l}`)
+    const current = localStorage.getItem(`${key(m)}.${l}.wide`)
+    const raw = current ?? previous
     if (!raw) return blank
     const cmds = JSON.parse(raw)
     if (!Array.isArray(cmds) || cmds.length > 1800) throw Error()
-    return { state: replay(m, l, cmds), orders: cmds as Order[], warning: '' }
+    const classic = current === null && m <= 23 && cmds.length > 0
+    const state = replay(m, l, cmds, classic)
+    return {
+      state,
+      orders: cmds as Order[],
+      warning: classic ? 'P7.1 save · Restart for the wide map.' : '',
+    }
   } catch {
     return { ...blank, warning: 'Save unavailable. New orders will start a fresh record.' }
   }
@@ -129,7 +142,9 @@ export function Command({
   const [base, setBase] = useState(s.home)
   const [looking, view] = useState(m)
   const [audio, sound] = useState(false)
-  const [quick, fast] = useState(reduced)
+  const [quick, fast] = useState(
+    () => reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const [zoom, scale] = useState(1)
   const [beats, play] = useState<Beat[]>([])
   const [notice, report] = useState(record.warning)
@@ -166,13 +181,10 @@ export function Command({
             ? 'move'
             : 'turn',
       )
-    const clock = window.setTimeout(
-      () => {
-        play((q) => q.slice(1))
-        if (beats.length === 1) result()
-      },
-      beat.kind === 'hit' ? 510 : beat.kind === 'march' ? 395 : 380,
-    )
+    const clock = window.setTimeout(() => {
+      play((q) => q.slice(1))
+      if (beats.length === 1) result()
+    }, duration(beat))
     return () => window.clearTimeout(clock)
   }, [beat, audio, scene, result, beats.length])
   function commit(next: Theater, orders: Order[]) {
@@ -185,7 +197,10 @@ export function Command({
     const best = Math.max(progress[next.mission], won ? next.level : 0)
     if (won) setProgress({ ...progress, [next.mission]: best })
     try {
-      localStorage.setItem(`${key(next.mission)}.${next.level}`, JSON.stringify(orders))
+      localStorage.setItem(
+        `${key(next.mission)}.${next.level}${next.wide ? '.wide' : ''}`,
+        JSON.stringify(orders),
+      )
       if (won) localStorage.setItem(`${key(next.mission)}.cleared`, String(best))
     } catch {
       report('Autosave unavailable. Keep this tab open.')
@@ -214,6 +229,8 @@ export function Command({
       commit(out.state, [...record.orders, o])
       const next = out.state
       if (o.op === 'move' || o.op === 'deploy') select(o.to)
+      else if (o.op === 'assign')
+        select(next.units.find((unit) => unit.id === o.id)?.at ?? selected)
       else if (o.op === 'end' || (own && !at(next, selected)))
         select(next.units.find((u) => u.side === 'You')?.at ?? next.home)
       if (!quick && out.beats.length) play(out.beats)
@@ -314,7 +331,7 @@ export function Command({
         >
           <span>
             <small>
-              {code(m)}　·　LEVEL {l} / {levels(m)}
+              Act {acts[actOf(m)].roman} · {code(m)}　·　LEVEL {l} / {levels(m)}
             </small>
             <b>{title(m)}</b>
           </span>
@@ -349,6 +366,16 @@ export function Command({
             }}
           >
             {audio ? <Volume2 /> : <VolumeX />}
+          </button>
+          <button
+            type="button"
+            className="cr-round fl-generals"
+            title="Deploy a general"
+            aria-label="Deploy a general"
+            disabled={busy}
+            onClick={() => show('generals')}
+          >
+            <Crown />
           </button>
           <button
             type="button"
@@ -466,7 +493,7 @@ export function Command({
                   ' HP · ' +
                   (unit.fired ? 'Committed' : unit.spent ? 'Moved' : `${speed(unit)} MP`) +
                   ' · R' +
-                  range(unit)
+                  range(unit, s)
                 : building
                   ? `${building.hp} / ${building.max} HP`
                   : waterText(s.terrain[selected])}
@@ -540,6 +567,13 @@ export function Command({
                 </small>
               </span>
             </button>
+          ) : own && !own.fired ? (
+            <button type="button" className="cr-tactic" onClick={() => show('generals')}>
+              <Crown />
+              <span>
+                Deploy general<small>20 gold · 1 energy</small>
+              </span>
+            </button>
           ) : (
             <span>
               {building && canRaise
@@ -588,6 +622,11 @@ export function Command({
           )}
         </div>
       </div>
+      {dialog === 'generals' && (
+        <Dialog title="Commanders" onClose={backTo}>
+          <Banners s={s} hex={selected} order={issue} />
+        </Dialog>
+      )}
       {dialog === 'recruit' && main && (
         <Dialog title="Recruitment" onClose={backTo}>
           <Muster s={s} b={main} deploy={issue} />
@@ -616,15 +655,27 @@ export function Command({
           <div className="cr-select">
             <div className="cr-kicker">
               <Layers3 />
-              Campaign · 20 battlefields
+              Campaign · 25 battlefields · 146 levels
             </div>
-            <h2>
-              {code(looking)} · {title(looking)}
-            </h2>
+            <div className="fl-acts">
+              {acts.map((a, i) => (
+                <button
+                  key={a.roman}
+                  type="button"
+                  aria-pressed={actOf(looking) === i}
+                  onClick={() => view(a.ids[0])}
+                >
+                  Act {a.roman}
+                  <small>{a.title}</small>
+                </button>
+              ))}
+            </div>
+            <h2>{title(looking)}</h2>
             <p>{missions[looking][3]}</p>
+            <Dispatch mission={looking} />
             <div className="cr-picker">
               <div className="cr-list">
-                {battles.map((id) => (
+                {acts[actOf(looking)].ids.map((id) => (
                   <button
                     key={id}
                     type="button"
@@ -657,7 +708,7 @@ export function Command({
                         {chapter(field)}
                         <small>
                           {field.hold ? 'Hold' : 'Siege'} · {field.width} × {field.height} ·{' '}
-                          {field.limit} turns
+                          {field.limit} turns · {conditions(looking, level).split(' · ')[0]}
                         </small>
                       </span>
                       {lock ? <Lock /> : progress[looking] >= level ? <Check /> : <ArrowRight />}
@@ -693,6 +744,11 @@ export function Command({
           <h2>{goal(s)}</h2>
           <p>{missions[m][3]}</p>
           <p>
+            {fieldType(m)} · {s.width} × {s.height} hexes.{' '}
+            {s.wide ? conditions(m, l) : 'Classic ranges.'}
+          </p>
+          <Dispatch mission={m} />
+          <p>
             {s.hold
               ? 'Keep your city and at least one legion alive. Destroy the last wave or survive the final enemy turn.'
               : 'Attack the marked defenses until they collapse. Then move land troops onto each ruin to claim it.'}
@@ -705,6 +761,10 @@ export function Command({
             legion may move then attack.
           </p>
           <div className="cr-menu">
+            <button type="button" onClick={() => show('generals')}>
+              <Crown />
+              Deploy a general
+            </button>
             <button type="button" onClick={() => show('diagram')}>
               <BookOpen />
               Battle rules
@@ -771,7 +831,14 @@ export function Command({
                 ' HP. ' +
                 siteText(building)}
           </p>
-          {unit && <Inspection u={unit} />}
+          {unit && (
+            <>
+              <p>
+                Range {range(unit, s)} · {s.wide ? conditions(m, l) : 'Classic'}
+              </p>
+              <Inspection u={unit} />
+            </>
+          )}
           <div className="cr-kicker">Next turn</div>
           <Purse a={levy} />
           <p>
@@ -803,7 +870,7 @@ export function Command({
               <p>
                 All {l} levels secured. {missions[m][2]} is complete.
               </p>
-              {story && (
+              {story && !extra[m] && (
                 <button type="button" className="primary" onClick={() => story(m)}>
                   Story objective
                   <ArrowRight />

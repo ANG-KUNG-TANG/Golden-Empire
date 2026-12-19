@@ -1,3 +1,4 @@
+import { acts, actOf, era, extra, fieldType } from './chronicle'
 import boards from '../../../../../../content/campaigns/B01-board.json'
 import rivers from '../../../../../../content/campaigns/rivers.json'
 
@@ -29,6 +30,7 @@ export type Company = {
 }
 export type Army = { gold: number; wood: number; energy: number }
 export type Theater = {
+  wide: boolean
   mission: number
   level: number
   width: number
@@ -191,24 +193,47 @@ export const arms = [
   },
 ]
 export const available = (m: number, k: number) =>
-  k >= 0 && k < arms.length && Number.isInteger(k) && m >= [1, 1, 1, 1, 3, 19, 20, 1][k]
+  k >= 0 && k < arms.length && Number.isInteger(k) && era(m) >= [1, 1, 1, 1, 3, 19, 20, 1][k]
 export const water = (g: Ground) => g === 'River' || g === 'Sea'
 export const isHub = (k: Site) => ['City', 'Camp', 'Town'].includes(k)
 export const defensive = (k: Site) => ['Tower', 'Fort', 'Wall', 'City'].includes(k)
 export const siteMax = (k: Site) => [140, 80, 65, 105, 75, 85, 45, 45, 60][sites.indexOf(k)]
 export const radius = (k: Site) => (k === 'Tower' ? 3 : k === 'Fort' || k === 'City' ? 2 : 0)
-export const title = (m: number) => boards[m - 1].title
+export const title = (m: number) => extra[m] ?? boards[m - 1].title
 export const code = (m: number) => `B${String(m).padStart(2, '0')}`
-export const levels = (m: number) =>
-  !Number.isInteger(m) || m < 1 || m > 23 || [13, 16, 18].includes(m)
-    ? 0
-    : m <= 8
-      ? 5
-      : m <= 17
-        ? 6
-        : 7
-export const battles = boards.map((_, i) => i + 1).filter(levels)
+export const levels = (m: number) => (actOf(m) < 0 ? 0 : era(m) <= 8 ? 5 : era(m) <= 17 ? 6 : 7)
+export const battles = acts.flatMap((a) => a.ids)
 export const missions: Record<number, [keyof typeof rivers, number, string, string]> = {
+  24: [
+    'Irrawaddy Delta',
+    16.81,
+    'Pegu approaches',
+    'The tide is turning. Clear the landing and cover your infantry with a broadside from the river.',
+  ],
+  25: [
+    'Chindwin',
+    22.06,
+    'Convoy crossing',
+    'The convoy is strung out between two fords. Hold the city until the stragglers come in.',
+  ],
+  26: [
+    'Ayeyarwady',
+    21.9,
+    'Ava curtain wall',
+    'The sentries guard a chain of gates. Strike a single section and pour through the breach before dawn.',
+  ],
+  27: [
+    'Salween',
+    18.9,
+    'Salween narrows',
+    'A ridge cuts the road in two. Send a fast detachment around the southern approach.',
+  ],
+  28: [
+    'Ping',
+    18.62,
+    'Ping landing',
+    'The river pilots have marked a landing. Use the flotilla to screen the first companies ashore.',
+  ],
   1: [
     'Sittong',
     18.88,
@@ -414,9 +439,10 @@ function watercourse(m: number, l: number, h: number, w: number) {
   }
   return line
 }
-export function makeField(m: number, l: number): Theater {
+export function makeField(m: number, l: number, classic = false): Theater {
   if (!levels(m) || l < 1 || l > levels(m) || !Number.isInteger(l))
     throw Error('Unknown battle level')
+  if (!classic || m > 23) return wideField(m, l)
   const w = 10 + l + Math.floor(m / 10),
     h = 7 + 2 * Math.floor((l - 1) / 3),
     r = Math.floor(h / 2),
@@ -428,6 +454,7 @@ export function makeField(m: number, l: number): Theater {
     ([4, 5, 17, 21, 22].includes(m) && (l === 1 || l === levels(m)))
   const army = () => ({ gold: 155 + l * 10, wood: 95, energy: 8 + Math.floor(l / 2) })
   const s: Theater = {
+    wide: false,
     mission: m,
     level: l,
     width: w,
@@ -520,6 +547,150 @@ export function makeField(m: number, l: number): Theater {
   const float = (y: number) => river[y] + w * y
   spawn(s, 'You', float(r - 1), [7])
   spawn(s, 'Enemy', float(r + 1), [7])
+  s.log.push(`${missions[m][2]} · ${chapter(s)}`)
+  return s
+}
+
+// The relief routes share a measured river centreline. Protect the two roads
+// and avoid placing buildings over navigable water, regardless of the bend.
+function wideField(m: number, l: number): Theater {
+  const region = fieldType(m)
+  const sea = region === 'Estuary'
+  const ridge = region === 'Mountain pass'
+  const capital = region === 'Walled capital'
+  const e = era(m)
+  const w = 15 + l + (m % 3) + Number(l >= 5) * 2 + Number(capital)
+  const h = 9 + 2 * Math.floor((l - 1) / 3) + Number(sea) * 2
+  const r = Math.floor((h - 1 - (sea ? 2 : 0)) / 2)
+  const river = watercourse(m, l, h, w).map((x) =>
+    Math.max(6, Math.min(w - 8, x + ((m + l) % 3) - 1)),
+  )
+  const hold =
+    l === 2 ||
+    (l === 4 && m % 2 === 0) ||
+    ([4, 5, 17, 21, 22, 25].includes(m) && (l === 1 || l === levels(m)))
+  const army = () => ({ gold: 190 + l * 10, wood: 115, energy: 9 + Math.floor(l / 2) })
+  const pos = (x: number, y: number) => x + y * w
+  const road = (m + l) % 2 ? r - 2 : r + 2
+  const bank = h - 1 - (sea ? 2 : 0)
+  const s: Theater = {
+    wide: true,
+    mission: m,
+    level: l,
+    width: w,
+    height: h,
+    river,
+    terrain: Array(w * h).fill('Plain'),
+    structures: [],
+    units: [],
+    nextId: 1,
+    turn: 1,
+    limit: hold
+      ? 6 + Math.floor(w / 5) + Number(ridge)
+      : 6 + Math.ceil(w * 0.55) + l + Number(capital) + Number(ridge),
+    hold,
+    home: pos(1, r),
+    target: pos(w - 2, r),
+    targets: [],
+    commander: 0,
+    funds: { You: army(), Ally: army(), Enemy: army() },
+    result: '',
+    reason: '',
+    log: [],
+  }
+  const stream = (y: number) => pos(river[y], y)
+  for (let i = 0; i < w * h; i++) {
+    const x = i % w,
+      y = Math.floor(i / w)
+    const n = Math.abs(Math.sin(873 * i + m * 113 + l * 214) * 32119) % 1
+    const trail = y === road || y === r
+    const ridgeLine = (x === 4 || x === w - 6) && Math.abs(y - r) > 1
+    if (y > bank) s.terrain[i] = 'Sea'
+    else if (x === river[y]) s.terrain[i] = trail ? 'Bridge' : 'River'
+    else if (
+      !trail &&
+      (y === 0 || (!sea && y === bank) ? n < 0.45 : (ridge && ridgeLine && n < 0.76) || n < 0.042)
+    )
+      s.terrain[i] = 'Mountain'
+    else if (!trail && n > 0.81) s.terrain[i] = 'Forest'
+    else if (n > 0.66 && !trail) s.terrain[i] = 'Hill'
+  }
+  function build(x: number, y: number, kind: Site, side: Structure['side']) {
+    const n = pos(x, y),
+      max = siteMax(kind)
+    if (site(s, n) || water(s.terrain[n]) || s.terrain[n] === 'Bridge')
+      throw Error(`Invalid ${kind} ${m}/${l} at ${location(s, n)}`)
+    s.terrain[n] = 'Plain'
+    s.structures.push({ at: n, side, kind, hp: max, max })
+    return n
+  }
+  build(1, r, 'City', 'You')
+  build(w - 2, r, 'City', 'Enemy')
+  for (const [x, faction] of [
+    [1, 'You'],
+    [w - 2, 'Enemy'],
+  ] as const) {
+    build(x, 1, 'Mine', faction)
+    build(x, bank - 1, 'Timber', faction)
+  }
+  // Leave one navigable berth behind the opening flotilla.
+  build(river[r - 1] - 1, r - 1, 'Dock', 'You')
+  build(river[r + 1] - 1, r + 1, 'Camp', 'Neutral')
+  build(river[1] - 2, 1, 'Mine', 'Neutral')
+  const town = build(
+    river[r + 2] + 2,
+    r + 2,
+    'Town',
+    l >= 3 || sea || capital ? 'Enemy' : 'Neutral',
+  )
+  build(river[r - 1] + 2, r - 1, l >= 4 || capital ? 'Fort' : 'Tower', 'Enemy')
+  if (l > 3) build(river[bank - 1] - 2, bank - 1, 'Timber', 'Neutral')
+  const wall = w - 4
+  const wing = capital || l >= 4 || m === 23 ? 2 : 1
+  for (let dy = -wing; dy <= wing; dy++) build(wall, r + dy, 'Wall', 'Enemy')
+  if (capital || l >= 5) build(wall + 1, r - wing, 'Tower', 'Enemy')
+  if (l >= 5) build(wall + 1, r + wing, 'Wall', 'Enemy')
+  if (hold) build(3, r - 1, 'Tower', 'You')
+  s.targets = l >= 4 || m === 23 ? [town, s.target] : [s.target]
+  function place(x: number, y: number, side: Side, kinds: number[], officer = -1) {
+    const origin = pos(x, y)
+    const safe = (i: number) =>
+      !at(s, i) && !site(s, i) && !water(s.terrain[i]) && s.terrain[i] !== 'Bridge'
+    const n = safe(origin)
+      ? origin
+      : s.terrain
+          .map((_, i) => i)
+          .filter(safe)
+          .sort((a, b) => distance(s, a, origin) - distance(s, b, origin))[0]
+    s.terrain[n] = 'Plain'
+    return spawn(s, side, n, kinds, officer)
+  }
+  place(3, r, 'You', [0, 2], 0)
+  place(3, r + 2, 'You', [3])
+  place(4, r - 2, 'You', [1, 2])
+  place(5, r + 1, 'Ally', [1])
+  if (e >= 3) place(5, r - 1, 'You', [4])
+  if (e >= 20) place(4, r, 'You', [6])
+  if (l >= 4) place(3, r + 1, 'You', [e >= 19 ? 5 : 0, 2])
+  s.commander = place(wall - 1, r, 'Enemy', l >= 4 ? [0, 1, 2] : [0, 2], 1).id
+  place(river[r] + 1, r, 'Enemy', [e >= 19 ? 5 : 1])
+  place(wall - 2, r - 2, 'Enemy', [3])
+  place(wall - 1, r + 2, 'Enemy', [e >= 3 ? 4 : 0, 1])
+  if (l >= 3) place(wall + 1, r + 1, 'Enemy', [e >= 20 ? 6 : 2, 0])
+  if (l >= 5) place(wall - 1, r - 3, 'Enemy', [3, 0])
+  if (hold) {
+    place(5, r, 'Enemy', [3, 0, 0])
+    place(5, r + 2, 'Enemy', [0, 2])
+    place(6, r - 2, 'Enemy', [1, 2])
+  }
+  spawn(s, 'You', stream(r - 1), [7])
+  spawn(s, 'Enemy', stream(r + 1), [7])
+  if (sea) {
+    spawn(s, 'You', pos(river[bank] - 3, bank + 1), [7])
+    if (l >= 4) spawn(s, 'You', pos(river[bank] + 1, bank + 2), [7, 7], 3)
+    spawn(s, 'Enemy', pos(river[bank] + 3, bank + 1), [7])
+    spawn(s, 'Enemy', pos(w - 3, bank + 2), [7])
+  }
   s.log.push(`${missions[m][2]} · ${chapter(s)}`)
   return s
 }
