@@ -1,3 +1,4 @@
+import { provinceStyle } from '../battle/terrainArt'
 import { levels } from '../battle/command/theater'
 import { Swords } from 'lucide-react'
 import { useState } from 'react'
@@ -6,7 +7,7 @@ import type { Battle } from '../../adapters/wasm/battle'
 import allBoards from '../../../../../content/campaigns/B01-board.json'
 import './chapters.css'
 import { ArrowRight, Flag, MapPin, ScrollText, Sword, UserRound } from 'lucide-react'
-import { battleId, asset, character, mission, sword } from '../../catalog'
+import { battleId, character, mission, sword } from '../../catalog'
 import { Dialog } from '../../state/ui/Dialog'
 
 const boards = allBoards.slice(0, 4)
@@ -77,9 +78,9 @@ export function Campaign({
         <div className="facts">
           <div
             className="thumbnail"
-            style={{ backgroundImage: `url(${asset('act-one-road').url})` }}
+            style={provinceStyle(0)}
             role="img"
-            aria-label="A supply cart on the road to Toungoo"
+            aria-label="Toungoo valley and the royal citadel"
           />
           <div>
             <Flag />
@@ -200,15 +201,7 @@ export function Chapters({
           </button>
         ))}
       </div>
-      <div
-        className="scene"
-        style={{
-          backgroundImage:
-            'linear-gradient(0deg,#090f10f2,#08121422),url(' +
-            asset(index === 0 ? 'act-one-road' : 'valley').url +
-            ')',
-        }}
-      >
+      <div className="scene" style={provinceStyle(0, 'linear-gradient(0deg,#090f10f2,#08121422)')}>
         <small>DRAMATIZED · {board.limit} TURNS</small>
         <p>“{board.opening}”</p>
       </div>

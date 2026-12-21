@@ -7,7 +7,36 @@ const manifestPath = 'content/manifest.json'
 const modelPrefix = '/assets/models/'
 const battleArt = ['valley', 'terrain', 'escort', 'act-portraits']
 const fieldArt = ['legends', 'companies', 'captains', 'landforms', 'citadels', 'marches']
+const royalArt = ['foothills', 'kingdoms', 'floodlands', 'court-heroes', 'regalia']
+const acts = [
+  [1, 2, 3, 4],
+  [5, 6, 7, 8, 9],
+  [10, 11, 12],
+  [14, 15, 17],
+  [19, 20, 21, 22, 23],
+]
+const fieldUpgrade = ['provinces', 'region-pieces', 'battle-seasons', 'vanguard']
 const inventory = [
+  ...fieldUpgrade.map((name) => [
+    name,
+    `/assets/art/${name}.webp`,
+    acts
+      .slice(0, name === 'vanguard' ? 5 : 4)
+      .flat()
+      .map((n) => `B${String(n).padStart(2, '0')}`),
+  ]),
+  ...royalArt.map((name, i) => [
+    name,
+    `/assets/art/${name}.webp`,
+    (i === 0
+      ? acts[0]
+      : i === 1
+        ? acts.slice(1, 3).flat()
+        : i === 2
+          ? acts.slice(3).flat()
+          : acts.flat()
+    ).map((n) => `B${String(n).padStart(2, '0')}`),
+  ]),
   ...fieldArt.map((id) => [id, `/assets/art/${id}.webp`, ['B01', 'B10', 'B23']]),
   ['bastion', '/assets/art/bastion.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
   ['ayutthaya', '/assets/art/ayutthaya.webp', ['B19', 'B20', 'B21', 'B22', 'B23']],
@@ -50,6 +79,18 @@ async function describe([assetId, url, relatedContentIds]) {
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,
     fallbackId: model ? 'toungoo-portrait' : null,
+  }
+  if (fieldUpgrade.includes(assetId)) {
+    record.era = assetId === 'vanguard' ? 'Acts I–V' : 'Acts I–IV'
+    record.sourceRefs = [
+      'Original illustrated tactical maps, regional landmarks and troop miniatures for Golden Empires 0.7.4',
+    ]
+  }
+  if (royalArt.includes(assetId)) {
+    record.era = 'Acts I–V'
+    record.sourceRefs = [
+      'Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction',
+    ]
   }
   if (fieldArt.includes(assetId)) {
     record.era = 'Field command'

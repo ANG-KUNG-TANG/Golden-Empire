@@ -11,7 +11,6 @@ test('Act II has its own save, five winnable missions and confirmed purchases', 
   const order = async (a: number, b: number) => {
     await cell(a)
     await cell(b)
-    await page.locator('.decision .primary').click()
   }
   const end = () => click('End turn')
   const start = async (n: number) => {

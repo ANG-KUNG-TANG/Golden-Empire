@@ -126,6 +126,7 @@ export type Battle = {
   units: Unit[]
 }
 export type BattleView = {
+  joinedMove?: boolean
   ok: true
   revision: number
   snapshot: {
@@ -154,22 +155,35 @@ export type BattleView = {
 }
 export function openBattle() {
   const session = new BattleSession()
+  const send = (
+    revision: number,
+    order: Order,
+  ): BattleView | { ok: false; error: { messageKey: string } } =>
+    JSON.parse(
+      session.dispatch(
+        JSON.stringify({
+          ...order,
+          schemaVersion: 1,
+          expectedRevision: revision,
+          commandId: revision + 1,
+        }),
+      ),
+    )
   return {
     read: (): BattleView => JSON.parse(session.view()),
-    send: (
-      revision: number,
-      order: Order,
-    ): BattleView | { ok: false; error: { messageKey: string } } =>
-      JSON.parse(
-        session.dispatch(
-          JSON.stringify({
-            ...order,
-            schemaVersion: 1,
-            expectedRevision: revision,
-            commandId: revision + 1,
-          }),
-        ),
-      ),
+    send,
+    advanceAndAttack(revision: number, move: Extract<Order, { type: 'Move' }>, target: string) {
+      const before = session.save()
+      const first = send(revision, move)
+      if (!first.ok || first.snapshot.battle?.result) return first
+      const actor = move.payload.actor
+      const second = send(first.revision, { type: 'Attack', payload: { actor, target } })
+      if (!second.ok) {
+        session.load(before)
+        return second
+      }
+      return { ...second, events: [...first.events, ...second.events], joinedMove: true }
+    },
     save: () => session.save(),
     load: (raw: string) => session.load(raw),
     dispose: () => session.free(),

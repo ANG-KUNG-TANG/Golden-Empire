@@ -20,7 +20,7 @@ export type Beat = {
 export function sequence(previous: BattleView, next: BattleView): Beat[] {
   const beats: Beat[] = []
   let before = previous.snapshot.battle?.units
-  if (!before || next.revision !== previous.revision + 1) return []
+  if (!before || next.revision !== previous.revision + (next.joinedMove ? 2 : 1)) return []
   for (const { id, type, actorId, targetIds, payload } of next.events) {
     if (type !== 'move' && type !== 'attack') continue
     const actor = before.find((u) => u.id === actorId && u.hp > 0)

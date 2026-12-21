@@ -2,6 +2,284 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "provinces",
+      "url": "/assets/art/provinces.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–IV",
+      "sourceRefs": [
+        "Original illustrated tactical maps, regional landmarks and troop miniatures for Golden Empires 0.7.4"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 1040256,
+      "fileHash": "sha256:8a13a14a88e05f3ea72ff3d50a3a4e950cdf4fe7741cfafa9dbc16504c76820c",
+      "fallbackId": null
+    },
+    {
+      "assetId": "region-pieces",
+      "url": "/assets/art/region-pieces.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–IV",
+      "sourceRefs": [
+        "Original illustrated tactical maps, regional landmarks and troop miniatures for Golden Empires 0.7.4"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 1009114,
+      "fileHash": "sha256:6c2c990f391c7280aa7b3f64f47925fa40b89bb42f3f850c2f9fb5a9fc448909",
+      "fallbackId": null
+    },
+    {
+      "assetId": "battle-seasons",
+      "url": "/assets/art/battle-seasons.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–IV",
+      "sourceRefs": [
+        "Original illustrated tactical maps, regional landmarks and troop miniatures for Golden Empires 0.7.4"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 833948,
+      "fileHash": "sha256:eecdee106e700e6dd44bef7dc0028e51fc84c113243d5590a1154b2e48ddfd12",
+      "fallbackId": null
+    },
+    {
+      "assetId": "vanguard",
+      "url": "/assets/art/vanguard.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated tactical maps, regional landmarks and troop miniatures for Golden Empires 0.7.4"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 583146,
+      "fileHash": "sha256:3f65eaa8bf05af3aa7b41417df4fa12371a18d34fbfde032f6ca513e2a286b13",
+      "fallbackId": null
+    },
+    {
+      "assetId": "foothills",
+      "url": "/assets/art/foothills.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 411554,
+      "fileHash": "sha256:979ccc72cae11132813cd6e6e504794bdcf2e3f11bff3e341f51ba07a9c8c116",
+      "fallbackId": null
+    },
+    {
+      "assetId": "kingdoms",
+      "url": "/assets/art/kingdoms.webp",
+      "relatedContentIds": [
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 569644,
+      "fileHash": "sha256:582bbd2bdffbd5c24256ef527b57233ee3c7660f1757b912077830dfd536903f",
+      "fallbackId": null
+    },
+    {
+      "assetId": "floodlands",
+      "url": "/assets/art/floodlands.webp",
+      "relatedContentIds": [
+        "B14",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 513176,
+      "fileHash": "sha256:31d9b697505b4b4d75b882c404c70421d47f8f7f74dab06155bd48c03b6f1a12",
+      "fallbackId": null
+    },
+    {
+      "assetId": "court-heroes",
+      "url": "/assets/art/court-heroes.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 633434,
+      "fileHash": "sha256:63c23ff80e4a29685ab475582ca21ec43b494fce6422c550147e652ecbf4d431",
+      "fallbackId": null
+    },
+    {
+      "assetId": "regalia",
+      "url": "/assets/art/regalia.webp",
+      "relatedContentIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B14",
+        "B15",
+        "B17",
+        "B19",
+        "B20",
+        "B21",
+        "B22",
+        "B23"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Acts I–V",
+      "sourceRefs": [
+        "Original illustrated environments and portraits for Royal Fields, using the supplied battlefield concept as art direction"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 501678,
+      "fileHash": "sha256:f166de2ba0c99a0eaf985133604d96e5f43f3f4e6a7ca061d58534b190d26446",
+      "fallbackId": null
+    },
+    {
       "assetId": "legends",
       "url": "/assets/art/legends.webp",
       "relatedContentIds": [

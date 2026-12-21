@@ -1,6 +1,12 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Siege lines · 0.7.2**
+**V1 · Direct Orders · 0.7.4**
+
+[Try a direct attack in Act I](http://localhost:5173/?field=B04) · [Mac installation and controls](docs/P7_4.md)
+
+On a fresh B04 level 1, choose Min Htet at **D5** and click the spearmen at **G3**. He moves to E5, aims and fires in one order. A target already within range needs no movement. Hold Shift while clicking to preview an individual step.
+
+Acts I–IV have new regional campaign art, terrain, formations and tactical layouts. A battle already underway keeps its previous layout. Choose **Orders and rules → Restart** only to start that level over on the new map.
 
 [Play the Siege of Ayutthaya](http://localhost:5173/?act=5&field=B23) or choose **Battle levels** in the campaign. Select the battlefield title to explore five battles in each of five acts. The 25 tactical battles contain 146 expanding levels with different defenses, ranges and turn limits. Choose the crown to assign a general to an existing legion. Use **Recruit** at a base to raise troops or build warships. The original story and its saves are still available.
 

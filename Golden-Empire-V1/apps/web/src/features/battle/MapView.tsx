@@ -1,8 +1,10 @@
+import { landscapeStyle } from './terrainArt'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Minus, Plus, Scan } from 'lucide-react'
 import { asset } from '../../catalog'
 import {
   center,
+  enemyColors,
   coord,
   ground,
   maps,
@@ -13,6 +15,7 @@ import {
   paintUnits,
   pitch,
   width,
+  type BattleArt,
   type Markers,
 } from './field'
 import { smooth } from './playback'
@@ -22,7 +25,8 @@ type Camera = { scale: number; x: number; y: number }
 type Props = Markers & {
   reduced: boolean
   pose: RefObject<Pose>
-  onCell: (n: number) => void
+  approaches?: Map<number, number>
+  onCell: (n: number, preview: boolean) => void
   focusCell?: { at: number }
 }
 const initial: Camera = { scale: 1, x: 0.235, y: 0.5 }
@@ -32,7 +36,7 @@ const offset = (pos: number, total: number, visible: number) =>
   limit((0.5 - pos) * total, Math.max(0, (total - visible) / 2))
 
 // Map and input buttons share a single transform, including during camera moves.
-export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
+export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks }: Props) {
   const viewport = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const groundLayer = useRef<HTMLCanvasElement>(null)
@@ -45,6 +49,33 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
   const moving = useRef(false)
   const atlas = useRef<HTMLImageElement | null>(null)
   const [loaded, ready] = useState(false)
+  const [art, setArt] = useState<BattleArt>()
+  useLayoutEffect(() => {
+    let active = true
+    const images = ['landforms', 'citadels', 'vanguard', 'region-pieces'].map((key) => {
+      const image = new Image()
+      image.src = asset(key).url
+      return image
+    })
+    const [landforms, citadels, companies, regional] = images
+    Promise.all(images.map((image) => image.decode()))
+      .then(() => {
+        if (active)
+          setArt({
+            landforms,
+            citadels,
+            companies,
+            regional,
+            opponents: enemyColors(companies),
+          })
+      })
+      .catch(() => {
+        /* The vector formations also work without the painted sheets. */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
   const mobile = size.w < size.h * 1.72
   const w = Math.max(size.w, size.h * 1.72),
     h = size.h
@@ -94,7 +125,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     const markers = { north, linked, mission, actor, target, options, units, busy }
     for (const ctx of [base, c])
       ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0)
-    paintGround(base, loaded && atlas.current ? atlas.current : new Image(), markers)
+    paintGround(base, loaded && atlas.current ? atlas.current : new Image(), markers, art)
     let raf = 0,
       previous = 0
     function render(now: number) {
@@ -120,7 +151,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           z = camScale
         }
         plane.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`
-        paintUnits(c, markers, pose.current, reduced ? 0 : now / 1000)
+        paintUnits(c, markers, pose.current, reduced ? 0 : now / 1000, art)
       }
       if (!reduced) raf = requestAnimationFrame(render)
     }
@@ -138,6 +169,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
     reduced,
     pose,
     loaded,
+    art,
     scale,
     w,
     h,
@@ -156,7 +188,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
       className="map-window"
       ref={viewport}
       style={{
-        backgroundImage: `url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
+        ...landscapeStyle(mission + 1),
       }}
       onPointerDown={(e) => {
         moving.current = false
@@ -200,7 +232,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           height: h,
           left: (size.w - w) / 2,
           top: (size.h - h) / 2,
-          backgroundImage: `url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
+          ...landscapeStyle(mission + 1),
         }}
       >
         <canvas ref={groundLayer} {...resolution} />
@@ -212,6 +244,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
             const unit = !busy ? units.find((u) => u.at === n && u.hp > 0) : undefined
             const reachable = !busy && options?.moves.some((m) => m.path.at(-1) === n)
             const hostile = !busy && options?.attacks.some((a) => a.target === unit?.id)
+            const step = !busy ? approaches?.get(n) : undefined
             const label = [
               key,
               mission === 9 && n === 12
@@ -226,7 +259,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
               unit && linked.includes(unit.id) ? 'Linked +8%' : '',
               unit && `${unit.hp} HP`,
               reachable && 'Move',
-              hostile && 'Attack',
+              hostile ? 'Attack' : step !== undefined ? `Move to ${coord(step)} and attack` : '',
             ]
               .filter(Boolean)
               .join(' ')
@@ -238,6 +271,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
                 aria-label={label}
                 title={label}
                 className="hex"
+                data-strike={step !== undefined ? (hostile ? 'attack' : 'approach') : undefined}
                 style={{
                   left: `${((x - pitch / 2) / width) * 100}%`,
                   top: `${((y - hexHeight / 2) / height) * 100}%`,
@@ -249,7 +283,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
                     setCamera((old) => ({ ...old, x: x / width, y: y / height }))
                 }}
                 onClick={(e) => {
-                  if (!e.detail || !moving.current) onCell(n)
+                  if (!e.detail || !moving.current) onCell(n, e.shiftKey)
                 }}
               />
             )
@@ -263,7 +297,7 @@ export function MapView({ reduced, pose, onCell, focusCell, ...marks }: Props) {
           aria-label="Pan to map position"
           title="Tap the map to pan"
           style={{
-            backgroundImage: `linear-gradient(#14221277,#14221277), url(${asset(mission >= 18 ? 'bastion' : mission >= 4 ? 'delta' : 'valley').url})`,
+            ...landscapeStyle(mission + 1),
           }}
           onClick={(e) => {
             if (!e.detail) {

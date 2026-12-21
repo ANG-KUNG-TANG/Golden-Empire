@@ -1,3 +1,4 @@
+import { provinceStyle } from '../battle/terrainArt'
 import { levels } from '../battle/command/theater'
 import { Swords } from 'lucide-react'
 import { useState } from 'react'
@@ -229,7 +230,7 @@ export function Restoration({
               </div>
             </section>
             <div className="parchment">
-              <div className="province" style={{ backgroundImage: `url(${asset('realm').url})` }}>
+              <div className="province" style={provinceStyle(1)}>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                   {stations.slice(1).map(([x, y], i) => (
                     <line

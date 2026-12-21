@@ -113,6 +113,11 @@ const siege = html.replace(
     `<head><meta name="field-start" content="B23"><script type="application/json" id="south-checkpoint">${actFive}</script>`,
 )
 writeFileSync('dist/Golden_Empires_P7_2_Siege.html', siege)
+writeFileSync('dist/Golden_Empires_P7_3_Royal_Fields.html', fieldPreview)
+writeFileSync(
+  'dist/Golden_Empires_P7_4_Direct_Orders.html',
+  html.replace('<head>', '<head><meta name="field-start" content="B04">'),
+)
 const rules = await build({
   root: 'apps/web',
   configFile: false,

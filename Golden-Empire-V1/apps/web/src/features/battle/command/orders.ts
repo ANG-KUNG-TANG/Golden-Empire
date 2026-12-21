@@ -521,6 +521,12 @@ export function act(state: Theater, order: Order, animate = false) {
   ].slice(0, 40)
   return { state: s, beats }
 }
-export function replay(mission: number, level: number, commands: Order[], classic = false) {
-  return commands.reduce((s, o) => act(s, o).state, makeField(mission, level, classic))
+export function replay(
+  mission: number,
+  level: number,
+  commands: Order[],
+  classic = false,
+  edition: 'wide' | 'regional' = 'regional',
+) {
+  return commands.reduce((s, o) => act(s, o).state, makeField(mission, level, classic, edition))
 }

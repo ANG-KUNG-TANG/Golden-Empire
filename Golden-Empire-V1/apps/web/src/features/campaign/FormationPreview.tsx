@@ -1,3 +1,5 @@
+import { asset } from '../../catalog'
+import { companyIcon } from '../battle/terrainArt'
 import { useEffect, useRef } from 'react'
 import { formation } from '../battle/miniatures'
 export function FormationPreview({
@@ -35,6 +37,22 @@ export function FormationPreview({
       kind,
       Object.values(items ?? {}),
     )
+    // Keep the original vector stand-in until the illustrated unit is ready.
+    const sheet = new Image()
+    sheet.onload = () => {
+      const piece = companyIcon(kind, !!items)
+      const d = sheet.naturalWidth / 4
+      c.resetTransform()
+      c.clearRect(0, 0, 360, 270)
+      c.shadowColor = '#191304a8'
+      c.shadowBlur = 12
+      c.shadowOffsetY = 7
+      c.drawImage(sheet, d * (piece % 4), d * Math.floor(piece / 4), d, d, 50, 3, 260, 260)
+    }
+    sheet.src = asset('vanguard').url
+    return () => {
+      sheet.onload = null
+    }
   }, [items, kind])
   return (
     <canvas

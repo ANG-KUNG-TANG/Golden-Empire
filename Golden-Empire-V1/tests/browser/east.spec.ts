@@ -11,7 +11,6 @@ test('Act IV from the pass through two agreements to the frontier, with isolated
   const orders = async (...pairs: [number, number][]) => {
     for (const pair of pairs) {
       for (const i of pair) await page.locator('.hex').nth(i).click()
-      await page.locator('.decision .primary').click()
     }
   }
   const end = () => click('End turn')

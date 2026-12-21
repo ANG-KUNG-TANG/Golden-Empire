@@ -11,7 +11,6 @@ test('Act III plays from B10 through ratification, preserving the first agreemen
   const order = async (a: number, b: number) => {
     await cell(a)
     await cell(b)
-    await page.locator('.decision .primary').click()
   }
   const end = () => click('End turn')
   const start = async (n: number) => {

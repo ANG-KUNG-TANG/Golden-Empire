@@ -1,0 +1,757 @@
+/* The world extends under the four carved panels on large screens. */
+[data-court] {
+  --silk: #143f6d;
+  --timber:
+    radial-gradient(ellipse at 28% -60%, #c98b4138, transparent 77%),
+    repeating-linear-gradient(
+      178deg,
+      transparent 0 4px,
+      #a06a3712 5px,
+      transparent 7px 12px,
+      #1b0c0a3d 13px,
+      transparent 15px
+    ),
+    linear-gradient(95deg, #281913, #4a281b 45%, #28140f);
+  --carving:
+    inset 0 0 0 1px #ffe29e, inset 0 0 0 3px #613b21, inset 0 0 0 4px #bd9359,
+    inset 0 0 16px 4px #170903cc, 0 3px 8px #150e09a8;
+  --gold-edge: #be9656;
+  --plaque: linear-gradient(125deg, #202620ee, #181a14f5);
+}
+[data-court='2'] {
+  --silk: #812f27;
+}
+[data-court='3'] {
+  --silk: #29485a;
+}
+[data-court='4'] {
+  --silk: #075949;
+}
+[data-court='5'] {
+  --silk: #612b49;
+}
+
+.court-seal {
+  display: none;
+}
+.royal-nameplate,
+.royal-clock,
+.royal-unit {
+  display: contents;
+}
+.cr-shell[data-court] {
+  overflow: clip;
+  --hud: var(--timber);
+  --paper: #fff0cb;
+  --bronze: #e8c480;
+  --line: #d3ab6d80;
+  background: #282820;
+}
+.royal-panorama {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #767b42;
+  background-repeat: no-repeat;
+}
+.royal-waters {
+  mask-image: linear-gradient(transparent, #0004 6%, #000 18%);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.royal-panorama:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #ffe5a235, transparent 24%, transparent 75%, #1d150c33),
+    radial-gradient(ellipse at center, transparent 60%, #16170542);
+}
+.royal-panorama .cr-map {
+  background: transparent;
+  overflow: visible;
+}
+.royal-panorama .cr-map:after {
+  display: none;
+}
+.royal-panorama .cr-cell > button,
+.royal-panorama .cr-cell .cr-halo.attack,
+.royal-panorama .cr-halo,
+.royal-panorama .cr-area {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: var(--hx);
+  height: var(--hy);
+}
+.royal-panorama .cr-area {
+  background: #74d6f029;
+  box-shadow: inset 0 0 8px #9cc6bb5c;
+  mix-blend-mode: normal;
+}
+.royal-panorama .cr-dot {
+  width: 7%;
+  height: 7%;
+  box-shadow:
+    0 0 0 1px #234742,
+    0 0 0 3px #316e754f;
+  background: #c1ebe1;
+}
+.royal-panorama .cr-map .cr-halo.chosen,
+.royal-panorama .cr-halo.destination {
+  background: linear-gradient(#fffcb0, #ffe071);
+  filter: drop-shadow(0 0 9px #ffed5f);
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 25%,
+    50% 0,
+    50% 5%,
+    4% 28%,
+    4% 72%,
+    50% 95%,
+    96% 72%,
+    96% 28%,
+    50% 5%
+  );
+}
+.royal-panorama .cr-halo.chosen:after,
+.royal-panorama .cr-halo.destination:after {
+  display: none;
+}
+.royal-panorama .cr-cell:has(.destination) > button {
+  background: #ffea6b45;
+}
+.royal-panorama .cr-map .cr-ground {
+  z-index: 4;
+  width: 84%;
+  height: 33%;
+  left: 8%;
+  bottom: 12%;
+  border-radius: 50%;
+  background: linear-gradient(#261b13, var(--team));
+  border: 1.8px solid var(--glint);
+  box-shadow:
+    0 2px 0 #2b1909,
+    0 6px 7px #25160792,
+    inset 0 0 5px #261105;
+  filter: none;
+}
+.royal-panorama .cr-map .cr-troop {
+  z-index: auto;
+}
+.royal-panorama .cr-cell:has(.chosen) .cr-ground {
+  box-shadow:
+    0 0 12px 5px #ffdc65bd,
+    inset 0 -4px 5px #160d077a;
+}
+.royal-panorama .cr-map .cr-figures {
+  z-index: 5;
+}
+.royal-panorama .cr-map .cr-strength {
+  z-index: 8;
+  width: 45%;
+  left: 50%;
+  bottom: 1%;
+  height: 5%;
+  min-height: 4px;
+  background: #241706;
+  box-shadow: 0 1px 1px #130c0b99;
+}
+.royal-panorama .cr-strength:before {
+  display: none;
+}
+.royal-panorama .cr-map .cr-strength b {
+  bottom: 100%;
+  right: auto;
+  left: 50%;
+  translate: -50% 1px;
+  min-width: 100%;
+  text-align: center;
+  line-height: 1.06;
+  font-size: clamp(10px, calc(var(--tile) * 0.147), 18px);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #fff0af;
+  box-shadow:
+    0 2px 4px #150a09a1,
+    inset 0 0 5px #180d0869;
+  background: linear-gradient(90deg, #fff1, transparent 30%, #12101750), var(--team);
+  padding: 1px 4px 2px;
+}
+.royal-panorama .cr-map .cr-strength i {
+  background: linear-gradient(#faebad, #d4a743);
+}
+.royal-panorama .cr-map .garrison .cr-strength {
+  bottom: 19%;
+}
+.royal-panorama .garrison .cr-figures {
+  scale: 0.85;
+  translate: 0 -10%;
+}
+.royal-panorama .cr-map .fl-bust {
+  z-index: 7;
+  width: 35%;
+  top: -17%;
+  left: 0;
+  border-width: 1.5px;
+}
+.royal-panorama .cr-map .Enemy .fl-bust {
+  right: 0;
+  left: auto;
+  background: #8f2315;
+  width: 28%;
+  top: -9%;
+}
+.royal-panorama .cr-site .cr-caption {
+  background: linear-gradient(#402712, #1c120e);
+  border: 1px solid #dbc289;
+  color: #ffedc4;
+  padding: 2px 5px 3px;
+  bottom: 5%;
+  font:
+    600 clamp(9px, calc(var(--tile) * 0.128), 16px) / 1 Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.royal-panorama .cr-site.objective .cr-caption {
+  background: #532814;
+  border-color: #ffe192;
+}
+.royal-panorama .cr-site.Wall .cr-caption {
+  font-size: clamp(8px, calc(var(--tile) * 0.108), 12px);
+  bottom: 2%;
+}
+.royal-panorama .cr-pennant {
+  top: -15%;
+  left: 7%;
+  width: 32%;
+  height: 40%;
+}
+.royal-panorama .cr-land.occupied {
+  opacity: 0.58;
+}
+.royal-panorama .cr-land.occupied:not(.Bridge) {
+  scale: 0.75;
+  translate: 20% -19%;
+}
+.royal-panorama .cr-land .order-sprite {
+  filter: drop-shadow(4px 4px 2px #170d0666) saturate(0.89);
+}
+.royal-panorama .cr-land.Bridge .order-sprite {
+  width: 144%;
+  left: -22%;
+  bottom: -18%;
+  transform: rotate(16deg) scaleY(0.89);
+}
+.royal-panorama .cr-land.Mountain .order-sprite {
+  width: 111%;
+  left: -5%;
+  bottom: 13%;
+}
+.royal-panorama .cr-cell:is([data-variant='1'], [data-variant='3']) .cr-land:not(.Bridge) {
+  transform: scaleX(-1);
+  scale: 0.91;
+}
+.royal-panorama .cr-land:not(.Bridge) .order-sprite {
+  mask-image: linear-gradient(black 72%, #0009 90%, transparent);
+}
+.cr-shell[data-court] .cr-round,
+.field[data-court] :is(.round-tool, .battle-tools button) {
+  border: 1px solid #caa367;
+  color: #ffdf97;
+  background: linear-gradient(#5a3723, #2d1911 48%, #462a19);
+  box-shadow:
+    inset 0 0 0 2px #231308,
+    inset 0 1px 0 2px #8c6536,
+    0 2px 3px #170b08;
+}
+.cr-shell[data-court] :is(.cr-objective, .cr-ribbon, .cr-zoom, .cr-treasury, .cr-mini, .cr-notice),
+.field[data-court] :is(.rally, .objective, .zoom) {
+  border: 1px solid var(--gold-edge);
+  background: var(--plaque);
+  color: #fff0c4;
+  box-shadow:
+    inset 0 0 0 2px #181106,
+    inset 0 0 0 3px #f9df891f,
+    0 3px 7px #1812077d;
+}
+.cr-shell[data-court] .cr-ribbon i.here {
+  background: linear-gradient(135deg, #fff4bc, #dea341);
+}
+.cr-shell[data-court] .cr-objective small {
+  color: #f6d497;
+  font-weight: 600;
+}
+.cr-shell[data-court] .cr-id b {
+  font: 600 clamp(17px, 1.52vw, 29px) / 1.1 var(--title);
+  color: #f9d696;
+  text-shadow: 0 2px 3px #140c09;
+}
+.cr-shell[data-court] .cr-id small {
+  color: #ffdfa2;
+}
+.cr-shell[data-court] .cr-id > .court-heroes {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background-color: transparent;
+  filter: drop-shadow(1px 2px 4px #150d075e);
+  clip-path: inset(1% 1% 1.6%);
+}
+.cr-shell[data-court] .cr-lineup button {
+  background: #170e0ab3;
+  border-color: #b9864c;
+}
+.cr-shell[data-court] .cr-tactic {
+  background: linear-gradient(110deg, #312821, #191811);
+  border-color: #b48e52;
+  box-shadow: inset 0 1px 3px #130a06;
+}
+.cr-shell[data-court] .cr-execute .secondary,
+.cr-shell[data-court] .cr-execute .primary,
+.field[data-court] .battle-bar .primary {
+  position: relative;
+  border: 1px solid #371e0a;
+  background: linear-gradient(#725331 1%, #422a1e 48%, #2d1910 52%, #4a2e1d);
+  box-shadow:
+    inset 0 0 0 1px #e9c087,
+    inset 0 0 0 3px #563519,
+    inset 0 0 0 4px #b99761,
+    0 2px 3px #110903;
+  font-family: var(--title);
+  font-weight: 600;
+  color: #ffe8b7;
+}
+.cr-shell[data-court] .cr-execute .primary,
+.field[data-court] .battle-bar .primary {
+  background: linear-gradient(#f6d48d, #eab461 48%, #e2a853 52%, #f7d98c);
+  box-shadow:
+    inset 0 0 0 2px #f7d795,
+    inset 0 0 0 3px #68441a,
+    inset 0 0 10px 5px #b57032,
+    0 2px 3px #110903;
+  color: #321909;
+}
+.cr-shell[data-court] .cr-execute button:before,
+.cr-shell[data-court] .cr-execute button:after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 13px;
+  background: url('./gilding.svg') top left / contain no-repeat;
+}
+.cr-shell[data-court] .cr-execute button:after {
+  inset: auto 4px 4px auto;
+  transform: rotate(180deg);
+}
+.cr-shell[data-court] dialog {
+  background: radial-gradient(ellipse at top right, #473721, #1c211a 54%, #111814 90%);
+  box-shadow:
+    var(--carving),
+    0 12px 44px #050301a8;
+}
+.cr-shell[data-court] .cr-submit {
+  background-color: #1c2019;
+}
+
+@media (min-width: 741px) and (min-height: 531px) {
+  .cr-shell[data-court] {
+    --cap: clamp(58px, 8.3dvh, 90px);
+    --base: clamp(88px, 11.5dvh, 124px);
+    position: relative;
+    display: block;
+  }
+  .cr-shell[data-court] .cr-groundview {
+    position: absolute;
+    inset: 0;
+  }
+  .cr-shell[data-court] .cr-head,
+  .cr-shell[data-court] .cr-command {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .cr-shell[data-court] .cr-head {
+    top: clamp(7px, 1.4vh, 23px);
+    height: var(--cap);
+    gap: 1.25vw;
+  }
+  .cr-shell[data-court] .cr-command {
+    bottom: 0;
+    height: var(--base);
+    align-items: stretch;
+  }
+  .royal-nameplate,
+  .royal-clock,
+  .royal-unit,
+  .cr-shell[data-court] .cr-execute {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: clamp(8px, 1.1vw, 24px);
+    padding: 0 clamp(13px, 1.5vw, 30px);
+    height: 100%;
+    background: var(--timber);
+    border: 1px solid #2f1a0a;
+    box-shadow: var(--carving);
+    pointer-events: auto;
+    min-width: 0;
+  }
+  .royal-nameplate {
+    margin-left: -5px;
+    border-radius: 0 28px 28px 0;
+    padding-right: 2vw;
+    margin-right: auto;
+  }
+  .royal-clock {
+    margin-right: -5px;
+    flex-shrink: 0;
+    border-radius: 28px 0 0 28px;
+    padding-left: 2vw;
+  }
+  .royal-unit {
+    border-radius: 0 24px 0 0;
+    margin: 0 0 -6px -6px;
+    height: calc(100% + 6px);
+    padding-bottom: 5px;
+  }
+  .cr-shell[data-court] .cr-execute {
+    border-radius: 24px 0 0 0;
+    height: calc(100% + 6px);
+    margin-right: -6px;
+    padding-bottom: 5px;
+    flex-shrink: 0;
+  }
+  :is(.royal-unit, .royal-nameplate):after,
+  :is(.royal-clock, .cr-shell[data-court] .cr-execute):before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    top: 2px;
+    left: 3px;
+    width: clamp(46px, 4vw, 70px);
+    height: 32px;
+    background: url('./gilding.svg') no-repeat top left/contain;
+  }
+  :is(.royal-unit, .royal-nameplate):after {
+    left: auto;
+    right: 3px;
+    transform: scaleX(-1);
+  }
+  .cr-shell[data-court] .cr-heading {
+    gap: 0.85vw;
+    text-shadow: 1px 2px 2px #0f0805;
+  }
+  .cr-shell[data-court] .cr-heading b {
+    font: 600 clamp(16px, 1.5vw, 30px) / 1.18 var(--title);
+    color: #ffe1a4;
+    margin-top: 3px;
+  }
+  .cr-shell[data-court] .royal-nameplate .cr-round,
+  .field[data-court] .mission-title .round-tool {
+    width: clamp(44px, 4.8vw, 83px);
+    height: 100%;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    position: relative;
+  }
+  .field[data-court] .mission-title .court-seal,
+  [data-court] .court-seal {
+    display: block;
+    height: auto;
+    width: 100%;
+    position: absolute;
+    top: -10%;
+    filter: drop-shadow(1px 3px 3px #110805b8);
+  }
+  [data-court] .court-seal + svg {
+    position: absolute;
+    left: -13px;
+    width: 15px;
+    height: 25px;
+  }
+  .cr-shell[data-court] .cr-treasury {
+    pointer-events: auto;
+    flex-shrink: 0;
+    padding: 11px 16px;
+  }
+  .cr-head .cr-purse > span + span {
+    border-left: 1px solid #c49b564f;
+    padding-left: 14px;
+  }
+  .cr-head .cr-purse {
+    gap: 14px;
+  }
+  .cr-shell[data-court] .cr-time {
+    padding: 0 0 0 5px;
+    border: none;
+    gap: 10px;
+  }
+  .cr-shell[data-court] .cr-time small {
+    color: #acd9aa;
+  }
+  .cr-shell[data-court] .cr-time b {
+    color: #ffe6b2;
+  }
+  .cr-shell[data-court] .cr-objective,
+  .cr-shell[data-court] .cr-ribbon {
+    top: calc(var(--cap) + 3.7vh);
+  }
+  .cr-shell[data-court] .cr-objective {
+    padding: 8px 13px;
+    left: 1.7%;
+  }
+  .cr-shell[data-court] .cr-zoom,
+  .cr-shell[data-court] .cr-mini {
+    bottom: calc(var(--base) + 12px);
+  }
+  .cr-shell[data-court] .cr-mini {
+    width: 97px;
+    height: 48px;
+    left: auto;
+    right: calc(2% + 120px);
+  }
+  .cr-shell[data-court] .cr-notice {
+    bottom: calc(var(--base) + 14px);
+  }
+  .cr-shell[data-court] .cr-id > .court-heroes {
+    height: min(14vw, calc(var(--base) * 1.55));
+    width: auto;
+    margin: calc(var(--base) * -0.505) 0 -7px -1.65vw;
+  }
+  .cr-shell[data-court] .cr-id {
+    gap: 6px;
+  }
+  .cr-shell[data-court] .cr-decision {
+    padding-left: 1vw;
+    flex: 0 1 auto;
+    max-width: 32vw;
+  }
+  .cr-shell[data-court] .cr-decision > span {
+    max-width: 215px;
+  }
+  .cr-shell[data-court] .cr-command:has(.cr-strike + .cr-strike) .cr-lineup {
+    display: none;
+  }
+  .cr-shell[data-court] .cr-decision:has(.cr-strike + .cr-strike) {
+    max-width: 48vw;
+  }
+  .cr-shell[data-court] .cr-execute button {
+    font-size: clamp(14px, 1.1vw, 20px);
+    padding: 0 1.4vw;
+    min-height: clamp(47px, 6.6dvh, 72px);
+  }
+}
+@media (min-width: 741px) and (max-width: 1150px) and (min-height: 531px) {
+  .cr-shell[data-court] .cr-actions {
+    gap: 5px;
+  }
+  .cr-shell[data-court] .cr-round {
+    width: 32px;
+    height: 32px;
+  }
+  .cr-shell[data-court] .cr-heading svg,
+  .cr-shell[data-court] .cr-time > svg {
+    display: none;
+  }
+  .cr-shell[data-court] .cr-treasury {
+    padding: 9px;
+  }
+  .cr-shell[data-court] .cr-purse {
+    gap: 7px;
+  }
+  .cr-head .cr-purse > span + span {
+    padding-left: 7px;
+  }
+  .cr-shell[data-court] .cr-mini {
+    right: calc(2% + 120px);
+    width: 77px;
+    height: 43px;
+  }
+  .cr-shell[data-court] .cr-purse > span {
+    font-size: 13px;
+  }
+  .cr-shell[data-court] .cr-id small {
+    font-size: 10px;
+  }
+  .cr-shell[data-court] .cr-execute button {
+    font-size: 13px;
+    padding: 0 9px;
+    min-width: 91px;
+  }
+  .cr-shell[data-court] .cr-execute button svg {
+    width: 14px;
+  }
+  .cr-shell[data-court] .cr-time b {
+    font-size: 13px;
+  }
+  .cr-shell[data-court] .cr-decision {
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px), (max-height: 530px) {
+  .cr-shell[data-court] :is(.cr-head, .cr-command) {
+    box-shadow: var(--carving);
+  }
+  .cr-shell[data-court] .cr-id b {
+    font-size: 16px;
+  }
+  .cr-shell[data-court] .cr-id > .court-heroes {
+    width: clamp(44px, 15vw, 68px);
+  }
+  .cr-shell[data-court] .cr-execute button {
+    font-size: 13px;
+  }
+  .cr-shell[data-court] .cr-tactic {
+    font-size: 14px;
+  }
+  .cr-shell[data-court] .cr-id small {
+    white-space: normal;
+  }
+}
+
+.field[data-court] {
+  --panel: var(--timber);
+  --sand: #ebce8f;
+}
+.field[data-court] :is(.orders, .battle-bar) {
+  box-shadow: var(--carving);
+}
+.field[data-court] .overview {
+  background-blend-mode: multiply;
+  background-color: #c0caaa;
+}
+.field[data-court] .soldier .portrait {
+  border-color: #dbb778;
+}
+.field[data-court] .mission-title {
+  height: 100%;
+}
+.field[data-court] .mission-title h1 {
+  color: #ffe2a5;
+}
+.field[data-court] .turn small {
+  color: #b7f2ce;
+}
+.field[data-court] .turn.enemy-phase small {
+  color: #ffaca2;
+}
+.royal-panorama .cr-map .Enemy .fl-bust svg {
+  inset: 17%;
+  height: 66%;
+  width: 66%;
+  fill: #fff2bd;
+}
+
+.confirm-orders {
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+  margin: 0.9em 0;
+  color: #f4d697;
+  cursor: pointer;
+  font-size: 14px;
+}
+.confirm-orders input {
+  width: 18px;
+  height: 18px;
+  accent-color: #ba7729;
+}
+.field .hex[data-strike] {
+  background: radial-gradient(ellipse, transparent 53%, #da341a3d 64%, #ff7e40a1 76%);
+  cursor: crosshair;
+}
+.field .hex[data-strike]::after {
+  content: '✦';
+  position: absolute;
+  right: 8%;
+  top: 24%;
+  display: grid;
+  place-items: center;
+  font:
+    700 clamp(12px, 1.2vw, 18px) / 1 Inter,
+    sans-serif;
+  color: #fff4c8;
+  background: #ab2216;
+  border-radius: 50%;
+  border: 1px solid #ffd999;
+  width: 1.32em;
+  height: 1.32em;
+}
+.field .hex[data-strike='approach']::after {
+  content: '➜';
+}
+.royal-panorama .cr-cell > button[data-strike] {
+  cursor: crosshair;
+}
+.royal-panorama .cr-cell:has([data-strike='approach']) .cr-halo.attack {
+  background-color: #f38d2840;
+  outline-color: #ffc178;
+}
+
+.field-banner {
+  display: flex;
+  align-items: center;
+  min-height: clamp(62px, 10vh, 106px);
+  padding: 10px 20px;
+  margin: 10px 0;
+  border: 1px solid var(--gold-edge, #bb9c62);
+  text-shadow: 0 2px 4px #100e09;
+}
+.field-banner h2 {
+  margin: 0;
+  color: #ffecbe;
+}
+.field[data-court] .roster .soldier {
+  background: radial-gradient(circle at 55% 40%, #7e6a43, #182730 74%);
+}
+.field[data-court] .roster .regiment {
+  display: block;
+  border-radius: 50%;
+  filter: drop-shadow(0 2px 2px #251409);
+}
+.royal-panorama .cr-map .cr-land .region-pieces {
+  width: 96%;
+  left: 2%;
+  bottom: 14%;
+}
+.royal-panorama .cr-map .cr-land.Hill .region-pieces {
+  width: 89%;
+  left: 5.5%;
+  scale: 1 0.79;
+  transform-origin: bottom;
+}
+.royal-panorama .cr-map .cr-land.Mountain .region-pieces {
+  width: 110%;
+  left: -5%;
+}
+.royal-panorama .cr-map .cr-land.occupied .region-pieces {
+  width: 64%;
+  left: 35%;
+  bottom: 34%;
+  opacity: 0.66;
+}
+.royal-panorama .cr-map .cr-troop .vanguard {
+  filter: drop-shadow(0 2px 1px #301b0b55);
+}
+.royal-panorama .cr-map .cr-troop.Enemy .vanguard {
+  filter: url(#vermilion);
+}
