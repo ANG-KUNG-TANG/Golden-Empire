@@ -1,3 +1,7 @@
+import { regiment, companyIcon } from './terrainArt'
+import { storyTargets } from './direct'
+import { actOf } from './command/chronicle'
+import { Standard } from './Standard'
 import { useState } from 'react'
 import {
   ChevronLeft,
@@ -32,7 +36,7 @@ type Props = {
   expand: () => void
   view: BattleView
   battle: Battle
-  order: (action: Order) => boolean
+  order: (action: Order, attackAfter?: string) => boolean
   back: () => void
   reduced: boolean
   error: string
@@ -133,6 +137,7 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
         Math.abs(a.x - d.x) / 100 + Math.abs(a.y - d.y) / 117 <= 2
       )
     })
+  const [confirmOrders, ask] = useState(false)
   const [actor, select] = useState('bayin')
   const [target, aim] = useState<number>()
   const [restart, confirm] = useState(false)
@@ -146,15 +151,16 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
   const unit = visible.find((u) => u.id === actor && u.hp > 0)
   const at = (n?: number) => b.units.find((u) => u.at === n && u.hp > 0)
   const options = view.options?.[actor]
+  const targets = storyTargets(unit, b.units, options)
   const move = options?.moves.find((m) => m.path.at(-1) === target)
   const depot = actor === 'cart' && b.mission === 9 && !b.north.depot && move?.path.includes(12)
   const hit = options?.attacks.find((a) => a.target === at(target)?.id)
   const enemy = at(target)
   const destination = target === undefined ? '' : coord(target)
   const previousTurn = active?.actor.enemy && !b.result
-  const portrait = asset('escort').url
-  function issue(action: Order) {
-    if (busy || !order(action)) return
+
+  function issue(action: Order, attackAfter?: string) {
+    if (busy || !order(action, attackAfter)) return
     if (sound && action.type !== 'Rally' && (action.type === 'EndTurn' || reduced))
       cue(action.type === 'Attack' ? 'attack' : action.type === 'Move' ? 'move' : 'turn')
     if (sound && action.type === 'Coordinate') cue('drums')
@@ -183,7 +189,7 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
     issue({ type: 'Restart' })
     confirm(false)
   }
-  function choose(n: number, center = false) {
+  function choose(n: number, center = false, preview = false) {
     if (busy) return
     const ally = at(n)
     if (ally?.id === 'king' || ally?.kind === 'Site') {
@@ -194,6 +200,18 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
     if (ally && !ally.enemy) {
       select(ally.id)
       aim(undefined)
+    } else if (!confirmOrders && !preview && !b.result) {
+      const from = targets.get(n)
+      if (ally?.enemy && unit && from !== undefined) {
+        if (from === unit.at) issue({ type: 'Attack', payload: { actor, target: ally.id } })
+        else issue({ type: 'Move', payload: { actor, to: from } }, ally.id)
+        return
+      }
+      if (!ally && options?.moves.some((m) => m.path.at(-1) === n)) {
+        issue({ type: 'Move', payload: { actor, to: n } })
+        return
+      }
+      aim(n)
     } else aim(n)
     if (sound) cue('select')
     focusOn(center ? { at: n } : undefined)
@@ -215,15 +233,23 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
               (enemy ? `${names[enemy.id]} is out of reach.` : 'No legal move here.')
             : !unit
               ? 'Choose a surviving unit.'
-              : options?.attacks.length
-                ? 'Choose a red target to preview your attack.'
-                : !options?.moves.length
-                  ? 'Select another unit or end your turn.'
-                  : !b.mission && !b.tutorial && actor === 'bayin'
-                    ? 'Choose a blue dot to move your commander.'
-                    : 'Choose a blue dot to preview the route.'
+              : !confirmOrders && targets.size
+                ? 'Tap a red target to move into range and attack.'
+                : options?.attacks.length
+                  ? 'Choose a red target to preview your attack.'
+                  : !options?.moves.length
+                    ? 'Select another unit or end your turn.'
+                    : !b.mission && !b.tutorial && actor === 'bayin'
+                      ? 'Choose a blue dot to move your commander.'
+                      : confirmOrders
+                        ? 'Choose a blue dot to preview the route.'
+                        : 'Tap a blue dot to move.'
   return (
-    <main className={`field ${reduced ? 'still' : ''}`} data-action={active?.type ?? 'idle'}>
+    <main
+      data-court={actOf(b.mission + 1) + 1}
+      className={`field ${reduced ? 'still' : ''}`}
+      data-action={active?.type ?? 'idle'}
+    >
       <div className="orders">
         <div className="mission-title">
           <button
@@ -233,6 +259,7 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
             title="Back to campaign"
             onClick={back}
           >
+            <Standard />
             <ChevronLeft />
           </button>
           <div>
@@ -329,7 +356,8 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
           focusCell={focus}
           reduced={reduced}
           pose={pose}
-          onCell={choose}
+          approaches={confirmOrders ? undefined : targets}
+          onCell={(n, preview) => choose(n, false, preview)}
         />
         <button
           type="button"
@@ -456,23 +484,10 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
                 disabled={!u.hp || busy}
                 onClick={() => choose(u.at, true)}
               >
-                {['ally', 'shot', 'gun'].includes(id) ? (
-                  <strong>{id === 'ally' ? 'Ally' : id === 'shot' ? 'U07' : 'U08'}</strong>
-                ) : id === 'horse' || id === 'reserve' ? (
-                  <strong>{id === 'horse' ? '♞' : u.kind}</strong>
-                ) : (
-                  <span
-                    className="portrait"
-                    style={{
-                      ...(id === 'tusk'
-                        ? { backgroundSize: '350% auto', backgroundPosition: '97% 60%' }
-                        : actTwo && id === 'bayin'
-                          ? { backgroundSize: '305% auto', backgroundPosition: '91% 18%' }
-                          : {}),
-                      backgroundImage: `url(${id === 'tusk' ? asset('lan-na').url : actTwo && id === 'bayin' ? asset('court').url : ['spear', 'bow'].includes(id) ? asset('act-portraits').url : portrait})`,
-                    }}
-                  />
-                )}
+                <span
+                  className="portrait regiment"
+                  style={regiment(companyIcon(u.kind, id === 'bayin'))}
+                />
                 <span className="strength">
                   <i style={{ width: `${u.hp}%` }} />
                 </span>
@@ -548,7 +563,7 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
           ) : hit ? (
             <>
               <div className="forecast">
-                <span style={{ backgroundImage: `url(${portrait})` }} />
+                <span style={regiment(companyIcon(enemy?.kind ?? 'U01'))} />
                 <div>
                   <small>
                     {names[hit.target]}
@@ -727,6 +742,21 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
             </div>
           )}
           <p>{map.brief}</p>
+          <p>
+            Choose a unit. Tap a blue dot to move or a red target to approach and attack. Hold Shift
+            while clicking to preview a single step.
+          </p>
+          <label className="confirm-orders">
+            <input
+              type="checkbox"
+              checked={confirmOrders}
+              onChange={(e) => {
+                ask(e.target.checked)
+                aim(undefined)
+              }}
+            />
+            Confirm each move and attack
+          </label>
           <button type="button" className="secondary" onClick={expand}>
             <Swords />
             Play battle levels
@@ -801,12 +831,12 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
             </p>
           )}
           <p>
-            Choose a blue unit, then a blue dot. Check the route and confirm. Forests and hills cost
-            two movement points. Roads and plains cost one.
+            Choose a blue unit, then tap a blue dot to move. Forests and hills cost two movement
+            points. Roads and plains cost one.
           </p>
           <p>
-            Select a red target to preview damage. An attack ends that unit’s actions for the turn.
-            Stay near the commander for stronger attacks.
+            Tap a marked enemy to attack. Attacking ends that unit’s actions for the turn. Stay near
+            the commander for stronger attacks.
           </p>
           <p>
             Use + to zoom, drag the map to pan and tap a portrait to find your troops. The numbers

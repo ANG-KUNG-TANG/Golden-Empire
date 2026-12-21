@@ -14,7 +14,6 @@ test('B01 escort, reload and replay', async ({ page }) => {
   const move = async (from: number, to: number) => {
     await cell(from)
     await cell(to)
-    await page.locator('.decision .primary').click()
   }
   const end = async () => {
     await page.locator('[data-action=idle]').waitFor()
@@ -82,7 +81,6 @@ test('a skipped turn and normal playback agree, with orders locked until the las
   await button('Mute').click()
   const advance = async () => {
     await cells.nth(22).click()
-    await page.locator('.decision .primary').click()
     await expect(cells.nth(19)).toBeDisabled()
     await expect(button('End turn')).toHaveCount(0)
     await button('Skip').click()
@@ -100,8 +98,7 @@ test('a skipped turn and normal playback agree, with orders locked until the las
   await expect(page.locator('[data-action=attack]')).toBeVisible()
   await idle()
   expect(await state()).toEqual(after)
-  await cells.nth(23).click()
-  await page.locator('.decision .primary').dblclick()
+  await cells.nth(23).dblclick()
   await idle()
   await expect(cells.nth(23)).toHaveAccessibleName(/50 HP/)
   await page.reload()
@@ -135,11 +132,30 @@ test('phone drag, focus and reduced motion work without a running queue', async 
   await button('Fit map').click()
   await expect(cells.nth(26)).toBeInViewport()
   await cells.nth(22).click()
-  await button('Move to E3').click()
+  await expect(page.locator('.decision .primary')).toHaveCount(0)
   await expect(cells.nth(22)).toHaveAccessibleName(/Bayinnaung/)
   await button('End turn').click()
   await expect(cells.nth(22)).toHaveAccessibleName(/78 HP/)
   await expect(button('Skip')).toHaveCount(0)
   await button('Zoom in').click()
   await expect(cells.nth(22)).toBeInViewport()
+})
+
+test('story commander automatically closes the gap, hits, and persists without confirmation', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#battle')
+  await page.getByRole('button', { name: 'End turn', exact: true }).click()
+  const cells = page.locator('.hex')
+  await cells.nth(19).click()
+  await expect(cells.nth(21)).toHaveAttribute('data-strike', 'approach')
+  await cells.nth(21).click()
+  await expect(cells.nth(20)).toHaveAccessibleName(/Bayinnaung/)
+  await expect(cells.nth(21)).not.toHaveAccessibleName(/100 HP/)
+  await expect(page.locator('.decision .primary')).toHaveCount(0)
+  const label = await cells.nth(21).getAttribute('aria-label')
+  await page.reload()
+  await expect(cells.nth(20)).toHaveAccessibleName(/Bayinnaung/)
+  expect(await cells.nth(21).getAttribute('aria-label')).toEqual(label)
 })

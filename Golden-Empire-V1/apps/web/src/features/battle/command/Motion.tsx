@@ -109,6 +109,22 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
   return (
     <div className="cr-effects" aria-hidden="true">
       <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+        {hit && (
+          <g transform={`translate(${b.x} ${b.y})`}>
+            <ellipse
+              rx="42"
+              ry="27"
+              fill="none"
+              stroke="#fff1a8"
+              strokeWidth="3"
+              strokeDasharray="23 9"
+            >
+              <animate attributeName="rx" from="59" to="33" dur=".28s" fill="freeze" />
+              <animate attributeName="ry" from="40" to="22" dur=".28s" fill="freeze" />
+              <animate attributeName="opacity" from="1" to="0" dur=".38s" fill="freeze" />
+            </ellipse>
+          </g>
+        )}
         {path && (
           <g>
             <path

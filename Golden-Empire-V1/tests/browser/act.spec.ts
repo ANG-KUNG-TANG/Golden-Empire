@@ -19,7 +19,6 @@ test('Act I checkpoint, ranged combat, crossing, defense and codex', async ({ pa
   const order = async (a: number, b: number) => {
     await cell(a)
     await cell(b)
-    await page.locator('.decision .primary').click()
   }
   const end = () => click('End turn')
   const next = async () => {

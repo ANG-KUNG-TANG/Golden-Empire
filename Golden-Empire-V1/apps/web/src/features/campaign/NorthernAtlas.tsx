@@ -1,3 +1,4 @@
+import { provinceStyle } from '../battle/terrainArt'
 import {
   ArrowRight,
   Castle,
@@ -71,12 +72,7 @@ export function NorthernAtlas({ index, select, begin, snapshot }: Props) {
         </div>
       </section>
       <div className="parchment">
-        <div
-          className="province highlands"
-          style={{
-            backgroundImage: `linear-gradient(140deg,#0b354a44,#424c1417),url(${asset('realm').url})`,
-          }}
-        >
+        <div className="province highlands" style={provinceStyle(2)}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <pattern id="dispute" width="1.8" height="2" patternUnits="userSpaceOnUse">

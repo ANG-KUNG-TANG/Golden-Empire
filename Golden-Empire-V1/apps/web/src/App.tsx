@@ -56,8 +56,11 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
   const [playing, setPlaying] = useState(battlePreview)
   const [warning, setWarning] = useState(corrupt)
   const [storageError, setStorageError] = useState(!db)
-  function order(action: Order) {
-    const response = game.battle.send(match.revision, action)
+  function order(action: Order, attackAfter?: string) {
+    const response =
+      attackAfter && action.type === 'Move'
+        ? game.battle.advanceAndAttack(match.revision, action, attackAfter)
+        : game.battle.send(match.revision, action)
     if (!response.ok) {
       setError(response.error.messageKey)
       return false
@@ -213,7 +216,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.7.2</span>
+          <span className="build">V1 · Preview 0.7.4</span>
           <button
             type="button"
             className="icon"
@@ -336,7 +339,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.7.2</div>
+          <div className="eyebrow">Golden Empires · 0.7.4</div>
           <h2>Display</h2>
           <label>
             Reduce motion

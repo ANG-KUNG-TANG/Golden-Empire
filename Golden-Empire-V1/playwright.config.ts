@@ -7,7 +7,9 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     launchOptions: {
       executablePath: process.env.CHROMIUM_PATH || undefined,
-      args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
+      // Keep WebGL available for the training models and let Chromium choose
+      // its normal 2D compositor for the painted battlefields.
+      args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader-webgl'],
     },
   },
   webServer: {

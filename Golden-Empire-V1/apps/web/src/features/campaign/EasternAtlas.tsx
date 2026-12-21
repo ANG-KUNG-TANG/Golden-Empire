@@ -1,3 +1,4 @@
+import { provinceStyle } from '../battle/terrainArt'
 import {
   ArrowRight,
   Castle,
@@ -78,12 +79,7 @@ export function EasternAtlas({ snapshot, index, select, begin }: Props) {
         </div>
       </section>
       <div className="parchment">
-        <div
-          className="province eastern-route"
-          style={{
-            backgroundImage: `linear-gradient(0deg,#0d251daa,transparent 58%,#0b2e3455),url(${asset('lan-na').url})`,
-          }}
-        >
+        <div className="province eastern-route" style={provinceStyle(3)}>
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
             {stations.slice(1).map((station, i) => {
               const d = `M${stations[i].x} ${stations[i].y} Q ${station.x - 10} ${station.y + 3} ${station.x} ${station.y}`

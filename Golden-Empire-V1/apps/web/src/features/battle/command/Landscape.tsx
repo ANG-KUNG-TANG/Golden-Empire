@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Plus, Scan, Crosshair, Flag, Crown } from 'lucide-react'
-import { asset } from '../../../catalog'
+import { paint, landscapeStyle, regimentId, regiment } from '../terrainArt'
+import { Watercourse } from './Watercourse'
 import {
   type Theater,
   type Company,
@@ -13,39 +14,36 @@ import {
   water,
 } from './theater'
 import { cell, dims, xy, Effects, useManeuver, Damage } from './Motion'
-import { fieldType } from './chronicle'
+import { fieldType, actOf } from './chronicle'
 import { type Beat, hp, label, forecast } from './orders'
-
-// The standalone build embeds the art. Share one object URL per atlas across
-// hundreds of hexes instead of copying an entire data URI into every style.
-const paints = new Map<string, string>()
-function paint(sheet: string) {
-  const cached = paints.get(sheet)
-  if (cached) return cached
-  let { url } = asset(sheet)
-  const prefix = 'data:image/webp;base64,'
-  if (url.startsWith(prefix)) {
-    const binary = atob(url.slice(prefix.length))
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
-    url = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }))
-  }
-  const background = `url(${url})`
-  paints.set(sheet, background)
-  return background
-}
 
 export function Sprite({
   sheet = 'companies',
   id,
   className = '',
 }: {
-  sheet?: 'companies' | 'landforms' | 'captains' | 'citadels' | 'legends'
+  sheet?:
+    | 'companies'
+    | 'landforms'
+    | 'captains'
+    | 'citadels'
+    | 'legends'
+    | 'region-pieces'
+    | 'regalia'
+    | 'court-heroes'
   id: number
   className?: string
 }) {
-  const cols = sheet === 'landforms' ? 2 : 3,
-    rows = sheet === 'captains' || sheet === 'legends' ? 2 : cols
+  if (sheet === 'companies')
+    return (
+      <span
+        aria-hidden="true"
+        className={`order-sprite companies vanguard ${className}`}
+        style={regiment(regimentId(id))}
+      />
+    )
+  const cols = sheet === 'region-pieces' ? 4 : sheet === 'landforms' || sheet === 'regalia' ? 2 : 3,
+    rows = sheet === 'captains' || sheet === 'legends' || sheet === 'court-heroes' ? 2 : cols
   return (
     <span
       aria-hidden="true"
@@ -62,61 +60,9 @@ export function Sprite({
     />
   )
 }
-const polygon = '0,-48 50,-24 50,24 0,48 -50,24 -50,-24'
+const polygon = '0,-48.67 50,-24.33 50,24.33 0,48.67 -50,24.33 -50,-24.33'
 function Lands({ s, route }: { s: Theater; route: number[] }) {
   const [w, h] = dims(s)
-  const river = s.river.map((c, i) => cell(s, c + i * s.width))
-  const channel = river
-    .map((p, i) => {
-      const q = river[i + 1] ?? { x: p.x + 25, y: h + 130 }
-      return `Q${p.x} ${p.y} ${(p.x + q.x) / 2} ${(p.y + q.y) / 2}`
-    })
-    .join(' ')
-  const waterpath = `M${river[0].x - 44} -80 ${channel} v120`
-  const dy = cell(s, s.home).y
-  const dock = s.structures.find((b) => b.kind === 'Dock') as Structure
-  const port = cell(s, dock.at)
-  const village = cell(s, (s.structures.find((b) => b.kind === 'Town') as Structure).at)
-  const road =
-    'M0 ' +
-    (dy - 14) +
-    ' Q' +
-    w / 5 +
-    ' ' +
-    (dy + 30) +
-    ' ' +
-    w / 2 +
-    ' ' +
-    dy +
-    ' T' +
-    w +
-    ' ' +
-    dy +
-    ' M ' +
-    port.x +
-    ' ' +
-    port.y +
-    ' Q' +
-    w / 5 +
-    ' ' +
-    (dy + 10) +
-    ' ' +
-    w / 10 +
-    ' ' +
-    (dy - 13) +
-    ' M ' +
-    village.x +
-    ' ' +
-    village.y +
-    ' Q' +
-    w * 0.85 +
-    ' ' +
-    (dy + 110) +
-    ' ' +
-    w * 0.89 +
-    ' ' +
-    dy
-  const sea = s.terrain.at(-1) === 'Sea'
   return (
     <svg
       className="cr-terrain"
@@ -125,15 +71,6 @@ function Lands({ s, route }: { s: Theater; route: number[] }) {
       aria-hidden="true"
     >
       <defs>
-        <pattern id="fl-tile" width="18" height="12" patternUnits="userSpaceOnUse">
-          <rect width="18" height="12" fill="#b9ad89" />
-          <path d="M0 0H18 M0 6H18 M3 0V6 M12 6V12" stroke="#716549" strokeWidth="1" fill="none" />
-        </pattern>
-        <linearGradient id="fl-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#65b8b5" />
-          <stop offset=".23" stopColor="#2c879b" />
-          <stop offset="1" stopColor="#174971" />
-        </linearGradient>
         <filter id="vermilion" colorInterpolationFilters="sRGB">
           <feColorMatrix values="0 0 1 0 .16 0 .66 0 0 0 .54 0 0 0 0 -4 -4 8 0 0" result="red" />
           <feComposite in="red" in2="SourceGraphic" operator="in" />
@@ -142,91 +79,8 @@ function Lands({ s, route }: { s: Theater; route: number[] }) {
             <feMergeNode />
           </feMerge>
         </filter>
-        <linearGradient id="cr-water" x1="0" y1="0" x2="0.7" y2="1">
-          <stop stopColor="#235d73" />
-          <stop offset=".42" stopColor="#20939b" />
-          <stop offset="1" stopColor="#093c5c" />
-        </linearGradient>
-        <pattern id="cr-ripples" width="89" height="43" patternUnits="userSpaceOnUse">
-          <path
-            d="M2 4q12 -4 29 0t28 0 M47 15q8 -3 21 -1m-42 7h14m6 10q12 -2 17 0 M0 37h11"
-            fill="none"
-            stroke="#e0fddc"
-            strokeWidth="1.5"
-            opacity=".42"
-          />
-        </pattern>
-        <filter id="cr-bank" x="-80%" y="-20%" width="260%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" result="noise" />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="noise"
-            scale="10"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
       </defs>
-      {s.structures
-        .filter((v) => v.kind === 'City' || v.kind === 'Town')
-        .map((t) => {
-          const p = cell(s, t.at)
-          const ring = t.at === s.target && s.wide
-          return (
-            <g key={String(t.at)} transform={`translate(${p.x} ${p.y})`}>
-              <ellipse
-                rx={ring ? 235 : 89}
-                ry={ring ? 151 : 59}
-                cx={ring ? -62 : 0}
-                fill="#ad935f"
-                opacity=".36"
-              />
-              <path
-                d={
-                  ring
-                    ? 'M-194 -146 L50 -146 L97 -75 L92 116 L-44 157 L-183 135 Z'
-                    : 'M-79 0L-37 -47L50 -41L77 10L37 47L-42 49Z'
-                }
-                fill="url(#fl-tile)"
-                stroke="#e8cb8a"
-                strokeWidth="4"
-                opacity=".66"
-              />
-            </g>
-          )
-        })}
-      <path d={road} stroke="#835225" opacity=".28" strokeWidth="17" fill="none" />
-      <path
-        d={road}
-        stroke="#f5d499"
-        opacity=".6"
-        strokeWidth="11"
-        fill="none"
-        strokeDasharray="18 1 4 1"
-      />
-      <g fill="none" strokeLinecap="round" filter="url(#cr-bank)">
-        {[
-          '#3a461c',
-          '#7b8050',
-          '#dfbe7b',
-          '#ecedbd',
-          '#62c8be',
-          'url(#cr-water)',
-          'url(#cr-ripples)',
-        ].map((c, i) => (
-          <g key={c} stroke={c}>
-            <path d={waterpath} strokeWidth={[109, 105, 97, 90, 85, 78, 78][i]} />
-            {sea && (
-              <path
-                stroke={i === 5 ? 'url(#fl-sea)' : c}
-                d={`M-70 ${h - 62} q${w * 0.16} -26 ${w * 0.35} -8 t${w * 0.35} -8 t${w * 0.45} 12`}
-                strokeWidth={[168, 164, 154, 149, 146, 137, 137][i] + (s.wide ? 141 : 0)}
-              />
-            )}
-          </g>
-        ))}
-      </g>
-      <g fill="none" stroke="#fff5cb" strokeWidth="1.1" opacity=".105">
+      <g fill="none" stroke="#fff3ac" strokeWidth="1.65" opacity=".29">
         {s.terrain.map((_, n) => {
           const { x, y } = cell(s, n)
           return <polygon key={String(n)} points={polygon} transform={`translate(${x} ${y})`} />
@@ -290,7 +144,11 @@ function Building({ s, b, shared }: { s: Theater; b: Structure; shared: boolean 
       }
       style={{ '--size': size } as CSSProperties}
     >
-      <Sprite sheet="citadels" id={sites.indexOf(b.kind)} />
+      {b.kind === 'City' && actOf(s.mission) < 4 ? (
+        <Sprite sheet="region-pieces" id={actOf(s.mission) * 4 + 3} />
+      ) : (
+        <Sprite sheet="citadels" id={sites.indexOf(b.kind)} />
+      )}
       <Damage s={s} n={b.at} />
       <span className="cr-pennant">
         <Flag fill="currentColor" />
@@ -306,21 +164,12 @@ function Building({ s, b, shared }: { s: Theater; b: Structure; shared: boolean 
 }
 function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
   const ref = useManeuver(u, s, beat)
-  const navy = u.slots[0].kind === 7
-  const heavy = u.slots.some((k) => [3, 4, 6].includes(k.kind))
-  const width = navy ? 1 : heavy ? 2 : 3
-  const rows = navy
-    ? u.slots.length
-    : heavy
-      ? u.slots.length >= 2
-        ? 2
-        : 1
-      : u.slots.length === 3
-        ? 3
-        : 2
-  const spacing = navy ? 0 : heavy ? 39 : 27
-  const size = navy ? (rows === 1 ? 102 : 76) : heavy ? (rows > 1 ? 54 : 64) : rows === 3 ? 35 : 42
-  const index = Array.from({ length: rows * width }, (_, i) => i)
+  const kinds = u.slots.map((t) => t.kind)
+  const signature = kinds.find((k) => [7, 4, 6, 3].includes(k)) ?? kinds[0]
+  const heavy = [7, 4, 6, 3].includes(signature)
+  // Show large war mounts and ships, or three staggered individual soldiers.
+  // The command bar retains a slot-by-slot breakdown for mixed formations.
+  const line = heavy ? [signature] : [kinds[1] ?? signature, kinds[2] ?? signature, signature]
   const move = beat?.kind === 'march' && beat.from === u.at
   const garrison = !!site(s, u.at)
   return (
@@ -330,36 +179,40 @@ function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
     >
       <i className="cr-ground" />
       <div className="cr-figures">
-        {index.map((i) => {
-          const row = Math.floor(i / width),
-            col = i % width
-          const k = u.slots[heavy ? i % u.slots.length : row % u.slots.length]
-          const x =
-            50 +
-            (col - (width - 1) / 2) * spacing +
-            (row - (rows - 1) / 2) * (navy ? 21 : 6) -
-            size / 2
-          const y = 51 + size * 0.45 + (row - (rows - 1) / 2) * (rows > 2 ? 17 : 26)
+        {line.map((kind, i) => {
+          const id = regimentId(kind, u.general >= 0 && (heavy || i === 2))
+          const size = heavy ? (kind === 7 ? 113 : 100) : i === 2 ? (u.general >= 0 ? 81 : 72) : 57
+          const x = (heavy ? 50 : [28, 72, 50][i]) - size / 2
+          const bottom = heavy ? (kind === 7 || kind === 6 ? 12 : 19) : i === 2 ? 18 : 31
           return (
             <div
               key={String(i)}
               className="fl-file"
               style={{
                 left: `${x}%`,
-                bottom: `${100 - y}%`,
+                bottom: `${bottom}%`,
                 width: `${size}%`,
                 animationDelay: `${-i * 61}ms`,
               }}
             >
-              <Sprite id={k.kind} />
+              <span
+                aria-hidden="true"
+                className="order-sprite regalia vanguard"
+                data-piece={id}
+                style={regiment(id)}
+              />
             </div>
           )
         })}
       </div>
       {u.general >= 0 && (
         <div className="fl-bust">
-          <Sprite id={u.general} sheet="captains" />
-          <Crown />
+          {u.side === 'Enemy' ? (
+            <Flag fill="currentColor" />
+          ) : (
+            <Sprite id={u.general} sheet="captains" />
+          )}
+          {u.side !== 'Enemy' && <Crown />}
         </div>
       )}
       <span className="cr-strength">
@@ -374,6 +227,7 @@ export function Landscape({
   selected,
   aim,
   routes,
+  approaches,
   choose,
   beat,
   busy,
@@ -385,7 +239,8 @@ export function Landscape({
   selected: number
   aim: number
   routes: Map<number, { path: number[]; cost: number }>
-  choose: (n: number) => void
+  approaches?: Map<number, number>
+  choose: (n: number, preview: boolean) => void
   beat?: Beat
   busy: boolean
   zoom: number
@@ -395,10 +250,15 @@ export function Landscape({
   const ref = useRef<HTMLDivElement>(null)
   const [frame, resize] = useState([1100, 550])
   const [width, height] = dims(s)
-  const scale =
-    Math.max(frame[0] < 800 ? 0.79 : 0.64, Math.min(frame[0] / width, frame[1] / height)) * zoom
+  const full = frame[0] > 740 && frame[1] > 530
+  const top = full ? Math.round(Math.min(158, Math.max(104, frame[1] * 0.14))) : 38
+  const bottom = full ? Math.round(Math.min(124, Math.max(87, frame[1] * 0.115))) : 19
+  const free = Math.max(1, frame[1] - top - bottom)
+  const scale = Math.max(full ? 0.55 : 0.82, Math.min(frame[0] / width, free / height)) * zoom
   const pxw = Math.max(width * scale, frame[0]),
-    pxh = Math.max(height * scale, frame[1])
+    pxh = Math.max(height * scale, free)
+  const sx = pxw / width,
+    sy = pxh / height
   const own = at(s, selected)
   const route = routes.get(aim)?.path ?? []
   const drag = useRef({ x: 0, y: 0, left: 0, top: 0, held: false, dragged: false })
@@ -421,11 +281,11 @@ export function Landscape({
       !beat ||
       x - el.scrollLeft < 40 ||
       x - el.scrollLeft > frame[0] - 40 ||
-      y - el.scrollTop > frame[1] - 35 ||
-      y - el.scrollTop < 65
+      y - el.scrollTop > frame[1] - bottom - 35 ||
+      y - el.scrollTop < top + 15
     )
       el.scrollTo({ left: x - frame[0] / 2, top: y - frame[1] / 2, behavior: 'instant' })
-  }, [frame, pxw, pxh, focusAt, s, width, height, beat])
+  }, [frame, pxw, pxh, focusAt, s, width, height, beat, top, bottom])
   const idFor = (u: Company) =>
     u.side +
     ' ' +
@@ -469,69 +329,108 @@ export function Landscape({
         }}
       >
         <div
-          className="cr-map"
-          data-region={fieldType(s.mission)}
-          style={
-            {
-              width: pxw,
-              height: pxh,
-              backgroundImage: paint('marches'),
-              '--tile': `${Math.min(pxw / width, pxh / height) * 100}px`,
-            } as CSSProperties
-          }
+          className="royal-panorama"
+          style={{
+            ...landscapeStyle(s.mission),
+            width: pxw,
+            height: pxh + top + bottom,
+            paddingTop: top,
+          }}
         >
-          <Lands s={s} route={route} />
-          {s.terrain.map((g, n) => {
-            const u = at(s, n),
-              b = site(s, n),
-              p = xy(s, n)
-            const attack =
-              own?.side === 'You' && !own.fired && [u, b].some((t) => t && forecast(s, own, t) > 0)
-            const step = routes.has(n)
-            const name =
-              location(s, n) +
-              ' · ' +
-              g +
-              (b ? ` · ${b.side} ${b.kind} ${b.hp} HP` : '') +
-              (u ? ` · ${idFor(u)}` : '')
-            return (
-              <div key={location(s, n)} className="cr-cell" style={p}>
-                {['Mountain', 'Hill', 'Forest', 'Bridge'].includes(g) && (
-                  <div className={`cr-land ${g}`}>
-                    <Sprite
-                      sheet="landforms"
-                      id={g === 'Mountain' ? 0 : g === 'Hill' ? 2 : g === 'Bridge' ? 3 : 1}
-                    />
-                  </div>
-                )}
-                {step && <div className="cr-area" />}
-                {b && <Building s={s} b={b} shared={!!u} />}
-                {u && <Formation s={s} u={u} beat={beat} />}
-                {step && !b && !u && <i className="cr-dot" />}
-                {(attack || n === aim || n === selected) && (
-                  <div
-                    className={`cr-halo ${n === selected ? 'chosen' : attack ? 'attack' : 'destination'}`}
-                  >
-                    {attack && <Crosshair />}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={name}
-                  title={name}
-                  data-hex={location(s, n)}
-                  aria-pressed={n === selected}
-                  onClick={(e) => {
-                    if (!e.detail || !drag.current.dragged) choose(n)
-                  }}
-                />
-              </div>
-            )
-          })}
-          {beat && (
-            <Effects key={`${beat.kind}-${beat.from}-${beat.to}-${beat.value}`} s={s} beat={beat} />
-          )}
+          <Watercourse s={s} above={top / sy} below={bottom / sy} />
+          <div
+            className="cr-map"
+            data-region={fieldType(s.mission)}
+            style={
+              {
+                width: pxw,
+                height: pxh,
+                '--hx': `${sx * 100}px`,
+                '--hy': `${sy * 97.333}px`,
+                '--tile': `${Math.min(sx * 1.03, sy * 1.22) * 100}px`,
+              } as CSSProperties
+            }
+          >
+            <Lands s={s} route={route} />
+            {s.terrain.map((g, n) => {
+              const u = at(s, n),
+                b = site(s, n),
+                p = xy(s, n)
+              const direct =
+                own?.side === 'You' &&
+                !own.fired &&
+                [u, b].some((t) => t && forecast(s, own, t) > 0)
+              const from = approaches?.get(n)
+              const step = routes.has(n)
+              const attack = !step && (direct || from !== undefined)
+              const action =
+                from === undefined
+                  ? ''
+                  : from === selected
+                    ? ' · Attack'
+                    : ` · Move to ${location(s, from)} and attack`
+              const name =
+                location(s, n) +
+                ' · ' +
+                g +
+                (b ? ` · ${b.side} ${b.kind} ${b.hp} HP` : '') +
+                (u ? ` · ${idFor(u)}` : '')
+              return (
+                <div
+                  key={location(s, n)}
+                  className="cr-cell"
+                  style={p}
+                  data-variant={(n * 19 + s.mission) % 5}
+                >
+                  {['Mountain', 'Hill', 'Forest', 'Bridge'].includes(g) && (
+                    <div className={`cr-land ${g}${u ? ' occupied' : ''}`}>
+                      {actOf(s.mission) < 4 && g !== 'Bridge' ? (
+                        <Sprite
+                          sheet="region-pieces"
+                          id={actOf(s.mission) * 4 + (g === 'Mountain' ? 0 : g === 'Hill' ? 2 : 1)}
+                        />
+                      ) : (
+                        <Sprite
+                          sheet="landforms"
+                          id={g === 'Mountain' ? 0 : g === 'Hill' ? 2 : g === 'Bridge' ? 3 : 1}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {step && <div className="cr-area" />}
+                  {b && <Building s={s} b={b} shared={!!u} />}
+                  {u && <Formation s={s} u={u} beat={beat} />}
+                  {step && !b && !u && <i className="cr-dot" />}
+                  {(attack || n === aim || n === selected) && (
+                    <div
+                      className={`cr-halo ${n === selected ? 'chosen' : attack ? 'attack' : 'destination'}`}
+                    >
+                      {attack && <Crosshair />}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={name + action}
+                    title={name + action}
+                    data-strike={from === undefined ? undefined : direct ? 'attack' : 'approach'}
+                    data-hex={location(s, n)}
+                    aria-pressed={n === selected}
+                    onClick={(e) => {
+                      if (!e.detail || !drag.current.dragged) choose(n, e.shiftKey)
+                    }}
+                  />
+                </div>
+              )
+            })}
+            {beat && (
+              <Effects
+                key={`${beat.kind}-${beat.from}-${beat.to}-${beat.value}`}
+                s={s}
+                beat={beat}
+              />
+            )}
+          </div>
         </div>
       </div>
       <div className="cr-zoom">
@@ -551,7 +450,7 @@ export function Landscape({
             const p = cell(s, selected)
             ref.current?.scrollTo(
               (p.x * pxw) / width - frame[0] / 2,
-              (p.y * pxh) / height - frame[1] / 2,
+              top + (p.y * pxh) / height - frame[1] / 2,
             )
           }}
         >
@@ -582,7 +481,7 @@ export function Landscape({
                   const p = cell(s, i)
                   ref.current?.scrollTo(
                     (p.x * pxw) / width - frame[0] / 2,
-                    (p.y * pxh) / height - frame[1] / 2,
+                    top + (p.y * pxh) / height - frame[1] / 2,
                   )
                 }}
               />

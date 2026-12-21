@@ -1,3 +1,4 @@
+import { provinceStyle } from '../battle/terrainArt'
 import { ArrowLeft, ArrowRight, BookOpen, Check, LockKeyhole, Eye, Flag } from 'lucide-react'
 import type { BattleView } from '../../adapters/wasm/battle'
 import { asset, battleId } from '../../catalog'
@@ -96,7 +97,14 @@ export function Acts({
               className="act-cover"
               data-current={selected}
               style={{
-                backgroundImage: `linear-gradient(180deg, #070e1199, #14150a05 24%, #0b1315e8 65%, #0c1415 100%), url(${asset(art).url})`,
+                ...(i < 4
+                  ? provinceStyle(
+                      i,
+                      'linear-gradient(180deg,#070e11a1,#13160d17 26%,#081519ee 66%,#101617 100%)',
+                    )
+                  : {
+                      backgroundImage: `linear-gradient(180deg, #070e1199, #14150a05 24%, #0b1315e8 65%, #0c1415 100%), url(${asset(art).url})`,
+                    }),
               }}
             >
               <div className="act-period">

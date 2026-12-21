@@ -1,3 +1,5 @@
+import { provinceStyle } from '../terrainArt'
+import { tacticalTargets, tapOrders, resolveOrders } from '../direct'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -49,7 +51,6 @@ import {
 import {
   type Order,
   type Beat,
-  act,
   replay,
   paths,
   hp,
@@ -73,6 +74,8 @@ import { acts, actOf, conditions, fieldType, extra } from './chronicle'
 import { Banners, Dispatch } from './Banners'
 import './command.css'
 import './siege.css'
+import { Standard } from '../Standard'
+import '../royal.css'
 type Modal =
   | 'recruit'
   | 'generals'
@@ -102,16 +105,22 @@ function read(m: number, l: number, fresh = false) {
   try {
     const previous = localStorage.getItem(`${key(m)}.${l}`)
     const current = localStorage.getItem(`${key(m)}.${l}.wide`)
-    const raw = current ?? previous
+    const regional = blank.state.regional ? localStorage.getItem(`${key(m)}.${l}.regional`) : null
+    const raw = regional ?? current ?? previous
     if (!raw) return blank
     const cmds = JSON.parse(raw)
     if (!Array.isArray(cmds) || cmds.length > 1800) throw Error()
-    const classic = current === null && m <= 23 && cmds.length > 0
-    const state = replay(m, l, cmds, classic)
+    const classic = regional === null && current === null && m <= 23 && cmds.length > 0
+    const earlier = blank.state.regional && regional === null && current !== null && cmds.length > 0
+    const state = replay(m, l, cmds, classic, earlier ? 'wide' : 'regional')
     return {
       state,
       orders: cmds as Order[],
-      warning: classic ? 'P7.1 save · Restart for the wide map.' : '',
+      warning: classic
+        ? 'P7.1 save · Restart for the wide map.'
+        : earlier
+          ? 'Saved layout · Restart for the new geography.'
+          : '',
     }
   } catch {
     return { ...blank, warning: 'Save unavailable. New orders will start a fresh record.' }
@@ -137,6 +146,7 @@ export function Command({
     Object.fromEntries(battles.map((b) => [b, cleared(b)])),
   )
   const [selected, select] = useState(s.units.find((u) => u.side === 'You')?.at ?? s.home)
+  const [confirmOrders, ask] = useState(false)
   const [aim, point] = useState(-1)
   const [dialog, show] = useState<Modal>(s.result ? 'result' : null)
   const [base, setBase] = useState(s.home)
@@ -160,6 +170,7 @@ export function Command({
     () => (own ? paths(s, own) : new Map<number, { cost: number; path: number[] }>()),
     [s, own],
   )
+  const approaches = useMemo(() => tacticalTargets(s, own, moves), [s, own, moves])
   const move = moves.get(aim)
   const main = site(s, base)
   const [lastLog, logged] = useState(false)
@@ -198,7 +209,7 @@ export function Command({
     if (won) setProgress({ ...progress, [next.mission]: best })
     try {
       localStorage.setItem(
-        `${key(next.mission)}.${next.level}${next.wide ? '.wide' : ''}`,
+        `${key(next.mission)}.${next.level}${next.regional ? '.regional' : next.wide ? '.wide' : ''}`,
         JSON.stringify(orders),
       )
       if (won) localStorage.setItem(`${key(next.mission)}.cleared`, String(best))
@@ -222,13 +233,21 @@ export function Command({
     play([])
     show(next.state.result ? 'result' : null)
   }
-  function issue(o: Order) {
+  function issue(input: Order | Order[]) {
     if (busy || s.result) return
     try {
-      const out = act(s, o, !quick)
-      commit(out.state, [...record.orders, o])
+      const out = resolveOrders(s, Array.isArray(input) ? input : [input], !quick)
+      const o = out.orders[out.orders.length - 1]
+      if (!o) return
+      commit(out.state, [...record.orders, ...out.orders])
       const next = out.state
-      if (o.op === 'move' || o.op === 'deploy') select(o.to)
+      if (o.op === 'attack' || o.op === 'siege')
+        select(
+          next.units.find((t) => t.id === o.id)?.at ??
+            next.units.find((t) => t.side === 'You')?.at ??
+            next.home,
+        )
+      else if (o.op === 'move' || o.op === 'deploy') select(o.to)
       else if (o.op === 'assign')
         select(next.units.find((unit) => unit.id === o.id)?.at ?? selected)
       else if (o.op === 'end' || (own && !at(next, selected)))
@@ -243,7 +262,7 @@ export function Command({
       report(err instanceof Error ? err.message : 'Order unavailable.')
     }
   }
-  function choose(n: number) {
+  function choose(n: number, preview = false) {
     if (busy) return
     if (audio) cue('select')
     report('')
@@ -252,6 +271,26 @@ export function Command({
     if (s.result) {
       show('result')
       return
+    }
+    if (own && !confirmOrders && !preview) {
+      const from = approaches.get(n)
+      if (from !== undefined) {
+        issue(tapOrders(s, own, n, from))
+        return
+      }
+      if (moves.has(n)) {
+        issue({ op: 'move', id: own.id, to: n })
+        return
+      }
+      if (u?.side === 'Enemy' || (b?.side === 'Enemy' && b.hp > 0)) {
+        point(-1)
+        report(
+          own.fired
+            ? 'Already attacked. Choose another legion.'
+            : 'Out of reach this turn. Move closer or choose another legion.',
+        )
+        return
+      }
     }
     if (
       own &&
@@ -309,34 +348,36 @@ export function Command({
   const active = s.result && dialog === 'result'
   if (dialog === 'diagram') return <WarTable back={() => show('orders')} defense={s.hold} />
   return (
-    <main className={`cr-shell${quick ? ' cr-reduced' : ''}`}>
+    <main data-court={actOf(m) + 1} className={`cr-shell${quick ? ' cr-reduced' : ''}`}>
       <div className="cr-head">
-        <button
-          type="button"
-          className="cr-round"
-          title="Campaign"
-          aria-label="Back to campaign"
-          onClick={back}
-        >
-          <ChevronLeft />
-        </button>
-        <button
-          type="button"
-          className="cr-heading"
-          disabled={busy}
-          onClick={() => {
-            view(m)
-            show('levels')
-          }}
-        >
-          <span>
-            <small>
-              Act {acts[actOf(m)].roman} · {code(m)}　·　LEVEL {l} / {levels(m)}
-            </small>
-            <b>{title(m)}</b>
-          </span>
-          <Layers3 />
-        </button>
+        <div className="royal-nameplate">
+          <button
+            type="button"
+            className="cr-round"
+            title="Campaign"
+            aria-label="Back to campaign"
+            onClick={back}
+          >
+            <Standard /> <ChevronLeft />
+          </button>
+          <button
+            type="button"
+            className="cr-heading"
+            disabled={busy}
+            onClick={() => {
+              view(m)
+              show('levels')
+            }}
+          >
+            <span>
+              <small>
+                Act {acts[actOf(m)].roman} · {code(m)}　·　LEVEL {l} / {levels(m)}
+              </small>
+              <b>{title(m)}</b>
+            </span>
+            <Layers3 />
+          </button>
+        </div>
         <button
           type="button"
           className="cr-treasury"
@@ -346,57 +387,59 @@ export function Command({
         >
           <Purse a={s.funds.You} />
         </button>
-        <div className="cr-time">
-          <Sun />
-          <span>
-            <b>
-              Turn {scene.turn} / {s.limit}
-            </b>
-            <small aria-live="polite">{phase}</small>
-          </span>
-        </div>
-        <div className="cr-actions">
-          <button
-            type="button"
-            className="cr-round cr-sound"
-            aria-label={audio ? 'Mute' : 'Enable sound'}
-            onClick={() => {
-              if (!audio) cue('select')
-              sound(!audio)
-            }}
-          >
-            {audio ? <Volume2 /> : <VolumeX />}
-          </button>
-          <button
-            type="button"
-            className="cr-round fl-generals"
-            title="Deploy a general"
-            aria-label="Deploy a general"
-            disabled={busy}
-            onClick={() => show('generals')}
-          >
-            <Crown />
-          </button>
-          <button
-            type="button"
-            className="cr-round cr-sound"
-            title="Armory"
-            aria-label="Armory"
-            disabled={busy}
-            onClick={() => show('armory')}
-          >
-            <Swords />
-          </button>
-          <button
-            type="button"
-            className="cr-round"
-            title="Orders and rules"
-            aria-label="Orders and rules"
-            disabled={busy}
-            onClick={() => show('orders')}
-          >
-            <BookOpen />
-          </button>
+        <div className="royal-clock">
+          <div className="cr-time">
+            <Sun />
+            <span>
+              <b>
+                Turn {scene.turn} / {s.limit}
+              </b>
+              <small aria-live="polite">{phase}</small>
+            </span>
+          </div>
+          <div className="cr-actions">
+            <button
+              type="button"
+              className="cr-round cr-sound"
+              aria-label={audio ? 'Mute' : 'Enable sound'}
+              onClick={() => {
+                if (!audio) cue('select')
+                sound(!audio)
+              }}
+            >
+              {audio ? <Volume2 /> : <VolumeX />}
+            </button>
+            <button
+              type="button"
+              className="cr-round fl-generals"
+              title="Deploy a general"
+              aria-label="Deploy a general"
+              disabled={busy}
+              onClick={() => show('generals')}
+            >
+              <Crown />
+            </button>
+            <button
+              type="button"
+              className="cr-round cr-sound"
+              title="Armory"
+              aria-label="Armory"
+              disabled={busy}
+              onClick={() => show('armory')}
+            >
+              <Swords />
+            </button>
+            <button
+              type="button"
+              className="cr-round"
+              title="Orders and rules"
+              aria-label="Orders and rules"
+              disabled={busy}
+              onClick={() => show('orders')}
+            >
+              <BookOpen />
+            </button>
+          </div>
         </div>
       </div>
       <section className="cr-groundview" aria-label="Tactical map">
@@ -405,6 +448,7 @@ export function Command({
           selected={selected}
           aim={aim}
           routes={busy || s.result ? new Map() : moves}
+          approaches={confirmOrders || busy ? undefined : approaches}
           choose={choose}
           busy={busy}
           beat={beat}
@@ -453,140 +497,143 @@ export function Command({
         )}
       </section>
       <div className="cr-command">
-        <button
-          type="button"
-          className="cr-id"
-          disabled={busy}
-          onClick={() => show('reports')}
-          title="Inspect hex"
-        >
-          {officer ? (
-            <Sprite sheet="captains" id={unit.general} />
-          ) : unit ? (
-            <Sprite id={unit.slots[0].kind} />
-          ) : building ? (
-            <Sprite
-              sheet="citadels"
-              id={[
-                'City',
-                'Town',
-                'Camp',
-                'Fort',
-                'Tower',
-                'Wall',
-                'Mine',
-                'Timber',
-                'Dock',
-              ].indexOf(building.kind)}
-            />
-          ) : (
-            <MapIcon />
-          )}
-          <span>
-            <small>
-              {location(s, selected)} · {unit?.side ?? building?.side ?? 'Terrain'}
-            </small>
-            <b>{unit ? label(unit) : (building?.kind ?? s.terrain[selected])}</b>
-            <small>
-              {unit
-                ? hp(unit) +
-                  ' HP · ' +
-                  (unit.fired ? 'Committed' : unit.spent ? 'Moved' : `${speed(unit)} MP`) +
-                  ' · R' +
-                  range(unit, s)
-                : building
-                  ? `${building.hp} / ${building.max} HP`
-                  : waterText(s.terrain[selected])}
-            </small>
-          </span>
-        </button>
-        <div className="cr-lineup">
-          {unit?.slots.map((k, i) => (
-            <button
-              key={`${i}-${k.kind}`}
-              type="button"
-              onClick={() => show('reports')}
-              title={`${arms[k.kind].name} · ${k.hp} HP · ${k.xp} XP`}
-            >
-              <Sprite id={k.kind} />
-              <i style={{ width: `${k.hp}%` }} />
-            </button>
-          ))}
-        </div>
-        <div className="cr-decision">
-          {busy ? (
-            <span>{beat.value}</span>
-          ) : aim >= 0 && own ? (
-            <>
-              {move && (
-                <button
-                  className="cr-go"
-                  type="button"
-                  onClick={() => issue({ op: 'move', id: own.id, to: aim })}
-                >
-                  <ArrowRight />
-                  <span>
-                    {structure && structure.side !== 'You' ? 'Capture' : 'Move to'}{' '}
-                    {location(s, aim)}
-                    <small>
-                      {s.terrain[aim]} · {move.cost} MP
-                    </small>
-                  </span>
-                </button>
-              )}
-              {target && controls(target)}
-              {structure && controls(structure)}
-              <button
-                type="button"
-                className="cr-round"
-                aria-label="Cancel order"
-                onClick={() => point(-1)}
-              >
-                <X />
-              </button>
-            </>
-          ) : own && officer ? (
-            <button
-              className="cr-tactic"
-              type="button"
-              title={officer.effect}
-              onClick={() => issue({ op: 'skill', id: own.id })}
-              disabled={!!own.cool || own.fired || s.funds.You.energy < 2}
-            >
-              <Crown />
-              <span>
-                {officer.skill}
-                <small>
-                  {own.boost
-                    ? 'Active'
-                    : own.cool
-                      ? `Ready in ${own.cool}`
-                      : own.fired
-                        ? 'Next turn'
-                        : `2 energy · ${officer.effect}`}
-                </small>
-              </span>
-            </button>
-          ) : own && !own.fired ? (
-            <button type="button" className="cr-tactic" onClick={() => show('generals')}>
-              <Crown />
-              <span>
-                Deploy general<small>20 gold · 1 energy</small>
-              </span>
-            </button>
-          ) : (
+        <div className="royal-unit">
+          <button
+            type="button"
+            className="cr-id"
+            disabled={busy}
+            onClick={() => show('reports')}
+            title="Inspect hex"
+          >
+            {officer ? (
+              <Sprite sheet="court-heroes" id={unit.general} />
+            ) : unit ? (
+              <Sprite id={unit.slots[0].kind} />
+            ) : building ? (
+              <Sprite
+                sheet="citadels"
+                id={[
+                  'City',
+                  'Town',
+                  'Camp',
+                  'Fort',
+                  'Tower',
+                  'Wall',
+                  'Mine',
+                  'Timber',
+                  'Dock',
+                ].indexOf(building.kind)}
+              />
+            ) : (
+              <MapIcon />
+            )}
             <span>
-              {building && canRaise
-                ? `Recruit beside this ${building.kind.toLowerCase()}.`
-                : own?.fired
-                  ? 'Select a fresh legion.'
-                  : own
-                    ? 'Choose a blue move or red target.'
-                    : building && !building.hp
-                      ? 'Move onto the ruins to capture.'
-                      : 'Select a blue legion to issue orders.'}
+              <small>
+                {location(s, selected)} · {unit?.side ?? building?.side ?? 'Terrain'}
+                {officer ? ` · ${officer.role}` : ''}
+              </small>
+              <b>{unit ? label(unit) : (building?.kind ?? s.terrain[selected])}</b>
+              <small>
+                {unit
+                  ? hp(unit) +
+                    ' HP · ' +
+                    (unit.fired ? 'Committed' : unit.spent ? 'Moved' : `${speed(unit)} MP`) +
+                    ' · R' +
+                    range(unit, s)
+                  : building
+                    ? `${building.hp} / ${building.max} HP`
+                    : waterText(s.terrain[selected])}
+              </small>
             </span>
-          )}
+          </button>
+          <div className="cr-lineup">
+            {unit?.slots.map((k, i) => (
+              <button
+                key={`${i}-${k.kind}`}
+                type="button"
+                onClick={() => show('reports')}
+                title={`${arms[k.kind].name} · ${k.hp} HP · ${k.xp} XP`}
+              >
+                <Sprite id={k.kind} />
+                <i style={{ width: `${k.hp}%` }} />
+              </button>
+            ))}
+          </div>
+          <div className="cr-decision">
+            {busy ? (
+              <span>{beat.value}</span>
+            ) : aim >= 0 && own ? (
+              <>
+                {move && (
+                  <button
+                    className="cr-go"
+                    type="button"
+                    onClick={() => issue({ op: 'move', id: own.id, to: aim })}
+                  >
+                    <ArrowRight />
+                    <span>
+                      {structure && structure.side !== 'You' ? 'Capture' : 'Move to'}{' '}
+                      {location(s, aim)}
+                      <small>
+                        {s.terrain[aim]} · {move.cost} MP
+                      </small>
+                    </span>
+                  </button>
+                )}
+                {target && controls(target)}
+                {structure && controls(structure)}
+                <button
+                  type="button"
+                  className="cr-round"
+                  aria-label="Cancel order"
+                  onClick={() => point(-1)}
+                >
+                  <X />
+                </button>
+              </>
+            ) : own && officer ? (
+              <button
+                className="cr-tactic"
+                type="button"
+                title={officer.effect}
+                onClick={() => issue({ op: 'skill', id: own.id })}
+                disabled={!!own.cool || own.fired || s.funds.You.energy < 2}
+              >
+                <Crown />
+                <span>
+                  {officer.skill}
+                  <small>
+                    {own.boost
+                      ? 'Active'
+                      : own.cool
+                        ? `Ready in ${own.cool}`
+                        : own.fired
+                          ? 'Next turn'
+                          : `2 energy · ${officer.effect}`}
+                  </small>
+                </span>
+              </button>
+            ) : own && !own.fired ? (
+              <button type="button" className="cr-tactic" onClick={() => show('generals')}>
+                <Crown />
+                <span>
+                  Deploy general<small>20 gold · 1 energy</small>
+                </span>
+              </button>
+            ) : (
+              <span>
+                {building && canRaise
+                  ? `Recruit beside this ${building.kind.toLowerCase()}.`
+                  : own?.fired
+                    ? 'Select a fresh legion.'
+                    : own
+                      ? 'Choose a blue move or red target.'
+                      : building && !building.hp
+                        ? 'Move onto the ruins to capture.'
+                        : 'Select a blue legion to issue orders.'}
+              </span>
+            )}
+          </div>
         </div>
         <div className="cr-execute">
           {busy ? (
@@ -670,7 +717,19 @@ export function Command({
                 </button>
               ))}
             </div>
-            <h2>{title(looking)}</h2>
+            {actOf(looking) < 4 ? (
+              <div
+                className="field-banner"
+                style={provinceStyle(
+                  actOf(looking),
+                  'linear-gradient(90deg,#0d1417d9,transparent)',
+                )}
+              >
+                <h2>{title(looking)}</h2>
+              </div>
+            ) : (
+              <h2>{title(looking)}</h2>
+            )}
             <p>{missions[looking][3]}</p>
             <Dispatch mission={looking} />
             <div className="cr-picker">
@@ -756,10 +815,21 @@ export function Command({
             {wave(s) ? ` Enemy reserves arrive on turn ${waveTurn(s)}.` : ''}
           </p>
           <p>
-            Blue troops are yours. Teal allies and red enemies act after you. Pick a blue legion,
-            choose a hex, then confirm the order below. Select a target twice to inspect it. A
-            legion may move then attack.
+            Choose a blue legion. Tap a marked enemy or building to approach and attack. A blue dot
+            moves the legion immediately. If a garrison protects a building, the troops are targeted
+            first. Hold Shift and click to preview a single step or choose a layer in range.
           </p>
+          <label className="confirm-orders">
+            <input
+              type="checkbox"
+              checked={confirmOrders}
+              onChange={(e) => {
+                ask(e.target.checked)
+                point(-1)
+              }}
+            />
+            Confirm each move and attack
+          </label>
           <div className="cr-menu">
             <button type="button" onClick={() => show('generals')}>
               <Crown />

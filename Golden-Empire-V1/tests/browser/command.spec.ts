@@ -22,7 +22,7 @@ test('B10 recruits, deploys a general, trades naval fire and resumes on a new tu
   await page.reload()
   await expect(page.locator('[data-hex="A5"]')).toHaveAttribute('aria-label', /Mya Hnin/)
   await page.locator('[data-hex="I4"]').click()
-  await page.locator('[data-hex="J6"]').click()
+  await page.locator('[data-hex="J6"]').click({ modifiers: ['Shift'] })
   await expect(page.locator('.cr-strike')).toContainText('Return fire')
   await page.locator('.cr-strike').click()
   await click('End turn')
@@ -48,7 +48,7 @@ test('field controls fit a phone and allow movement', async ({ page }) => {
   await expect(page.locator('.cr-map')).toBeVisible()
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
   await page.locator('[data-hex="C3"]').click()
-  await page.locator('.cr-go').click()
+  await expect(page.locator('.cr-go')).toHaveCount(0)
   await expect(page.locator('.cr-id')).toContainText('C3')
   await page.getByRole('button', { name: 'Recruit', exact: true }).click()
   await page.locator('.cr-choice').first().click()
@@ -64,7 +64,7 @@ test('breaching P5 still requires occupation, then level two opens with a larger
   page,
 }) => {
   const routes: Record<string, string> = JSON.parse(
-    readFileSync('tests/integration/field-routes.json', 'utf8'),
+    readFileSync('tests/integration/wide-routes.json', 'utf8'),
   )
   const beforeCapture = routes['10/1'].split(' ').slice(0, -1).map(decode)
   await page.addInitScript((orders) => {
@@ -74,7 +74,7 @@ test('breaching P5 still requires occupation, then level two opens with a larger
   await page.goto('/?act=3&field=B10')
   await expect(page.locator('[data-hex]')).toHaveCount(153)
   await page.locator('[data-hex="M6"]').click()
-  await page.locator('[data-hex="P5"]').click()
+  await page.locator('[data-hex="P5"]').click({ modifiers: ['Shift'] })
   await expect(page.locator('.cr-go')).toContainText('Capture P5')
   await page.locator('.cr-go').click()
   await expect(page.getByRole('heading', { name: 'Victory' })).toBeVisible()
@@ -124,9 +124,70 @@ test('a cannon volley collapses the wall and persists its ruins', async ({ page 
   await page.goto('/?act=5&field=B23')
   await page.locator('[data-hex="L5"]').click()
   await page.locator('[data-hex="O3"]').click()
-  await page.locator('.cr-strike').filter({ hasText: 'Siege Wall' }).click()
+  await expect(page.locator('.cr-strike')).toHaveCount(0)
   await expect(page.locator('.fl-collapse')).toBeAttached()
   await expect(page.locator('.cr-effects')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
+})
+
+test('all five acts show their own painting and matching commander controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 810 })
+  const art = new Set<string>()
+  for (const [i, mission] of ['B01', 'B06', 'B10', 'B14', 'B23'].entries()) {
+    await page.goto(`/?field=${mission}`)
+    const field = page.locator(`.cr-shell[data-court="${i + 1}"]`)
+    await expect(field.locator('.royal-waters')).toBeVisible()
+    await expect(field.locator('.cr-id .court-heroes')).toBeInViewport()
+    await expect(field.locator('.cr-map .regalia').first()).toBeVisible()
+    await expect(field.getByRole('button', { name: 'End turn', exact: true })).toBeInViewport()
+    art.add(
+      await field.locator('.royal-panorama').evaluate((el) => {
+        const css = getComputedStyle(el)
+        return css.backgroundImage + css.backgroundPosition
+      }),
+    )
+    expect(
+      await page.evaluate(() => [document.body.scrollWidth, document.body.scrollHeight]),
+    ).toEqual([1440, 810])
+  }
+  expect(art.size).toBe(5)
+})
+
+test('a single enemy tap moves D5 into range of G3, fires once and reloads both orders', async ({
+  page,
+}) => {
+  await page.goto('/?field=B04')
+  const cell = (id: string) => page.locator(`[data-hex="${id}"]`)
+  await cell('D5').click()
+  await expect(cell('G3')).toHaveAttribute('data-strike', 'approach')
+  await cell('G3').click()
+  await expect(page.locator('.cr-go, .cr-strike')).toHaveCount(0)
+  await expect(cell('E5')).toHaveAttribute('aria-label', /Min Htet/)
+  const read = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
+    )
+  const orders = await read()
+  expect(orders.map((a: { op: string }) => a.op)).toEqual(['move', 'attack'])
+  const label = await cell('G3').getAttribute('aria-label')
+  await cell('G3').click()
+  expect(await read()).toEqual(orders)
+  await page.reload()
+  await expect(cell('E5')).toHaveAttribute('aria-label', /Min Htet/)
+  expect(await cell('G3').getAttribute('aria-label')).toEqual(label)
+})
+
+test('direct attacks on the phone skip movement when the target is already in range', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?field=B04')
+  const target = page.locator('[data-hex="F5"]')
+  await expect(target).toHaveAttribute('data-strike', 'attack')
+  await target.click()
+  const orders = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
+  )
+  expect(orders).toEqual([expect.objectContaining({ op: 'attack' })])
 })

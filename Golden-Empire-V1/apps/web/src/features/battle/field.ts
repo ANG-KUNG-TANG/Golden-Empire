@@ -1,3 +1,5 @@
+import { actOf } from './command/chronicle'
+import { waterway, pathRoad, companyIcon } from './terrainArt'
 import maps from '../../../../../content/campaigns/B01-board.json'
 import { clamp, smooth, impact } from './playback'
 import type { Battle, Unit, BattleView } from '../../adapters/wasm/battle'
@@ -62,6 +64,49 @@ export function center(n: number) {
     y: height / 2 + (row - 2.5) * hexHeight * 0.75,
   }
 }
+type Sheet = HTMLImageElement | HTMLCanvasElement
+export type BattleArt = Record<
+  'landforms' | 'citadels' | 'companies' | 'regional' | 'opponents',
+  Sheet
+>
+
+// Apply the enemy palette once. Per-soldier filters otherwise run on every animation frame.
+export function enemyColors(source: HTMLImageElement): Sheet {
+  const canvas = document.createElement('canvas')
+  canvas.width = source.naturalWidth
+  canvas.height = source.naturalHeight
+  const c = canvas.getContext('2d')
+  if (!c) return source
+  // Swap blue cloth for scarlet without tinting skin, gold or stone.
+  c.drawImage(source, 0, 0)
+  const pixels = c.getImageData(0, 0, canvas.width, canvas.height),
+    rgba = pixels.data
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (!rgba[i + 3]) continue
+    const blue = Math.max(0, rgba[i + 2] - Math.max(rgba[i], rgba[i + 1]))
+    rgba[i] += blue * 1.7
+    rgba[i + 1] -= blue * 0.32
+    rgba[i + 2] -= blue * 1.27
+  }
+  c.putImageData(pixels, 0, 0)
+  return canvas
+}
+
+function stamp(
+  c: Context,
+  sheet: Sheet,
+  cols: number,
+  id: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const sw = sheet.width / cols,
+    sh = sheet.height / cols
+  c.drawImage(sheet, sw * (id % cols), sh * Math.floor(id / cols), sw, sh, x - w / 2, y - h, w, h)
+}
+
 export type Markers = {
   north: Battle['north']
   linked: string[]
@@ -113,95 +158,53 @@ function destination(c: Context, x: number, y: number, text: string) {
 
 // Retain the terrain and route between frames. Only redraw when the order,
 // camera resolution or art changes.
-export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers) {
+export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers, art?: BattleArt) {
   const { units, options, busy, target } = marks
   const board = maps[marks.mission]
+  const region = actOf(marks.mission + 1)
+  const local = region >= 0 && region < 4
   const terrain = board.terrain.join('').split('')
   c.clearRect(0, 0, width, height)
   const reachable = new Set(busy ? [] : options?.moves.map((m) => m.path.at(-1)))
   c.lineJoin = 'round'
   c.lineCap = 'round'
-  if (marks.mission === 9) {
-    // Keep the current within the six river hexes. Draw both crossings on their centers.
-    const bank = (y: number) =>
-      500 - 18 * Math.cos(((y - center(4).y) * Math.PI) / 58.5) + 3 * Math.sin(y / 14)
-    const river = Array.from({ length: 100 }, (_, j) => j * 5 - 20).flatMap((y) => [bank(y), y])
-    for (const [tone, size] of [
-      ['#493d24', 87],
-      ['#b89652', 82],
-      ['#a0cbb4', 74],
-      ['#3b787b', 69],
-      ['#306a77', 54],
-      ['#265a6a', 29],
-    ] as const)
-      line(c, river, tone, size)
-    for (let j = 0; j < 120; j++) {
-      const y = j * 3.83,
-        offset = 27 * Math.sin(j * 257)
-      line(
+  if (terrain.includes('r')) {
+    const road = terrain
+      .flatMap((tile, n) => (tile === 'r' || tile === 'b' ? [center(n)] : []))
+      .sort((a, b) => a.x - b.x)
+    if (road.length > 1) {
+      const first = road[0],
+        last = road[road.length - 1]
+      const end = terrain.findIndex((t, i) => t === 'o' && i % 9 === 8 && center(i).x > last.x)
+      pathRoad(
         c,
-        [bank(y) + offset, y, bank(y + 2) + offset + 5, y + 1, bank(y + 3) + offset + 9, y],
-        j % 2 ? '#d6fff057' : '#c3e4d040',
-        1.2,
+        [{ x: 0, y: first.y + 31 }, ...road, end >= 0 ? center(end) : { x: width, y: last.y + 13 }],
+        marks.mission + 7,
+        11,
       )
-      if (j % 4 === 0) {
-        const x = bank(y) + (j % 8 === 0 ? 42 : -42)
-        oval(c, x, y, 4 + (j % 3), 2 + (j % 3), '#715e32', '#d2b278', 0.7)
-        line(
-          c,
-          [x - 3, y, x - 6, y - 5, x, y, x + 1, y - 9, x + 1, y, x + 5, y - 5],
-          '#535721',
-          1.3,
-        )
+    }
+  }
+  const stream = terrain.flatMap((tile, n) => {
+    if (tile !== 'w' && tile !== 'b') return []
+    const { x, y } = center(n)
+    return [{ x: x + (Math.floor(n / 9) % 2 ? -15 : 15), y }]
+  })
+  if (stream.length > 1) {
+    waterway(c, stream, width, 0, height, marks.mission + 1)
+    for (const [n, tile] of terrain.entries()) {
+      if (tile !== 'b') continue
+      const { x, y } = center(n)
+      if (art) {
+        c.save()
+        c.translate(x, y)
+        c.rotate(0.32)
+        stamp(c, art.landforms, 2, 3, 0, 45, 122, 100)
+        c.restore()
+      } else {
+        for (let i = -6; i <= 6; i++)
+          line(c, [x + 8 * i, y - 13, x + 8 * i, y + 13], i % 2 ? '#b6793d' : '#efba75', 7)
       }
-    }
-    for (const n of [4, 22]) {
-      const { x, y } = center(n)
-      for (let i = -6; i <= 6; i++)
-        line(c, [x + i * 8, y - 14, x + i * 8, y + 14], i % 2 ? '#aa733e' : '#d8a65b', 7)
-      for (const k of [-15, 15]) line(c, [x - 52, y + k, x + 52, y + k], '#482819', 3)
-      destination(c, x, y + 23, `${coord(n)} · Ford`)
-    }
-  }
-  if (marks.mission === 14 || marks.mission === 18) {
-    const river = Array.from({ length: 6 }, (_, i) =>
-      center((marks.mission === 18 ? 4 : 3) + i * 9),
-    )
-    const points = [river[0].x, -5, ...river.flatMap((p) => [p.x, p.y]), river[5].x, height + 5]
-    line(c, points, '#534b28', 80)
-    line(c, points, '#71acad', 72)
-    line(c, points, '#217478', 64)
-    for (const n of marks.mission === 18 ? [22, 40] : [21, 39]) {
-      const { x, y } = center(n)
-      for (let j = -6; j <= 6; j++)
-        line(c, [x + 8 * j, y - 15, x + 8 * j, y + 15], j % 2 ? '#bb8648' : '#d7b170', 7)
-      for (const dy of [-15, 15]) line(c, [x - 52, y + dy, x + 52, y + dy], '#482819', 3)
-    }
-  }
-  if (marks.mission === 2) {
-    const bank = (y: number) =>
-      500 - 25 * Math.cos(((y - center(4).y) / (hexHeight * 0.75)) * Math.PI)
-    const river = Array.from({ length: 111 }, (_, j) => j * 5 - 50).flatMap((y) => [bank(y), y])
-    for (const [stroke, w] of [
-      ['#594529', 103],
-      ['#ccab66', 94],
-      ['#97d4bb', 86],
-      ['#427f83', 79],
-      ['#2d6874', 64],
-    ] as const)
-      line(c, river, stroke, w)
-    for (let j = 0; j < 100; j++) {
-      const y = j * 4.55,
-        x = bank(y) + Math.sin(j * 23) * 28
-      line(c, [x, y, x + 5, y - 1, x + 9, y], '#cdf2dd70', 1)
-    }
-    const { x, y } = center(22)
-    for (let i = -7; i <= 7; i++)
-      line(c, [x + i * 8, y - 16, x + i * 8, y + 16], i % 2 ? '#ab7138' : '#d19b55', 7)
-    for (const k of [-17, 17]) line(c, [x - 59, y + k, x + 59, y + k], '#4b2a17', 4)
-    if (atlas.naturalWidth) {
-      const d = atlas.naturalWidth / 2
-      c.drawImage(atlas, d, d, d, d, 824, 126, 92, 83)
+      if (marks.mission === 9) destination(c, x, y + 23, `${coord(n)} · Ford`)
     }
   }
   for (let n = 0; n < terrain.length; n++) {
@@ -209,13 +212,13 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
     c.strokeStyle = '#34290850'
     c.lineWidth = 1.45
     c.stroke()
-    c.strokeStyle = '#fffcd664'
+    c.strokeStyle = '#fff1c284'
     c.lineWidth = 0.74
     c.stroke()
     if (reachable.has(n)) {
-      c.fillStyle = '#0b7f9959'
+      c.fillStyle = '#0b7f9935'
       c.fill()
-      c.strokeStyle = '#b3ffffbd'
+      c.strokeStyle = '#b3ffff88'
       c.lineWidth = 1.25
       c.stroke()
     }
@@ -231,7 +234,19 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
   for (const [n, tile] of terrain.entries()) {
     const { x, y } = center(n)
     const occupied = units.some((u) => u.hp > 0 && u.at === n)
-    if (tile === 'm') {
+    if (tile === 'm' && art) {
+      stamp(
+        c,
+        local ? art.regional : art.landforms,
+        local ? 4 : 2,
+        local ? region * 4 : 0,
+        x,
+        y + 22,
+        occupied ? 66 : 102,
+        occupied ? 53 : 80,
+      )
+      destination(c, x, y + 25, 'Ridge · 3')
+    } else if (tile === 'm') {
       c.save()
       c.translate(x, y + 6)
       for (const [dx, dy, peak] of [
@@ -278,7 +293,9 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       }
       destination(c, x, y + 22, marks.north.depot ? 'D2 · Empty' : 'D2 · +3')
     }
-    if (tile === 't' && atlas.naturalWidth) {
+    if (tile === 't' && art && !marks.north.breached) {
+      stamp(c, art.citadels, 3, 3, x, y + 16, 94, 78)
+    } else if (tile === 't' && atlas.naturalWidth) {
       const s = atlas.naturalWidth / 2
       c.save()
       if (marks.north.breached) c.globalAlpha = 0.55
@@ -302,7 +319,18 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       const h = w * (hill ? 0.59 : palm ? 0.84 : 0.81)
       const dx = occupied ? 23 : 0
       shadow(c, x + dx + 3, y + 10, w * 0.51, h * 0.188)
-      if (atlas.naturalWidth) {
+      if (art) {
+        stamp(
+          c,
+          local ? art.regional : art.landforms,
+          local ? 4 : 2,
+          (local ? region * 4 : 0) + (hill ? 2 : 1),
+          x + dx,
+          y + 20,
+          w,
+          h * 1.08,
+        )
+      } else if (atlas.naturalWidth) {
         const s = atlas.naturalWidth / 2
         c.drawImage(atlas, hill ? s : 0, palm ? s : 0, s, s, x + dx - w * 0.5, y + 20 - h, w, h)
       } else {
@@ -316,7 +344,13 @@ export function paintGround(c: Context, atlas: HTMLImageElement, marks: Markers)
       oval(c, x, y + offset, 6.2, 5.25, 'transparent', '#ccffffb0', 0.9)
     }
     const site = units.find((u) => u.kind === 'Site' && u.hp && u.at === n)
-    if (site && atlas.naturalWidth) {
+    if (art && (site || tile === 'o') && tile !== 't') {
+      const city = board.goals.includes(n) && n % 9 >= 6
+      const scale = occupied && !site ? 0.65 : 1
+      if (city && local)
+        stamp(c, art.regional, 4, region * 4 + 3, x, y + 21, scale * 105, scale * 83)
+      else stamp(c, art.citadels, 3, city ? 0 : 1, x, y + 21, scale * 101, scale * 88)
+    } else if (site && atlas.naturalWidth && tile !== 't') {
       const s = atlas.naturalWidth / 2
       c.drawImage(atlas, s, s, s, s, x - 37, y - 44, 74, 63)
     }
@@ -501,7 +535,60 @@ function animate(u: Unit, pose: Pose, time: number) {
   return { x, y, u: { ...u, hp }, m }
 }
 
-export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number) {
+// Each rank advances separately, preserving the move, recoil and impact times of the story animation.
+
+function company(c: Context, art: BattleArt, u: Unit, m: Motion, mission: number) {
+  const leader = u.id === 'bayin' || u.id === 'king',
+    horse = u.kind === 'U05',
+    tusk = u.kind === 'U06'
+  const royal = horse || tusk || leader
+  const id = companyIcon(u.kind, leader)
+
+  shadow(c, 1, 8, 39, 12)
+  oval(c, 0, 6, 35, 10, u.enemy ? '#751b13ed' : '#143e66ed', u.enemy ? '#fb9b7e' : '#8edcff', 1.5)
+  c.save()
+  c.scale(m.direction, 1)
+  const sheet = u.enemy ? art.opponents : art.companies
+  const mount = horse || tusk
+  const rank = royal || id === 6 || id === 9 ? [0] : [-1, 1, 0]
+  for (const i of rank) {
+    const step = m.walk * Math.sin(m.stride + i * 1.2)
+    const h = mount ? 82 : leader ? 72 : id === 6 || id === 9 ? 82 : 54
+    const advance = (1 - 0.28 * Math.abs(i)) * m.attack
+    const size = sheet.width / 4
+    c.drawImage(
+      sheet,
+      size * (id % 4),
+      size * Math.floor(id / 4),
+      size,
+      size,
+      i * 22 + step * 1.4 + advance * (id === 6 ? -5 : 9) - h / 2,
+      (id === 6 || id === 9 ? 21 : 12) - Math.abs(i) * 9 - 2 * Math.abs(step) - advance * 3 - h,
+      h,
+      h,
+    )
+  }
+  c.restore()
+  c.save()
+  c.scale(u.enemy ? -1 : 1, 1)
+  c.translate(-29, 0)
+  standard(
+    c,
+    m.time,
+    u.enemy,
+    leader,
+    false,
+    mission === 16 && !u.enemy && tusk,
+    mission >= 18 && u.enemy,
+  )
+  if (leader && u.kit.includes('W09')) {
+    c.translate(51, -8)
+    standard(c, m.time, false, true, true)
+  }
+  c.restore()
+  return true
+}
+export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number, art?: BattleArt) {
   c.clearRect(0, 0, width, height)
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -545,19 +632,20 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       }
       c.globalAlpha = 1
     }
-    if (u.kind !== 'Site')
-      formation(
-        c,
-        u.id,
-        u.enemy,
-        m,
-        u.kind,
-        u.kit,
-        marks.mission === 16,
-        marks.mission >= 18 && u.enemy,
-        u.reload > 0,
-      )
-    else if (marks.mission === 16) {
+    if (u.kind !== 'Site') {
+      if (!art || !company(c, art, u, m, marks.mission))
+        formation(
+          c,
+          u.id,
+          u.enemy,
+          m,
+          u.kind,
+          u.kit,
+          marks.mission === 16,
+          marks.mission >= 18 && u.enemy,
+          u.reload > 0,
+        )
+    } else if (marks.mission === 16) {
       c.translate(32, 0)
       c.scale(0.68, 0.68)
       standard(c, time, false, false, false, true)
@@ -571,7 +659,7 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
       badge(
         c,
         x,
-        y - 47,
+        art && u.kind !== 'Site' && !marks.linked.includes(u.id) && !u.reload ? y + 20 : y - 47,
         u,
         !marks.busy && marks.actor === u.id,
         !marks.busy && !!marks.options?.attacks.some((a) => a.target === u.id),
@@ -580,6 +668,13 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number)
   if (beat?.type === 'attack') {
     const a = center(beat.actor.at),
       b = center(beat.victim.at)
+    if (p < 0.32) {
+      c.save()
+      c.globalAlpha = 1 - p / 0.32
+      c.setLineDash([15, 7])
+      oval(c, b.x, b.y, 51 - p * 57, 32 - p * 34, 'transparent', '#ffe395', 2.4)
+      c.restore()
+    }
     c.save()
     if (beat.actor.kind === 'U04' && p > 0.16 && p < impact) {
       const t = (p - 0.16) / (impact - 0.16)

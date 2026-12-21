@@ -30,6 +30,7 @@ export type Company = {
 }
 export type Army = { gold: number; wood: number; energy: number }
 export type Theater = {
+  regional?: boolean
   wide: boolean
   mission: number
   level: number
@@ -439,10 +440,15 @@ function watercourse(m: number, l: number, h: number, w: number) {
   }
   return line
 }
-export function makeField(m: number, l: number, classic = false): Theater {
+export function makeField(
+  m: number,
+  l: number,
+  classic = false,
+  edition: 'wide' | 'regional' = 'regional',
+): Theater {
   if (!levels(m) || l < 1 || l > levels(m) || !Number.isInteger(l))
     throw Error('Unknown battle level')
-  if (!classic || m > 23) return wideField(m, l)
+  if (!classic || m > 23) return wideField(m, l, edition === 'regional' && actOf(m) < 4)
   const w = 10 + l + Math.floor(m / 10),
     h = 7 + 2 * Math.floor((l - 1) / 3),
     r = Math.floor(h / 2),
@@ -553,14 +559,19 @@ export function makeField(m: number, l: number, classic = false): Theater {
 
 // The relief routes share a measured river centreline. Protect the two roads
 // and avoid placing buildings over navigable water, regardless of the bend.
-function wideField(m: number, l: number): Theater {
+function wideField(m: number, l: number, regional: boolean): Theater {
+  // Only fresh battles use the new geography. Previous journals must keep their original coordinates.
+  const province = regional ? actOf(m) : -1
+  const delta = province === 1,
+    highlands = province === 3
+  const slope = (m + l) % 2 === 0 ? 1 : -1
   const region = fieldType(m)
-  const sea = region === 'Estuary'
+  const sea = region === 'Estuary' || (delta && [7, 9].includes(m))
   const ridge = region === 'Mountain pass'
   const capital = region === 'Walled capital'
   const e = era(m)
   const w = 15 + l + (m % 3) + Number(l >= 5) * 2 + Number(capital)
-  const h = 9 + 2 * Math.floor((l - 1) / 3) + Number(sea) * 2
+  const h = 9 + 2 * Math.floor((l - 1) / 3) + Number(sea) * 2 + Number(highlands) * 2
   const r = Math.floor((h - 1 - (sea ? 2 : 0)) / 2)
   const river = watercourse(m, l, h, w).map((x) =>
     Math.max(6, Math.min(w - 8, x + ((m + l) % 3) - 1)),
@@ -571,9 +582,12 @@ function wideField(m: number, l: number): Theater {
     ([4, 5, 17, 21, 22, 25].includes(m) && (l === 1 || l === levels(m)))
   const army = () => ({ gold: 190 + l * 10, wood: 115, energy: 9 + Math.floor(l / 2) })
   const pos = (x: number, y: number) => x + y * w
-  const road = (m + l) % 2 ? r - 2 : r + 2
+  const road = r + slope * (highlands ? 3 : 2)
+  const west = regional && !hold && m !== 10 ? r + (delta ? 2 : 1) * slope : r
+  const east = regional ? r - slope * (highlands || province === 0 ? 2 : 1) : r
   const bank = h - 1 - (sea ? 2 : 0)
   const s: Theater = {
+    regional,
     wide: true,
     mission: m,
     level: l,
@@ -589,8 +603,8 @@ function wideField(m: number, l: number): Theater {
       ? 6 + Math.floor(w / 5) + Number(ridge)
       : 6 + Math.ceil(w * 0.55) + l + Number(capital) + Number(ridge),
     hold,
-    home: pos(1, r),
-    target: pos(w - 2, r),
+    home: pos(1, west),
+    target: pos(w - 2, east),
     targets: [],
     commander: 0,
     funds: { You: army(), Ally: army(), Enemy: army() },
@@ -624,14 +638,35 @@ function wideField(m: number, l: number): Theater {
     s.structures.push({ at: n, side, kind, hp: max, max })
     return n
   }
-  build(1, r, 'City', 'You')
-  build(w - 2, r, 'City', 'Enemy')
+  if (regional) {
+    // Forest belts at Toungoo, low rice dikes along the delta, sandstone
+    // ridges around Ava and two steep passes in the eastern mountains.
+    for (let y = 0; y <= bank; y++)
+      for (let x = 0; x < w; x++) {
+        const i = pos(x, y)
+        if (x === river[y] || y === road || y === r) continue
+        const band = (x + Math.floor(y / 2) + l + m) % 7
+        if (province === 0 && band < 2) s.terrain[i] = 'Forest'
+        if (delta && y > 0 && y < bank) {
+          if (s.terrain[i] === 'Mountain') s.terrain[i] = 'Plain'
+          if (band === 2 || band === 3) s.terrain[i] = 'Hill'
+        }
+        if (province === 2 && (x === 3 || x === w - 7) && Math.abs(y - r) > 1)
+          s.terrain[i] = band % 3 === 0 ? 'Mountain' : 'Hill'
+        if (highlands && (x === 4 || x === w - 6) && Math.abs(y - r) > 1)
+          s.terrain[i] = band % 4 === 0 ? 'Hill' : 'Mountain'
+        if ((x <= 3 || x >= w - 3) && Math.abs(y - r) < 3 && s.terrain[i] === 'Mountain')
+          s.terrain[i] = 'Plain'
+      }
+  }
+  build(1, west, 'City', 'You')
+  build(w - 2, east, 'City', 'Enemy')
   for (const [x, faction] of [
     [1, 'You'],
     [w - 2, 'Enemy'],
   ] as const) {
-    build(x, 1, 'Mine', faction)
-    build(x, bank - 1, 'Timber', faction)
+    build(regional && faction === 'You' ? 2 : x, 1, 'Mine', faction)
+    build(regional && faction === 'Enemy' ? x - 3 : x, bank - 1, 'Timber', faction)
   }
   // Leave one navigable berth behind the opening flotilla.
   build(river[r - 1] - 1, r - 1, 'Dock', 'You')
@@ -647,9 +682,9 @@ function wideField(m: number, l: number): Theater {
   if (l > 3) build(river[bank - 1] - 2, bank - 1, 'Timber', 'Neutral')
   const wall = w - 4
   const wing = capital || l >= 4 || m === 23 ? 2 : 1
-  for (let dy = -wing; dy <= wing; dy++) build(wall, r + dy, 'Wall', 'Enemy')
-  if (capital || l >= 5) build(wall + 1, r - wing, 'Tower', 'Enemy')
-  if (l >= 5) build(wall + 1, r + wing, 'Wall', 'Enemy')
+  for (let dy = -wing; dy <= wing; dy++) build(wall, east + dy, 'Wall', 'Enemy')
+  if (capital || l >= 5) build(wall + 1, east - wing, 'Tower', 'Enemy')
+  if (l >= 5) build(wall + 1, east + wing, 'Wall', 'Enemy')
   if (hold) build(3, r - 1, 'Tower', 'You')
   s.targets = l >= 4 || m === 23 ? [town, s.target] : [s.target]
   function place(x: number, y: number, side: Side, kinds: number[], officer = -1) {
@@ -666,13 +701,13 @@ function wideField(m: number, l: number): Theater {
     return spawn(s, side, n, kinds, officer)
   }
   place(3, r, 'You', [0, 2], 0)
-  place(3, r + 2, 'You', [3])
-  place(4, r - 2, 'You', [1, 2])
+  place(3, regional && !hold ? r - 2 * slope : r + 2, 'You', [3])
+  place(4, regional && !hold ? r + 2 * slope : r - 2, 'You', [1, 2])
   place(5, r + 1, 'Ally', [1])
   if (e >= 3) place(5, r - 1, 'You', [4])
   if (e >= 20) place(4, r, 'You', [6])
   if (l >= 4) place(3, r + 1, 'You', [e >= 19 ? 5 : 0, 2])
-  s.commander = place(wall - 1, r, 'Enemy', l >= 4 ? [0, 1, 2] : [0, 2], 1).id
+  s.commander = place(wall - 1, east, 'Enemy', l >= 4 ? [0, 1, 2] : [0, 2], 1).id
   place(river[r] + 1, r, 'Enemy', [e >= 19 ? 5 : 1])
   place(wall - 2, r - 2, 'Enemy', [3])
   place(wall - 1, r + 2, 'Enemy', [e >= 3 ? 4 : 0, 1])
