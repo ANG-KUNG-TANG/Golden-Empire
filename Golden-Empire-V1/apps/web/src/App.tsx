@@ -216,7 +216,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.7.5</span>
+          <span className="build">V1 · Preview 0.7.6</span>
           <button
             type="button"
             className="icon"
@@ -339,7 +339,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.7.5</div>
+          <div className="eyebrow">Golden Empires · 0.7.6</div>
           <h2>Display</h2>
           <label>
             Reduce motion

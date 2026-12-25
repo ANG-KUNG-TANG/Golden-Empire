@@ -4,7 +4,7 @@ export const acts = [
     roman: 'I',
     title: 'The making of a commander',
     date: '1530s–1540s',
-    ids: [1, 2, 3, 24, 4],
+    ids: [1, 29, 2, 3, 24, 30, 4],
     history:
       'In 1539 Tabinshwehti took control of Lower Burma and moved his capital to Pegu. The new capital linked the Toungoo court to the coast and its commercial wealth.',
     source: 0,
@@ -13,7 +13,7 @@ export const acts = [
     roman: 'II',
     title: 'The restoration',
     date: '1550–1552',
-    ids: [5, 6, 7, 8, 9],
+    ids: [5, 31, 6, 7, 32, 8, 9],
     history:
       'The assassination of Tabinshwehti left Bayinnaung fighting to establish his authority. He secured Hanthawaddy, now Bago, and made it his capital.',
     source: 1,
@@ -22,7 +22,7 @@ export const acts = [
     roman: 'III',
     title: 'The northern kingdoms',
     date: '1553–1557',
-    ids: [10, 25, 11, 26, 12],
+    ids: [10, 25, 33, 11, 26, 34, 12],
     history:
       'Bayinnaung’s army captured Ava, also called Inwa, in 1555. The following campaigns reached the Shan states. This changed who controlled the routes north from the Irrawaddy valley.',
     source: 1,
@@ -31,7 +31,7 @@ export const acts = [
     roman: 'IV',
     title: 'Beyond the mountains',
     date: '1558',
-    ids: [14, 27, 15, 28, 17],
+    ids: [14, 27, 35, 15, 28, 36, 17],
     history:
       'Chiang Mai was a capital of Lan Na, a kingdom with its own political and religious traditions. In 1558 the city came under the control of Bayinnaung of Toungoo.',
     source: 2,
@@ -40,7 +40,7 @@ export const acts = [
     roman: 'V',
     title: 'The war of the white elephants',
     date: '1563–1569',
-    ids: [19, 20, 21, 22, 23],
+    ids: [19, 37, 20, 21, 22, 38, 23],
     history:
       'Ayutthaya submitted to Bayinnaung in 1564. Resistance resumed and his forces took the city again in 1569. The sack of the city and the displacement of families were part of the human cost of the war.',
     source: 1,
@@ -65,22 +65,50 @@ export const sources = [
 ]
 export const actOf = (id: number) => acts.findIndex((a) => a.ids.includes(id))
 export const era = (id: number) =>
-  (({ 24: 3, 25: 10, 26: 11, 27: 14, 28: 15 }) as Record<number, number>)[id] ?? id
+  (
+    ({
+      24: 3,
+      25: 10,
+      26: 11,
+      27: 14,
+      29: 1,
+      30: 3,
+      31: 5,
+      32: 7,
+      33: 10,
+      34: 11,
+      35: 14,
+      36: 15,
+      37: 19,
+      38: 22,
+      28: 15,
+    }) as Record<number, number>
+  )[id] ?? id
 export const extra: Record<number, string> = {
   24: 'The Delta Approach',
   25: 'The Chindwin Convoy',
   26: 'The Watchfires of Ava',
   27: 'The Salween Narrows',
+  29: 'Reeds at Dawn',
+  30: 'The Salt Fleet',
+  31: 'The Broken Seal',
+  32: 'The Granary Gates',
+  33: 'Mist on the Myitinge',
+  34: 'The Copper Trail',
+  35: 'The Bamboo Watch',
+  36: 'The Lacquer Wharf',
+  37: 'The Southern Causeway',
+  38: 'Bells Before Dawn',
   28: 'The Ping River Landing',
 }
 export const fieldType = (m: number) =>
-  [3, 8, 19, 23, 24, 28].includes(m)
+  [3, 8, 19, 23, 24, 28, 30, 36].includes(m)
     ? 'Estuary'
-    : [12, 14, 17, 27].includes(m)
+    : [12, 14, 17, 27, 34, 35].includes(m)
       ? 'Mountain pass'
-      : [7, 10, 25].includes(m)
+      : [7, 10, 25, 29, 33].includes(m)
         ? 'River bend'
-        : [4, 9, 11, 15, 20, 26].includes(m)
+        : [4, 9, 11, 15, 20, 26, 32, 38].includes(m)
           ? 'Walled capital'
           : 'Floodplain'
 export const weather = (m: number, l: number) =>

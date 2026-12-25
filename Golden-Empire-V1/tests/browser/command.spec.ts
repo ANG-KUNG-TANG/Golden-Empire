@@ -89,7 +89,7 @@ test('breaching P5 still requires occupation, then level two opens with a larger
   await expect(page.getByRole('button', { name: 'Campaign map · 0/4' })).toBeVisible()
 })
 
-test('assigns an officer and opens five sourced battles in each act', async ({ page }) => {
+test('assigns an officer and lists seven tactical battles in each act', async ({ page }) => {
   await page.goto('/?act=5&field=B23')
   await page.getByRole('button', { name: 'Deploy a general', exact: true }).first().click()
   await expect(page.locator('.fl-cards button')).toHaveCount(6)
@@ -102,13 +102,13 @@ test('assigns an officer and opens five sourced battles in each act', async ({ p
   await expect(page.locator('.fl-acts button')).toHaveCount(5)
   for (let i = 0; i < 5; i++) {
     await page.locator('.fl-acts button').nth(i).click()
-    await expect(page.locator('.cr-list button')).toHaveCount(5)
+    await expect(page.locator('.cr-list button')).toHaveCount(7)
     await expect(page.locator('.fl-record a')).toHaveAttribute('href', /^https:/)
   }
   await page.locator('.fl-acts button').first().click()
-  await page.locator('.cr-list button').filter({ hasText: 'B24' }).click()
+  await page.locator('.cr-list button').filter({ hasText: 'B29' }).click()
   await page.locator('.cr-stages button').first().click()
-  await expect(page.locator('.cr-heading')).toContainText('B24')
+  await expect(page.locator('.cr-heading')).toContainText('B29')
 })
 
 test('a cannon volley collapses the wall and persists its ruins', async ({ page }) => {
@@ -215,4 +215,18 @@ test('direct attacks on the phone skip movement when the target is already in ra
     JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
   )
   expect(orders).toEqual([expect.objectContaining({ op: 'attack' })])
+})
+
+test('a completed Reed ford opens the next battle in campaign order', async ({ page }) => {
+  const routes = JSON.parse(readFileSync('tests/integration/field-routes.json', 'utf8'))
+  await page.addInitScript(
+    (orders) => {
+      localStorage.setItem('golden-empires.field.v1.main.29.cleared', '5')
+      localStorage.setItem('golden-empires.field.v1.main.29.5.regional', orders)
+    },
+    JSON.stringify(routes['29/5'].split(' ').map(decode)),
+  )
+  await page.goto('/?field=B29')
+  await page.getByRole('button', { name: /Next battle · B02/ }).click({ timeout: 10000 })
+  await expect(page.locator('.cr-heading')).toContainText('B02')
 })

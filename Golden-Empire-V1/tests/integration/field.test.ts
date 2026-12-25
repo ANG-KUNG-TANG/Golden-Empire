@@ -27,9 +27,9 @@ import { acts } from '../../apps/web/src/features/battle/command/chronicle'
 import solutions from './field-routes.json'
 import { decode } from './field-orders'
 describe('field command', () => {
-  it('has a checked winning line on every level across the 25 tactical battles', () => {
+  it('has a checked winning line on every level across the 35 tactical battles', () => {
     const routes: Record<string, string> = solutions
-    expect(battles).toHaveLength(25)
+    expect(battles).toHaveLength(35)
     expect([13, 16, 18].map(levels)).toEqual([0, 0, 0])
     let total = 0
     for (const mission of battles) {
@@ -56,7 +56,7 @@ describe('field command', () => {
         total++
       }
     }
-    expect(total).toBe(146)
+    expect(total).toBe(204)
   }, 30000)
   it('enforces recruitment limits, treasury deductions, shipyards and officer uniqueness', () => {
     const s = makeField(10, 1)
@@ -156,7 +156,7 @@ describe('field command', () => {
     }
   }, 30000)
   it('covers all five acts and adjusts artillery and naval ranges to conditions', () => {
-    expect(acts.map((a) => a.ids.length)).toEqual([5, 5, 5, 5, 5])
+    expect(acts.map((a) => a.ids.length)).toEqual([7, 7, 7, 7, 7])
     expect(new Set(acts.flatMap((a) => a.ids))).toEqual(new Set(battles))
     expect(weaponRange(makeField(23, 1), 7)).toBe(4)
     expect(weaponRange(makeField(23, 4), 7)).toBe(2)

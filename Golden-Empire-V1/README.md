@@ -1,6 +1,6 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Living Armies · 0.7.5**
+**V1 · Seven battles per act · 0.7.6**
 
 [Open the 3D battlefield](http://localhost:5173/?field=B04) · [Mac installation and 3D controls](docs/P7_5.md)
 
@@ -12,7 +12,7 @@ On a fresh B04 level 1, choose Min Htet at **D5** and click the spearmen at **G3
 
 Acts I–IV have new regional campaign art, terrain, formations and tactical layouts. A battle already underway keeps its previous layout. Choose **Orders and rules → Restart** only to start that level over on the new map.
 
-[Play the Siege of Ayutthaya](http://localhost:5173/?act=5&field=B23) or choose **Battle levels** in the campaign. Select the battlefield title to explore five battles in each of five acts. The 25 tactical battles contain 146 expanding levels with different defenses, ranges and turn limits. Choose the crown to assign a general to an existing legion. Use **Recruit** at a base to raise troops or build warships. The original story and its saves are still available.
+[Play the Siege of Ayutthaya](http://localhost:5173/?act=5&field=B23) or choose **Battle levels** in the campaign. Select the battlefield title to explore seven battles in each of five acts. The 35 tactical battles contain 204 expanding levels with different defenses, ranges and turn limits. Choose the crown to assign a general to an existing legion. Use **Recruit** at a base to raise troops or build warships. The original story and its saves are still available.
 
 [Mac installation, first-turn guide and historical sources](docs/P7_2.md) · [Interactive battle rules](http://localhost:5173/?rules=1) · **Armory → Painted roster**
 
