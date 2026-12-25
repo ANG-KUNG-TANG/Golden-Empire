@@ -1,3 +1,6 @@
+import type { Studio } from './living/studio'
+import { drawSquad } from './living/ranks'
+import { course, facing, marchAt, turn } from './living/motion'
 import { actOf } from './command/chronicle'
 import { waterway, pathRoad, companyIcon } from './terrainArt'
 import maps from '../../../../../content/campaigns/B01-board.json'
@@ -471,6 +474,7 @@ function badge(c: Context, x: number, y: number, u: Unit, selected: boolean, can
 function animate(u: Unit, pose: Pose, time: number) {
   const { beat, progress: p } = pose
   let { x, y } = center(u.at)
+  let yaw = facing(u.enemy)
   const m: Motion = {
     time,
     walk: 0,
@@ -486,15 +490,13 @@ function animate(u: Unit, pose: Pose, time: number) {
   }
   let hp = u.hp
   if (beat?.type === 'move' && beat.actor.id === u.id) {
-    const t = (0.62 * p + 0.38 * smooth(p)) * (beat.path.length - 1)
-    const i = Math.min(Math.floor(t), beat.path.length - 2)
-    const a = center(beat.path[i]),
-      b = center(beat.path[i + 1])
-    m.direction = Math.sign(b.x - a.x) || m.direction
-    m.walk = clamp(Math.min(p, 1 - p) * 10)
-    m.stride = t * Math.PI * 3.5
-    x = a.x + (b.x - a.x) * (t - i)
-    y = a.y + (b.y - a.y) * (t - i)
+    const walk = marchAt(beat.path, p, center, yaw)
+    m.direction = Math.sign(Math.cos(walk.yaw)) || m.direction
+    m.walk = walk.walk
+    m.stride = walk.stride
+    x = walk.x
+    y = walk.y
+    yaw = turn(walk.yaw, yaw, smooth((p - 0.8) / 0.2))
   }
   if (beat?.type === 'attack') {
     const a = center(beat.actor.at),
@@ -510,6 +512,7 @@ function animate(u: Unit, pose: Pose, time: number) {
             0.365 * smooth((p - 0.61) / 0.33)
       x += dx * amount
       y += dy * amount
+      yaw = turn(yaw, course(a, b), smooth(p / 0.16) - smooth((p - 0.77) / 0.23))
       m.attack = p
       m.walk =
         p < 0.45
@@ -520,6 +523,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       m.slope = dy / 60
       if (u.range > 1) m.walk = 0
     } else if (beat.victim.id === u.id) {
+      if (u.id !== 'cart') yaw = turn(yaw, course(b, a), smooth(p / 0.21) - smooth((p - 0.7) / 0.3))
       if (u.id !== 'cart') m.direction = -Math.sign(dx)
       if (p >= impact) {
         hp -= beat.damage
@@ -532,7 +536,7 @@ function animate(u: Unit, pose: Pose, time: number) {
       }
     }
   }
-  return { x, y, u: { ...u, hp }, m }
+  return { x, y, u: { ...u, hp }, m, yaw }
 }
 
 // Each rank advances separately, preserving the move, recoil and impact times of the story animation.
@@ -588,7 +592,14 @@ function company(c: Context, art: BattleArt, u: Unit, m: Motion, mission: number
   c.restore()
   return true
 }
-export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number, art?: BattleArt) {
+export function paintUnits(
+  c: Context,
+  marks: Markers,
+  pose: Pose,
+  time: number,
+  art?: BattleArt,
+  studio?: Studio,
+) {
   c.clearRect(0, 0, width, height)
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -613,7 +624,7 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number,
     standard(c, time, false, false, true)
     c.restore()
   }
-  for (const { x, y, u, m } of troops) {
+  for (const { x, y, u, m, yaw } of troops) {
     c.save()
     c.translate(x, y + 5)
     c.globalAlpha = 1 - m.fall
@@ -633,7 +644,30 @@ export function paintUnits(c: Context, marks: Markers, pose: Pose, time: number,
       c.globalAlpha = 1
     }
     if (u.kind !== 'Site') {
-      if (!art || !company(c, art, u, m, marks.mission))
+      if (studio) {
+        const kind =
+          u.id === 'cart'
+            ? 8
+            : ((
+                { U03: 1, U04: 2, U05: 3, U06: 4, U07: 5, U08: 6, U09: 7 } as Record<string, number>
+              )[u.kind] ?? 0)
+        const officer = u.id === 'bayin' ? 6 : u.id === 'king' ? 7 : -1
+        const weapon = officer >= 0 && kind === 0 && u.kit.includes('W02') ? 1 : kind
+        drawSquad(studio, {
+          x,
+          y: y + 8,
+          size: 0.96,
+          yaw,
+          key: u.at,
+          officer,
+          enemy: u.enemy,
+          ally: u.id === 'ally',
+          selected: u.id === marks.actor,
+          kinds: [weapon],
+          motion: m,
+          kit: u.kit,
+        })
+      } else if (!art || !company(c, art, u, m, marks.mission))
         formation(
           c,
           u.id,

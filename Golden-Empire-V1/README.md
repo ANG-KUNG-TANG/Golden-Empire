@@ -1,6 +1,10 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Direct Orders · 0.7.4**
+**V1 · Living Armies · 0.7.5**
+
+[Open the 3D battlefield](http://localhost:5173/?field=B04) · [Mac installation and 3D controls](docs/P7_5.md)
+
+Story and tactical battles use articulated 3D soldiers, riders, elephants, cannon crews, warships and supply carts on the painted maps. Use **+** for a closer view. **3D** switches between animated models and painted units without restarting the level. Browser support for WebGL2 is required for the models. The illustrated view is available offline and on devices without 3D support.
 
 [Try a direct attack in Act I](http://localhost:5173/?field=B04) · [Mac installation and controls](docs/P7_4.md)
 

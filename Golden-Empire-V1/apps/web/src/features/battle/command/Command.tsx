@@ -455,6 +455,7 @@ export function Command({
           zoom={zoom}
           setZoom={scale}
           focus={selected}
+          still={quick}
         />
         <button
           type="button"

@@ -527,7 +527,7 @@
     width: 97px;
     height: 48px;
     left: auto;
-    right: calc(2% + 120px);
+    right: calc(2% + 160px);
   }
   .cr-shell[data-court] .cr-notice {
     bottom: calc(var(--base) + 14px);
@@ -582,7 +582,7 @@
     padding-left: 7px;
   }
   .cr-shell[data-court] .cr-mini {
-    right: calc(2% + 120px);
+    right: calc(2% + 160px);
     width: 77px;
     height: 43px;
   }

@@ -123,9 +123,33 @@ test('a cannon volley collapses the wall and persists its ruins', async ({ page 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/?act=5&field=B23')
   await page.locator('[data-hex="L5"]').click()
+  // Observe the short-lived effect before firing. A busy renderer may have
+  // finished the entire collapse before Playwright's next polling interval.
+  const observed = await page.locator('.cr-map').evaluateHandle((map) => {
+    const result = { collapse: false }
+    const watch = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (
+            node instanceof Element &&
+            (node.matches('.fl-collapse') || node.querySelector('.fl-collapse'))
+          ) {
+            result.collapse = true
+            watch.disconnect()
+            return
+          }
+        }
+      }
+    })
+    watch.observe(map, { childList: true, subtree: true })
+    return result
+  })
   await page.locator('[data-hex="O3"]').click()
   await expect(page.locator('.cr-strike')).toHaveCount(0)
-  await expect(page.locator('.fl-collapse')).toBeAttached()
+  await expect
+    .poll(async () => (await observed.jsonValue()).collapse, { timeout: 12000 })
+    .toBe(true)
+  await observed.dispose()
   await expect(page.locator('.cr-effects')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
@@ -139,7 +163,8 @@ test('all five acts show their own painting and matching commander controls', as
     const field = page.locator(`.cr-shell[data-court="${i + 1}"]`)
     await expect(field.locator('.royal-waters')).toBeVisible()
     await expect(field.locator('.cr-id .court-heroes')).toBeInViewport()
-    await expect(field.locator('.cr-map .regalia').first()).toBeVisible()
+    await expect(field.locator('.cr-map .battle-army')).toHaveAttribute('data-active', 'true')
+    await expect(field.locator('.cr-map .regalia').first()).toBeHidden()
     await expect(field.getByRole('button', { name: 'End turn', exact: true })).toBeInViewport()
     art.add(
       await field.locator('.royal-panorama').evaluate((el) => {

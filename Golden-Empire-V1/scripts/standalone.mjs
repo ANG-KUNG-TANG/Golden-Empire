@@ -118,6 +118,10 @@ writeFileSync(
   'dist/Golden_Empires_P7_4_Direct_Orders.html',
   html.replace('<head>', '<head><meta name="field-start" content="B04">'),
 )
+writeFileSync(
+  'dist/Golden_Empires_P7_5_Living_Armies.html',
+  html.replace('<head>', '<head><meta name="field-start" content="B04">'),
+)
 const rules = await build({
   root: 'apps/web',
   configFile: false,

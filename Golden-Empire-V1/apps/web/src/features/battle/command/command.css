@@ -593,8 +593,8 @@
   animation: cr-rise var(--life) ease-out forwards;
 }
 .cr-effects .hit {
-  animation-delay: 0.29s;
-  animation-duration: 0.36s;
+  animation-delay: 0.55s;
+  animation-duration: 0.5s;
   opacity: 0;
   color: #ffcb94;
   font-size: 21px;

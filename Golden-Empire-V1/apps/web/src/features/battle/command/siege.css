@@ -189,7 +189,7 @@
 }
 .fl-trail {
   stroke-dasharray: 0.28 1.1;
-  animation: fl-flight 0.39s linear both;
+  animation: fl-flight 0.3s linear both;
   filter: drop-shadow(1px 1px 2px #eb9936);
 }
 @keyframes fl-flight {
@@ -220,11 +220,11 @@
     #ec5d178c 48%,
     transparent 87%
   );
-  animation: fl-flash 0.29s 0.32s both ease-out;
+  animation: fl-flash 0.36s 0.55s both ease-out;
   mix-blend-mode: screen;
 }
 .fl-gun {
-  animation-delay: 0s;
+  animation-delay: 0.25s;
   width: calc(var(--tile) * 0.6);
   height: calc(var(--tile) * 0.6);
 }
@@ -233,7 +233,7 @@
   animation-duration: 0.79s;
 }
 .fl-slash {
-  animation: fl-flash 0.29s 0.28s both;
+  animation: fl-flash 0.34s 0.48s both;
   transform-origin: center;
   transform-box: fill-box;
 }
