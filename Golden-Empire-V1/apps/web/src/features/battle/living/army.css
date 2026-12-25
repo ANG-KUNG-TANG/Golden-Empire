@@ -1,0 +1,37 @@
+canvas.battle-army {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+.cr-map .battle-army {
+  z-index: 5;
+}
+.battle-army[data-active='false'] {
+  visibility: hidden;
+}
+.cr-map:has(.battle-army[data-active='true']) :is(.cr-ground, .cr-figures) {
+  visibility: hidden;
+}
+.cr-shell .cr-zoom .formation-mode,
+.field .zoom .formation-mode {
+  font:
+    bold 13px Inter,
+    sans-serif;
+  cursor: pointer;
+}
+.cr-shell .cr-zoom .formation-mode[aria-pressed='true'],
+.field .zoom .formation-mode[aria-pressed='true'] {
+  background: linear-gradient(#f9d994, #be8138);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #925c2d;
+  color: #301c0c;
+}
+
+.cr-map:has(.battle-army[data-active='true']) .cr-effects strong.march {
+  display: none;
+}
+.cr-map:has(.battle-army[data-active='true']) .cr-troop.spent .cr-strength {
+  filter: saturate(0.58);
+}

@@ -1,3 +1,4 @@
+import { useArmy, useFieldAnimation } from '../living/Army'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Minus, Plus, Scan, Crosshair, Flag, Crown } from 'lucide-react'
 import { paint, landscapeStyle, regimentId, regiment } from '../terrainArt'
@@ -175,6 +176,7 @@ function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
   return (
     <div
       ref={ref}
+      data-company={u.id}
       className={`cr-troop ${u.side}${u.fired ? ' spent' : ''}${garrison ? ' garrison' : ''}${move ? ' moving' : ''}`}
     >
       <i className="cr-ground" />
@@ -234,6 +236,7 @@ export function Landscape({
   zoom,
   setZoom,
   focus,
+  still,
 }: {
   s: Theater
   selected: number
@@ -245,6 +248,7 @@ export function Landscape({
   busy: boolean
   zoom: number
   setZoom: (v: number) => void
+  still: boolean
   focus: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -259,6 +263,8 @@ export function Landscape({
     pxh = Math.max(height * scale, free)
   const sx = pxw / width,
     sy = pxh / height
+  const army = useArmy()
+  useFieldAnimation({ studio: army.studio, s, beat, selected, pxw, pxh, still })
   const own = at(s, selected)
   const route = routes.get(aim)?.path ?? []
   const drag = useRef({ x: 0, y: 0, left: 0, top: 0, held: false, dragged: false })
@@ -281,10 +287,21 @@ export function Landscape({
       !beat ||
       x - el.scrollLeft < 40 ||
       x - el.scrollLeft > frame[0] - 40 ||
-      y - el.scrollTop > frame[1] - bottom - 35 ||
-      y - el.scrollTop < top + 15
-    )
-      el.scrollTo({ left: x - frame[0] / 2, top: y - frame[1] / 2, behavior: 'instant' })
+      y + top - el.scrollTop > frame[1] - bottom - 35 ||
+      y - el.scrollTop < 20
+    ) {
+      // Keep both sides of the clash visible when following a zoomed battle.
+      const a = beat ? cell(s, beat.from) : p
+      const dx = x - (a.x * pxw) / width,
+        dy = y - (a.y * pxh) / height
+      const midX = beat && Math.abs(dx) < frame[0] - 140 ? x - dx / 2 : x
+      const midY = beat && Math.abs(dy) < frame[1] - top - bottom - 70 ? y - dy / 2 : y
+      el.scrollTo({
+        left: midX - frame[0] / 2,
+        top: top + midY - frame[1] / 2,
+        behavior: 'instant',
+      })
+    }
   }, [frame, pxw, pxh, focusAt, s, width, height, beat, top, bottom])
   const idFor = (u: Company) =>
     u.side +
@@ -352,6 +369,12 @@ export function Landscape({
             }
           >
             <Lands s={s} route={route} />
+            <canvas
+              ref={army.ref}
+              data-active={!!army.studio}
+              className="battle-army"
+              data-action={beat?.kind ?? 'idle'}
+            />
             {s.terrain.map((g, n) => {
               const u = at(s, n),
                 b = site(s, n),
@@ -399,7 +422,7 @@ export function Landscape({
                   )}
                   {step && <div className="cr-area" />}
                   {b && <Building s={s} b={b} shared={!!u} />}
-                  {u && <Formation s={s} u={u} beat={beat} />}
+                  {u && <Formation s={s} u={u} beat={army.studio ? undefined : beat} />}
                   {step && !b && !u && <i className="cr-dot" />}
                   {(attack || n === aim || n === selected) && (
                     <div
@@ -434,11 +457,12 @@ export function Landscape({
         </div>
       </div>
       <div className="cr-zoom">
+        {army.button}
         <button
           type="button"
           aria-label="Zoom out"
           disabled={zoom <= 0.5}
-          onClick={() => setZoom(zoom - 0.25)}
+          onClick={() => setZoom(zoom - (zoom > 1.5 ? 0.5 : 0.25))}
         >
           <Minus />
         </button>
@@ -459,8 +483,8 @@ export function Landscape({
         <button
           type="button"
           aria-label="Zoom in"
-          disabled={zoom >= 2}
-          onClick={() => setZoom(zoom + 0.25)}
+          disabled={zoom >= 3.5}
+          onClick={() => setZoom(Math.min(3.5, zoom + (zoom >= 1.5 ? 0.5 : 0.25)))}
         >
           <Plus />
         </button>

@@ -89,7 +89,7 @@ test('breaching P5 still requires occupation, then level two opens with a larger
   await expect(page.getByRole('button', { name: 'Campaign map · 0/4' })).toBeVisible()
 })
 
-test('assigns an officer and opens five sourced battles in each act', async ({ page }) => {
+test('assigns an officer and lists seven tactical battles in each act', async ({ page }) => {
   await page.goto('/?act=5&field=B23')
   await page.getByRole('button', { name: 'Deploy a general', exact: true }).first().click()
   await expect(page.locator('.fl-cards button')).toHaveCount(6)
@@ -102,13 +102,13 @@ test('assigns an officer and opens five sourced battles in each act', async ({ p
   await expect(page.locator('.fl-acts button')).toHaveCount(5)
   for (let i = 0; i < 5; i++) {
     await page.locator('.fl-acts button').nth(i).click()
-    await expect(page.locator('.cr-list button')).toHaveCount(5)
+    await expect(page.locator('.cr-list button')).toHaveCount(7)
     await expect(page.locator('.fl-record a')).toHaveAttribute('href', /^https:/)
   }
   await page.locator('.fl-acts button').first().click()
-  await page.locator('.cr-list button').filter({ hasText: 'B24' }).click()
+  await page.locator('.cr-list button').filter({ hasText: 'B29' }).click()
   await page.locator('.cr-stages button').first().click()
-  await expect(page.locator('.cr-heading')).toContainText('B24')
+  await expect(page.locator('.cr-heading')).toContainText('B29')
 })
 
 test('a cannon volley collapses the wall and persists its ruins', async ({ page }) => {
@@ -123,9 +123,33 @@ test('a cannon volley collapses the wall and persists its ruins', async ({ page 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/?act=5&field=B23')
   await page.locator('[data-hex="L5"]').click()
+  // Observe the short-lived effect before firing. A busy renderer may have
+  // finished the entire collapse before Playwright's next polling interval.
+  const observed = await page.locator('.cr-map').evaluateHandle((map) => {
+    const result = { collapse: false }
+    const watch = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (
+            node instanceof Element &&
+            (node.matches('.fl-collapse') || node.querySelector('.fl-collapse'))
+          ) {
+            result.collapse = true
+            watch.disconnect()
+            return
+          }
+        }
+      }
+    })
+    watch.observe(map, { childList: true, subtree: true })
+    return result
+  })
   await page.locator('[data-hex="O3"]').click()
   await expect(page.locator('.cr-strike')).toHaveCount(0)
-  await expect(page.locator('.fl-collapse')).toBeAttached()
+  await expect
+    .poll(async () => (await observed.jsonValue()).collapse, { timeout: 12000 })
+    .toBe(true)
+  await observed.dispose()
   await expect(page.locator('.cr-effects')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
@@ -139,7 +163,8 @@ test('all five acts show their own painting and matching commander controls', as
     const field = page.locator(`.cr-shell[data-court="${i + 1}"]`)
     await expect(field.locator('.royal-waters')).toBeVisible()
     await expect(field.locator('.cr-id .court-heroes')).toBeInViewport()
-    await expect(field.locator('.cr-map .regalia').first()).toBeVisible()
+    await expect(field.locator('.cr-map .battle-army')).toHaveAttribute('data-active', 'true')
+    await expect(field.locator('.cr-map .regalia').first()).toBeHidden()
     await expect(field.getByRole('button', { name: 'End turn', exact: true })).toBeInViewport()
     art.add(
       await field.locator('.royal-panorama').evaluate((el) => {
@@ -190,4 +215,18 @@ test('direct attacks on the phone skip movement when the target is already in ra
     JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
   )
   expect(orders).toEqual([expect.objectContaining({ op: 'attack' })])
+})
+
+test('a completed Reed ford opens the next battle in campaign order', async ({ page }) => {
+  const routes = JSON.parse(readFileSync('tests/integration/field-routes.json', 'utf8'))
+  await page.addInitScript(
+    (orders) => {
+      localStorage.setItem('golden-empires.field.v1.main.29.cleared', '5')
+      localStorage.setItem('golden-empires.field.v1.main.29.5.regional', orders)
+    },
+    JSON.stringify(routes['29/5'].split(' ').map(decode)),
+  )
+  await page.goto('/?field=B29')
+  await page.getByRole('button', { name: /Next battle · B02/ }).click({ timeout: 10000 })
+  await expect(page.locator('.cr-heading')).toContainText('B02')
 })

@@ -205,6 +205,66 @@ export const code = (m: number) => `B${String(m).padStart(2, '0')}`
 export const levels = (m: number) => (actOf(m) < 0 ? 0 : era(m) <= 8 ? 5 : era(m) <= 17 ? 6 : 7)
 export const battles = acts.flatMap((a) => a.ids)
 export const missions: Record<number, [keyof typeof rivers, number, string, string]> = {
+  29: [
+    'Sittong',
+    18.62,
+    'Reed ford',
+    'Scouts have marked a crossing in the reeds. Send riders ahead while the archers cover the ford.',
+  ],
+  30: [
+    'Irrawaddy Delta',
+    16.54,
+    'Salt quay',
+    'The salt barges have missed the tide. Keep the quay standing while the crews unload.',
+  ],
+  31: [
+    'Sittong',
+    18.13,
+    'Courier road',
+    'Two riders carry rival orders. Hold the city until the royal seal arrives.',
+  ],
+  32: [
+    'Ayeyarwady',
+    18.78,
+    'Rice stores',
+    'The garrison has sealed the grain stores. Draw its guards to the bridge and breach the outer wall.',
+  ],
+  33: [
+    'Mytinge',
+    21.83,
+    'Mist crossing',
+    'A drumbeat carries across the water. Keep the column close until you find the enemy tower.',
+  ],
+  34: [
+    'Chindwin',
+    22.39,
+    'Copper pass',
+    'The miners have fled down the pass. Defend the road behind them against mounted raiders.',
+  ],
+  35: [
+    'Salween',
+    18.55,
+    'Bamboo ridge',
+    'Signal fires flank the high road. Hold the foothill settlement while the guides return.',
+  ],
+  36: [
+    'Ping',
+    18.49,
+    'River wharf',
+    'The enemy has chained the landing. Clear the river with warships and send troops around the palisade.',
+  ],
+  37: [
+    'Chao Phraya',
+    15.12,
+    'Causeway',
+    'The road narrows between flooded fields. Use matchlocks to cover the advance on the gate.',
+  ],
+  38: [
+    'Chao Phraya',
+    14.49,
+    'Bell tower',
+    'The bells call the reserve to the ramparts. Protect your cannon until it can open a breach.',
+  ],
   24: [
     'Irrawaddy Delta',
     16.81,
@@ -579,7 +639,7 @@ function wideField(m: number, l: number, regional: boolean): Theater {
   const hold =
     l === 2 ||
     (l === 4 && m % 2 === 0) ||
-    ([4, 5, 17, 21, 22, 25].includes(m) && (l === 1 || l === levels(m)))
+    ([4, 5, 17, 21, 22, 25, 30, 31, 34, 35].includes(m) && (l === 1 || l === levels(m)))
   const army = () => ({ gold: 190 + l * 10, wood: 115, energy: 9 + Math.floor(l / 2) })
   const pos = (x: number, y: number) => x + y * w
   const road = r + slope * (highlands ? 3 : 2)

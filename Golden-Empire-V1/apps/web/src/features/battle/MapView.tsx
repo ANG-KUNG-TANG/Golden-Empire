@@ -1,3 +1,4 @@
+import { useArmy } from './living/Army'
 import { landscapeStyle } from './terrainArt'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Minus, Plus, Scan } from 'lucide-react'
@@ -39,6 +40,7 @@ const offset = (pos: number, total: number, visible: number) =>
 export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks }: Props) {
   const viewport = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
+  const { ref: armyLayer, studio, button } = useArmy()
   const groundLayer = useRef<HTMLCanvasElement>(null)
   const unitsLayer = useRef<HTMLCanvasElement>(null)
   const [camera, setCamera] = useState(initial)
@@ -151,7 +153,9 @@ export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks
           z = camScale
         }
         plane.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`
-        paintUnits(c, markers, pose.current, reduced ? 0 : now / 1000, art)
+        studio?.begin(width, height, pixelRatio)
+        paintUnits(c, markers, pose.current, reduced ? 0 : now / 1000, art, studio)
+        studio?.finish()
       }
       if (!reduced) raf = requestAnimationFrame(render)
     }
@@ -169,6 +173,8 @@ export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks
     reduced,
     pose,
     loaded,
+    studio,
+    pixelRatio,
     art,
     scale,
     w,
@@ -236,6 +242,7 @@ export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks
         }}
       >
         <canvas ref={groundLayer} {...resolution} />
+        <canvas ref={armyLayer} data-active={!!studio} className="battle-army" />
         <canvas ref={unitsLayer} {...resolution} />
         <fieldset className="hexmap" aria-label="Battle map" aria-busy={busy}>
           {terrain.map((tile, n) => {
@@ -351,6 +358,7 @@ export function MapView({ reduced, pose, onCell, focusCell, approaches, ...marks
         </button>
       )}
       <div className="zoom">
+        {button}
         <button
           type="button"
           aria-label="Zoom out"

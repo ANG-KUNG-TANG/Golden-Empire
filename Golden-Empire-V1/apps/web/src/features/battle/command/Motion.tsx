@@ -14,9 +14,9 @@ export const xy = (s: Theater, i: number) => {
 }
 export const duration = (b: Beat) =>
   b.kind === 'march'
-    ? Math.min(910, 280 + (b.path?.length ?? 2) * 95)
+    ? Math.min(1480, 305 + (b.path?.length ?? 2) * 214)
     : b.kind === 'hit'
-      ? 615
+      ? 1060
       : b.kind === 'fall'
         ? b.work
           ? 850
@@ -75,7 +75,7 @@ export function useManeuver(u: Company, s: Theater, beat?: Beat) {
     } else if (to && beat.kind === 'hit' && !beat.work) {
       anim = el.animate(
         [{ transform: 'none' }, { transform: offset(beat.from, -0.04) }, { transform: 'none' }],
-        { delay: 345, duration: 220 },
+        { delay: 550, duration: 320 },
       )
     }
     return () => {
@@ -163,7 +163,7 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
               <g key={course}>
                 <path
                   className="fl-trail"
-                  style={{ animationDelay: `${i * 19}ms` }}
+                  style={{ animationDelay: `${285 + i * 14}ms` }}
                   d={course}
                   fill="none"
                   stroke={bow ? '#fff0bc' : '#ffb555'}
@@ -173,8 +173,8 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
                 <g opacity="0">
                   <animateMotion
                     path={course}
-                    dur=".34s"
-                    begin={`${i * 19}ms`}
+                    dur=".275s"
+                    begin={`${285 + i * 14}ms`}
                     rotate="auto"
                     fill="freeze"
                   />
@@ -182,8 +182,8 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
                     attributeName="opacity"
                     values="0;1;1;0"
                     keyTimes="0;0.04;0.94;1"
-                    dur=".34s"
-                    begin={`${i * 19}ms`}
+                    dur=".275s"
+                    begin={`${285 + i * 14}ms`}
                   />
                   {bow ? (
                     <path
@@ -216,13 +216,13 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
                 attributeName="r"
                 from="4"
                 to={fire ? 76 : 44}
-                begin={hit ? '.34s' : '0s'}
+                begin={hit ? '.56s' : '0s'}
                 dur=".27s"
               />
               <animate
                 attributeName="opacity"
                 values="0;1;0"
-                begin={hit ? '.34s' : '0s'}
+                begin={hit ? '.56s' : '0s'}
                 dur=".27s"
               />
             </circle>
@@ -237,13 +237,13 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
                   <animateMotion
                     path={course}
                     rotate="auto"
-                    begin={hit ? '.33s' : '.02s'}
+                    begin={hit ? '.55s' : '.02s'}
                     dur={fire ? '.72s' : '.28s'}
                   />
                   <animate
                     attributeName="opacity"
                     values="0;1;1;0"
-                    begin={hit ? '.33s' : '.02s'}
+                    begin={hit ? '.55s' : '.02s'}
                     dur={fire ? '.72s' : '.28s'}
                   />
                   <rect

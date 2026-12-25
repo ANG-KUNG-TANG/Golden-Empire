@@ -150,6 +150,7 @@ export function Command({
   const [aim, point] = useState(-1)
   const [dialog, show] = useState<Modal>(s.result ? 'result' : null)
   const [base, setBase] = useState(s.home)
+  const nextBattle = battles[battles.indexOf(m) + 1]
   const [looking, view] = useState(m)
   const [audio, sound] = useState(false)
   const [quick, fast] = useState(
@@ -455,6 +456,7 @@ export function Command({
           zoom={zoom}
           setZoom={scale}
           focus={selected}
+          still={quick}
         />
         <button
           type="button"
@@ -702,7 +704,8 @@ export function Command({
           <div className="cr-select">
             <div className="cr-kicker">
               <Layers3 />
-              Campaign · 25 battlefields · 146 levels
+              Campaign · {battles.length} battlefields ·{' '}
+              {battles.reduce((total, id) => total + levels(id), 0)} levels
             </div>
             <div className="fl-acts">
               {acts.map((a, i) => (
@@ -940,6 +943,18 @@ export function Command({
               <p>
                 All {l} levels secured. {missions[m][2]} is complete.
               </p>
+              {nextBattle && (
+                <button
+                  type="button"
+                  className="cr-choice"
+                  onClick={() =>
+                    open(nextBattle, Math.min(progress[nextBattle] + 1, levels(nextBattle)))
+                  }
+                >
+                  Next battle · {code(nextBattle)} · {title(nextBattle)}
+                  <ArrowRight />
+                </button>
+              )}
               {story && !extra[m] && (
                 <button type="button" className="primary" onClick={() => story(m)}>
                   Story objective
