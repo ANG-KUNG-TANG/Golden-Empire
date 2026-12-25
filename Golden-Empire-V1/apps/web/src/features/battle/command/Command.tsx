@@ -1,4 +1,5 @@
-import { provinceStyle } from '../terrainArt'
+import { doctrine, flank } from './intelligence'
+import { landscapeStyle, provinceStyle } from '../terrainArt'
 import { tacticalTargets, tapOrders, resolveOrders } from '../direct'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -64,6 +65,8 @@ import {
   income,
   wave,
   waveTurn,
+  reservesReady,
+  reserve,
   hunt,
 } from './orders'
 import { Landscape, Sprite } from './Landscape'
@@ -103,16 +106,30 @@ function read(m: number, l: number, fresh = false) {
   const blank = { state: makeField(m, l), orders: [] as Order[], warning: '' }
   if (fresh) return blank
   try {
+    // New command journals never overwrite records made by the previous AI.
+    const adaptive = localStorage.getItem(`${key(m)}.${l}.adaptive`)
     const previous = localStorage.getItem(`${key(m)}.${l}`)
     const current = localStorage.getItem(`${key(m)}.${l}.wide`)
     const regional = blank.state.regional ? localStorage.getItem(`${key(m)}.${l}.regional`) : null
-    const raw = regional ?? current ?? previous
+    const raw = adaptive ?? regional ?? current ?? previous
     if (!raw) return blank
     const cmds = JSON.parse(raw)
     if (!Array.isArray(cmds) || cmds.length > 1800) throw Error()
-    const classic = regional === null && current === null && m <= 23 && cmds.length > 0
-    const earlier = blank.state.regional && regional === null && current !== null && cmds.length > 0
-    const state = replay(m, l, cmds, classic, earlier ? 'wide' : 'regional')
+    const classic =
+      adaptive === null && regional === null && current === null && m <= 23 && cmds.length > 0
+    const earlier =
+      adaptive === null &&
+      blank.state.regional &&
+      regional === null &&
+      current !== null &&
+      cmds.length > 0
+    const state = replay(
+      m,
+      l,
+      cmds,
+      classic,
+      adaptive !== null ? 'adaptive' : earlier ? 'wide' : 'regional',
+    )
     return {
       state,
       orders: cmds as Order[],
@@ -120,7 +137,9 @@ function read(m: number, l: number, fresh = false) {
         ? 'P7.1 save · Restart for the wide map.'
         : earlier
           ? 'Saved layout · Restart for the new geography.'
-          : '',
+          : !state.adaptive
+            ? 'Previous tactics · Restart this level to face the new AI.'
+            : '',
     }
   } catch {
     return { ...blank, warning: 'Save unavailable. New orders will start a fresh record.' }
@@ -210,7 +229,7 @@ export function Command({
     if (won) setProgress({ ...progress, [next.mission]: best })
     try {
       localStorage.setItem(
-        `${key(next.mission)}.${next.level}${next.regional ? '.regional' : next.wide ? '.wide' : ''}`,
+        `${key(next.mission)}.${next.level}${next.adaptive ? '.adaptive' : next.regional ? '.regional' : next.wide ? '.wide' : ''}`,
         JSON.stringify(orders),
       )
       if (won) localStorage.setItem(`${key(next.mission)}.cleared`, String(best))
@@ -338,6 +357,7 @@ export function Command({
         <Swords />
         <span>
           {soldier ? `Attack ${label(t)}` : `Siege ${t.kind}`} · {hit}
+          {soldier && flank(s, own, t) ? ' · Flank +15%' : ''}
           <small>{counter ? `Return fire −${counter} HP` : 'No return fire'}</small>
         </span>
       </button>
@@ -467,7 +487,8 @@ export function Command({
           {s.hold ? <Shield /> : <Flag />}
           <div>
             <small>
-              {s.hold ? 'Defensive hold' : 'Offensive siege'} · {chapter(s)}
+              {s.hold ? 'Defensive hold' : actOf(m) === 5 ? 'Secure the route' : 'Offensive siege'}{' '}
+              · {chapter(s)}
             </small>
             <strong>
               {goal(s)}
@@ -563,7 +584,10 @@ export function Command({
           </div>
           <div className="cr-decision">
             {busy ? (
-              <span>{beat.value}</span>
+              <span>
+                {beat.tactic && `${beat.tactic} · `}
+                {beat.value}
+              </span>
             ) : aim >= 0 && own ? (
               <>
                 {move && (
@@ -693,7 +717,15 @@ export function Command({
             <button type="button" key={b.at} className="cr-choice" onClick={() => recruit(b)}>
               {b.kind === 'City' ? <Castle /> : <Tent />}
               {b.kind} · {location(s, b.at)}
-              <small>{b.kind === 'Dock' ? 'Warships' : 'Land companies'}</small>
+              <small>
+                {b.kind === 'Dock'
+                  ? 'Warships'
+                  : s.adaptive && b.kind === 'Camp'
+                    ? 'Infantry discount'
+                    : s.adaptive && b.kind === 'Town'
+                      ? 'Timber discount'
+                      : 'Land companies'}
+              </small>
               <ArrowRight />
             </button>
           ))}
@@ -717,10 +749,17 @@ export function Command({
                 >
                   Act {a.roman}
                   <small>{a.title}</small>
+                  <span className="act-tally">
+                    {a.ids.filter((id) => progress[id] === levels(id)).length}/{a.ids.length}
+                  </span>
                 </button>
               ))}
             </div>
-            {actOf(looking) < 4 ? (
+            {actOf(looking) === 5 ? (
+              <div className="field-banner frontier-banner" style={landscapeStyle(looking)}>
+                <h2>{title(looking)}</h2>
+              </div>
+            ) : actOf(looking) < 4 ? (
               <div
                 className="field-banner"
                 style={provinceStyle(
@@ -769,8 +808,9 @@ export function Command({
                       <span>
                         {chapter(field)}
                         <small>
-                          {field.hold ? 'Hold' : 'Siege'} · {field.width} × {field.height} ·{' '}
-                          {field.limit} turns · {conditions(looking, level).split(' · ')[0]}
+                          {field.hold ? 'Hold' : actOf(looking) === 5 ? 'Secure' : 'Siege'} ·{' '}
+                          {field.width} × {field.height} · {field.limit} turns ·{' '}
+                          {conditions(looking, level).split(' · ')[0]}
                         </small>
                       </span>
                       {lock ? <Lock /> : progress[looking] >= level ? <Check /> : <ArrowRight />}
@@ -813,10 +853,36 @@ export function Command({
           <p>
             {s.hold
               ? 'Keep your city and at least one legion alive. Destroy the last wave or survive the final enemy turn.'
-              : 'Attack the marked defenses until they collapse. Then move land troops onto each ruin to claim it.'}
+              : 'Occupy marked sites with land troops. Breach hostile defenses first. Neutral sites and mines can be taken directly.'}
             {hunt(s) ? ' You can also rout the enemy general.' : ''}
-            {wave(s) ? ` Enemy reserves arrive on turn ${waveTurn(s)}.` : ''}
+            {wave(s) && s.turn <= waveTurn(s)
+              ? s.adaptive && !reservesReady(s)
+                ? ' Enemy reserves cut off.'
+                : ` Enemy reserves arrive on turn ${waveTurn(s)}.`
+              : ''}
+            {reserve(s) > 0 &&
+              ` Treasury: ${s.funds.You.gold} / 125 gold. Keep both sites until you have enough.`}
           </p>
+          {s.adaptive && (
+            <aside className="intel-note">
+              <div className="cr-kicker">
+                <Shield />
+                Scouts’ report
+              </div>
+              <p>{doctrine(m)}</p>
+              <p>
+                For +15% melee damage, attack beside an enemy with another friendly legion on a
+                different side of that enemy, two hexes from you. Both armies can flank.
+              </p>
+              {wave(s) && s.turn <= waveTurn(s) && (
+                <p>
+                  Breach the enemy city at {location(s, s.target)} before their reserves arrive to
+                  stop the wave.
+                </p>
+              )}
+            </aside>
+          )}
+
           <p>
             Choose a blue legion. Tap a marked enemy or building to approach and attack. A blue dot
             moves the legion immediately. If a garrison protects a building, the troops are targeted
@@ -922,7 +988,7 @@ export function Command({
             <CopyCheck />
             {lastLog ? 'Close' : 'Show'} recent orders
           </button>
-          {lastLog && s.log.slice(0, 15).map((v, i) => <small key={i + v}>{v}</small>)}
+          {lastLog && s.log.map((v, i) => <small key={i + v}>{v}</small>)}
         </Dialog>
       )}
       {active && (
@@ -943,6 +1009,13 @@ export function Command({
               <p>
                 All {l} levels secured. {missions[m][2]} is complete.
               </p>
+              {actOf(m) === 5 && (
+                <p>
+                  {acts[5].ids.every((id) => progress[id] === levels(id))
+                    ? 'Act VI complete. The carriers have crossed, the garrisons have provisions and the royal seal has reached the court.'
+                    : `Act VI · ${acts[5].ids.filter((id) => progress[id] === levels(id)).length}/7 battles complete`}
+                </p>
+              )}
               {nextBattle && (
                 <button
                   type="button"

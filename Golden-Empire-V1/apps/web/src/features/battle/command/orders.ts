@@ -1,3 +1,4 @@
+import { flank, planEnemy } from './intelligence'
 import { weather } from './chronicle'
 import {
   type Theater,
@@ -37,6 +38,7 @@ export type Beat = {
   weapon?: number
   work?: Structure['kind']
   path?: number[]
+  tactic?: string
   scene?: Theater
 }
 class Timeline extends Array<Beat> {}
@@ -76,13 +78,15 @@ export const income = (s: Theater, side: Side) => {
   }
   return sum
 }
+export const reserve = (s: Theater) => (s.mission === 42 && !s.hold ? 125 : 0)
 export const goal = (s: Theater) =>
   s.hold
     ? `Defend ${location(s, s.home)} through turn ${s.limit}`
     : 'Capture ' +
       s.targets.map((n) => location(s, n)).join(' + ') +
-      (hunt(s) ? ' or rout their general' : '')
-export const hunt = (s: Theater) => !s.hold && [3, 6].includes(s.level)
+      (hunt(s) ? ' or rout their general' : '') +
+      (reserve(s) ? ' · Keep 125 gold' : '')
+export const hunt = (s: Theater) => !s.hold && s.mission < 39 && [3, 6].includes(s.level)
 export const wave = (s: Theater) => s.hold || s.level >= 3
 export const waveTurn = (s: Theater) => (s.hold ? 3 : 4)
 export function victory(s: Theater, end = false) {
@@ -96,12 +100,16 @@ export function victory(s: Theater, end = false) {
   if (!s.units.some((u) => u.side === 'You')) return done(false, 'Your last legion was routed.')
   if (!s.hold) {
     if (
+      s.funds.You.gold >= reserve(s) &&
       s.targets.every((i) => {
         const b = site(s, i)
         return b?.hp && !opposed('You', b.side) && b.side !== 'Neutral'
       })
     )
-      return done(true, 'The designated towns are under your banner.')
+      return done(
+        true,
+        s.mission >= 39 ? 'The route is secure.' : 'The designated towns are under your banner.',
+      )
     if (hunt(s) && !s.units.some((u) => u.id === s.commander))
       return done(true, 'The opposing commander has been routed.')
   } else if (
@@ -197,6 +205,7 @@ export function forecast(s: Theater, u: Company, t: Company | Structure) {
   }
   const b = site(s, t.at)
   if (isUnit(t)) {
+    if (flank(s, u, t)) power *= 1.15
     const armor = t.slots.reduce((v, k) => v + arms[k.kind].armor, 0) / t.slots.length
     power *= 1 - armor / 100
     const land = s.terrain[t.at]
@@ -230,6 +239,7 @@ function hurt(
   from: number,
   side: Side,
   beats: Beat[],
+  flanked = false,
 ) {
   const source = at(s, from)
   const gap = distance(s, from, t.at)
@@ -243,7 +253,7 @@ function hurt(
     work: isUnit(t) ? undefined : t.kind,
     from,
     to: t.at,
-    value: `−${n}`,
+    value: `−${n}${flanked ? ' · Flank' : ''}`,
     side,
   })
   if (isUnit(t)) {
@@ -264,12 +274,13 @@ function hurt(
   })
 }
 function strike(s: Theater, u: Company, t: Company | Structure, beats: Beat[]) {
+  const flanked = isUnit(t) && flank(s, u, t)
   const n = forecast(s, u, t),
     counter = response(s, u, t)
   safe(n > 0 && !u.fired, 'Choose a live enemy in range.')
   u.fired = true
   const count = isUnit(t) ? t.slots.length : 1
-  hurt(s, t, n, u.at, u.side, beats)
+  hurt(s, t, n, u.at, u.side, beats, flanked)
   const removed = count - (isUnit(t) ? t.slots.length : Number(t.hp > 0))
   for (const k of u.slots) if (distance(s, u.at, t.at) <= reach(s, u, k.kind)) k.xp += 1 + removed
   if (counter) hurt(s, u, counter, t.at, t.side as Side, beats)
@@ -281,6 +292,14 @@ export function costs(kinds: number[], general: number): Army {
     wood: kinds.reduce((v, k) => v + arms[k].wood, 0),
     energy: kinds.length + Number(general >= 0),
   }
+}
+export function musterCost(s: Theater, b: Structure, kinds: number[], general: number) {
+  const price = costs(kinds, general)
+  if (s.adaptive) {
+    if (b.kind === 'Camp') price.gold -= 10 * kinds.filter((k) => k === 0 || k === 1).length
+    if (b.kind === 'Town') price.wood -= kinds.reduce((n, k) => n + Math.min(5, arms[k].wood), 0)
+  }
+  return price
 }
 export const pads = (s: Theater, b: Structure) =>
   neighbors(s, b.at).filter((n) => {
@@ -306,7 +325,7 @@ export function deployError(s: Theater, b: Structure, kinds: number[], general: 
     (general >= 0 && s.units.some((u) => u.side === 'You' && u.general === general))
   )
     return 'That officer already commands a legion.'
-  const price = costs(kinds, general)
+  const price = musterCost(s, b, kinds, general)
   for (const key of ['gold', 'wood', 'energy'] as const)
     if (s.funds.You[key] < price[key]) return `Need ${price[key] - s.funds.You[key]} more ${key}.`
   return pads(s, b).length ? '' : 'Clear an adjacent deployment hex.'
@@ -317,7 +336,7 @@ function deploy(s: Theater, o: Extract<Order, { op: 'deploy' }>, beats: Beat[]) 
   const error = deployError(s, b, o.kinds, o.general)
   safe(!error, error)
   safe(pads(s, b).includes(o.to), 'Choose an open muster hex.')
-  const cost = costs(o.kinds, o.general)
+  const cost = musterCost(s, b, o.kinds, o.general)
   for (const key of ['gold', 'wood', 'energy'] as const) s.funds.You[key] -= cost[key]
   const u = spawn(s, 'You', o.to, o.kinds, o.general)
   announce(s, beats, {
@@ -331,10 +350,10 @@ function deploy(s: Theater, o: Extract<Order, { op: 'deploy' }>, beats: Beat[]) 
 function ability(s: Theater, u: Company, beats: Beat[]) {
   const g = generals[u.general]
   safe(
-    !!g && !u.cool && !u.fired && s.funds.You.energy >= 2,
+    !!g && !u.cool && !u.fired && s.funds[u.side].energy >= 2,
     'Skill unavailable. Check energy and cooldown.',
   )
-  s.funds.You.energy -= 2
+  s.funds[u.side].energy -= 2
   u.cool = 3
   u.boost = true
   if (u.general === 1) for (const k of u.slots) k.hp = Math.min(100, k.hp + 30)
@@ -390,7 +409,7 @@ function defenses(s: Theater, side: Side, beats: Beat[]) {
     }
   }
 }
-function advance(s: Theater, u: Company, beats: Beat[]) {
+function advance(s: Theater, u: Company, beats: Beat[], focus?: number): number | undefined {
   const targets: (Company | Structure)[] = [
     ...s.units,
     ...s.structures.filter(
@@ -398,6 +417,21 @@ function advance(s: Theater, u: Company, beats: Beat[]) {
     ),
   ].filter((t) => opposed(u.side, t.side))
   const routes = paths(s, u)
+  if (s.adaptive && u.side === 'Enemy') {
+    const plan = planEnemy(s, u, routes, targets, focus, { forecast, response, hp, range })
+    if (plan) {
+      const start = beats.length
+      const route = routes.get(plan.to)
+      if (route) march(s, u, plan.to, route.path, beats)
+      if (!s.result && plan.target) {
+        strike(s, u, plan.target, beats)
+        if (beats[start]) beats[start].tactic = plan.reason
+        return isUnit(plan.target) ? plan.target.id : undefined
+      }
+      if (beats[start]) beats[start].tactic = plan.reason
+      return
+    }
+  }
   const options = [u.at, ...routes.keys()]
   const priority = (t: Company | Structure) =>
     isUnit(t) ? hp(t) - (t.general >= 0 ? 25 : 0) : t.kind === 'City' ? -100 : t.hp - 32
@@ -446,12 +480,21 @@ function advance(s: Theater, u: Company, beats: Beat[]) {
     .sort((a, b) => priority(a) - priority(b))[0]
   if (attack) strike(s, u, attack, beats)
 }
+export function reservesReady(s: Theater) {
+  const base = site(s, s.target)
+  return base?.side === 'Enemy' && base.hp > 0
+}
 function turn(s: Theater, beats: Beat[]) {
   defenses(s, 'You', beats)
   for (const side of ['Ally', 'Enemy'] as const) {
     if (s.result) return
     dawn(s, side, beats)
-    if (side === 'Enemy' && wave(s) && s.turn === waveTurn(s)) {
+    if (
+      side === 'Enemy' &&
+      wave(s) &&
+      s.turn === waveTurn(s) &&
+      (!s.adaptive || reservesReady(s))
+    ) {
       const places = neighbors(s, s.target).filter(
         (n) => !at(s, n) && !site(s, n) && !water(s.terrain[n]) && s.terrain[n] !== 'Mountain',
       )
@@ -460,14 +503,27 @@ function turn(s: Theater, beats: Beat[]) {
         announce(s, beats, { kind: 'banner', from: n, to: n, value: 'Reinforcements', side })
       }
     }
-    for (const u of [...s.units])
-      if (u.side === side && !s.result && s.units.includes(u)) advance(s, u, beats)
+    const line = s.units.filter((u) => u.side === side)
+    let focus: number | undefined
+    if (side === 'Enemy' && s.adaptive) {
+      // The quartermaster uses his own energy, skill and cooldown, only when damaged.
+      const officer = line.find(
+        (u) => u.general === 1 && !u.cool && u.slots.some((k) => k.hp <= 70),
+      )
+      if (officer && s.funds.Enemy.energy >= 2) ability(s, officer, beats)
+      line.sort((a, b) => range(b, s) - range(a, s) || a.id - b.id)
+    }
+    for (const u of line) {
+      if (s.result) break
+      if (s.units.includes(u)) focus = advance(s, u, beats, focus) ?? focus
+    }
     defenses(s, side, beats)
   }
   victory(s, true)
   if (!s.result) {
     s.turn++
     dawn(s, 'You', beats)
+    if (reserve(s)) victory(s)
   }
 }
 export function act(state: Theater, order: Order, animate = false) {
@@ -516,7 +572,11 @@ export function act(state: Theater, order: Order, animate = false) {
     }
   }
   s.log = [
-    ...beats.map((b) => `${b.side} · ${location(s, b.to)} · ${b.value}`).reverse(),
+    ...beats
+      .map(
+        (b) => `${b.side} · ${location(s, b.to)} · ${b.tactic ? `${b.tactic} · ` : ''}${b.value}`,
+      )
+      .reverse(),
     ...s.log,
   ].slice(0, 40)
   return { state: s, beats }
@@ -526,7 +586,7 @@ export function replay(
   level: number,
   commands: Order[],
   classic = false,
-  edition: 'wide' | 'regional' = 'regional',
+  edition: 'wide' | 'regional' | 'adaptive' = 'adaptive',
 ) {
   return commands.reduce((s, o) => act(s, o).state, makeField(mission, level, classic, edition))
 }

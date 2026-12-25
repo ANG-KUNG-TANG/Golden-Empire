@@ -2,6 +2,54 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "frontier",
+      "url": "/assets/art/frontier.webp",
+      "relatedContentIds": [
+        "B39",
+        "B40",
+        "B41",
+        "B42",
+        "B43",
+        "B44",
+        "B45"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Act VI",
+      "sourceRefs": [
+        "Original generated landscape for the tactical campaign, 0.7.7"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 594066,
+      "fileHash": "sha256:fa905d94e159d3910fc11fce7ff01ae5891d235c4b08830bcd6e8128220811a5",
+      "fallbackId": null
+    },
+    {
+      "assetId": "mekong",
+      "url": "/assets/art/mekong.webp",
+      "relatedContentIds": [
+        "B39",
+        "B40",
+        "B41",
+        "B42",
+        "B43",
+        "B44",
+        "B45"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Act VI",
+      "sourceRefs": [
+        "Original generated landscape for the tactical campaign, 0.7.7"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 394868,
+      "fileHash": "sha256:0d2207f680329772328bda96dc567c5af0be5dd59c5fc2604c6b4a1e3b031c4f",
+      "fallbackId": null
+    },
+    {
       "assetId": "provinces",
       "url": "/assets/art/provinces.webp",
       "relatedContentIds": [

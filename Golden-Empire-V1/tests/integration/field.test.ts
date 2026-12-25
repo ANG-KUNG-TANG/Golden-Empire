@@ -24,12 +24,22 @@ import {
 } from '../../apps/web/src/features/battle/command/orders'
 import legacy from './legacy-routes.json'
 import { acts } from '../../apps/web/src/features/battle/command/chronicle'
-import solutions from './field-routes.json'
+import previous from './field-routes.json'
+import solutions from './adaptive-routes.json'
 import { decode } from './field-orders'
 describe('field command', () => {
-  it('has a checked winning line on every level across the 35 tactical battles', () => {
+  it('preserves all 204 tactical journals from P7.6', () => {
+    expect(Object.keys(previous)).toHaveLength(204)
+    for (const [key, line] of Object.entries(previous)) {
+      const [m, l] = key.split('/').map(Number)
+      expect(replay(m, l, line.split(' ').map(decode), false, 'regional').result, key).toBe(
+        'Victory',
+      )
+    }
+  }, 60000)
+  it('has a checked winning line on every level across the 42 tactical battles', () => {
     const routes: Record<string, string> = solutions
-    expect(battles).toHaveLength(35)
+    expect(battles).toHaveLength(42)
     expect([13, 16, 18].map(levels)).toEqual([0, 0, 0])
     let total = 0
     for (const mission of battles) {
@@ -56,8 +66,8 @@ describe('field command', () => {
         total++
       }
     }
-    expect(total).toBe(204)
-  }, 30000)
+    expect(total).toBe(253)
+  }, 90000)
   it('enforces recruitment limits, treasury deductions, shipyards and officer uniqueness', () => {
     const s = makeField(10, 1)
     const base = site(s, s.home)
@@ -155,8 +165,8 @@ describe('field command', () => {
       expect(replay(m, l, r.split(' ').map(decode), true).result, k).toBe('Victory')
     }
   }, 30000)
-  it('covers all five acts and adjusts artillery and naval ranges to conditions', () => {
-    expect(acts.map((a) => a.ids.length)).toEqual([7, 7, 7, 7, 7])
+  it('covers all six acts and adjusts artillery and naval ranges to conditions', () => {
+    expect(acts.map((a) => a.ids.length)).toEqual([7, 7, 7, 7, 7, 7])
     expect(new Set(acts.flatMap((a) => a.ids))).toEqual(new Set(battles))
     expect(weaponRange(makeField(23, 1), 7)).toBe(4)
     expect(weaponRange(makeField(23, 4), 7)).toBe(2)

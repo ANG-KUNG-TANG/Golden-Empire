@@ -99,8 +99,8 @@ test('assigns an officer and lists seven tactical battles in each act', async ({
   await page.reload()
   await expect(page.locator('[data-hex="D7"]')).toHaveAttribute('aria-label', /Yadanar/)
   await page.getByRole('button', { name: 'Battle levels', exact: true }).first().click()
-  await expect(page.locator('.fl-acts button')).toHaveCount(5)
-  for (let i = 0; i < 5; i++) {
+  await expect(page.locator('.fl-acts button')).toHaveCount(6)
+  for (let i = 0; i < 6; i++) {
     await page.locator('.fl-acts button').nth(i).click()
     await expect(page.locator('.cr-list button')).toHaveCount(7)
     await expect(page.locator('.fl-record a')).toHaveAttribute('href', /^https:/)
@@ -155,10 +155,10 @@ test('a cannon volley collapses the wall and persists its ruins', async ({ page 
   await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
 })
 
-test('all five acts show their own painting and matching commander controls', async ({ page }) => {
+test('all six acts show their own painting and matching commander controls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 810 })
   const art = new Set<string>()
-  for (const [i, mission] of ['B01', 'B06', 'B10', 'B14', 'B23'].entries()) {
+  for (const [i, mission] of ['B01', 'B06', 'B10', 'B14', 'B23', 'B39'].entries()) {
     await page.goto(`/?field=${mission}`)
     const field = page.locator(`.cr-shell[data-court="${i + 1}"]`)
     await expect(field.locator('.royal-waters')).toBeVisible()
@@ -176,7 +176,7 @@ test('all five acts show their own painting and matching commander controls', as
       await page.evaluate(() => [document.body.scrollWidth, document.body.scrollHeight]),
     ).toEqual([1440, 810])
   }
-  expect(art.size).toBe(5)
+  expect(art.size).toBe(6)
 })
 
 test('a single enemy tap moves D5 into range of G3, fires once and reloads both orders', async ({
@@ -191,7 +191,7 @@ test('a single enemy tap moves D5 into range of G3, fires once and reloads both 
   await expect(cell('E5')).toHaveAttribute('aria-label', /Min Htet/)
   const read = () =>
     page.evaluate(() =>
-      JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
+      JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.adaptive') || '[]'),
     )
   const orders = await read()
   expect(orders.map((a: { op: string }) => a.op)).toEqual(['move', 'attack'])
@@ -212,7 +212,7 @@ test('direct attacks on the phone skip movement when the target is already in ra
   await expect(target).toHaveAttribute('data-strike', 'attack')
   await target.click()
   const orders = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.regional') || '[]'),
+    JSON.parse(localStorage.getItem('golden-empires.field.v1.main.4.1.adaptive') || '[]'),
   )
   expect(orders).toEqual([expect.objectContaining({ op: 'attack' })])
 })

@@ -10,7 +10,7 @@ import {
   location,
   at,
 } from './theater'
-import { type Order, costs, deployError, pads } from './orders'
+import { type Order, musterCost, deployError, pads } from './orders'
 import { Sprite } from './Landscape'
 import { Cards } from './Banners'
 import { weaponRange } from './orders'
@@ -65,6 +65,10 @@ export function Muster({ s, b, deploy }: { s: Theater; b: Structure; deploy: (o:
         {location(s, b.at)} · {b.kind} <Purse a={s.funds.You} />
       </div>
       <h2>{navy ? 'Launch a fleet' : 'Raise a legion'}</h2>
+      {s.adaptive && b.kind === 'Camp' && (
+        <p>Camp muster · Save 10 gold per sword or spear company.</p>
+      )}
+      {s.adaptive && b.kind === 'Town' && <p>Town workshops · Save up to 5 timber per company.</p>}
       <div className="cr-assembly">
         <div>
           <h3>
@@ -90,7 +94,7 @@ export function Muster({ s, b, deploy }: { s: Theater; b: Structure; deploy: (o:
                     <span>
                       {a.name}
                       {available(s.mission, k) ? (
-                        <Purse a={costs([k], -1)} />
+                        <Purse a={musterCost(s, b, [k], -1)} />
                       ) : (
                         <small>From B{[0, 0, 0, 0, 3, 19, 20][k]}</small>
                       )}
@@ -144,7 +148,7 @@ export function Muster({ s, b, deploy }: { s: Theater; b: Structure; deploy: (o:
         </div>
       </div>
       <div className="cr-submit">
-        <Purse a={costs(kinds, leader)} />
+        <Purse a={musterCost(s, b, kinds, leader)} />
         <output>{error}</output>
         <button
           type="button"

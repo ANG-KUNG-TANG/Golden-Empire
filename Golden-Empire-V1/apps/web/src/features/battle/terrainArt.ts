@@ -17,6 +17,12 @@ function quadrant(act: number) {
 }
 export function landscapeStyle(mission: number) {
   const act = actOf(mission)
+  if (act === 5)
+    return {
+      backgroundImage: `linear-gradient(135deg, #103d4522, transparent 48%, #33201530), ${paint('frontier')}`,
+      backgroundSize: '100% 100%, 100% 100%',
+      backgroundPosition: 'center',
+    }
   if (act < 0 || act >= 4)
     return {
       backgroundImage: paint('floodlands'),
@@ -153,6 +159,7 @@ const rivers = [
   ['#b6ccbb', '#679b9f', '#406c7c', '#243f54'],
   ['#a1c4ac', '#529990', '#356d71', '#235054'],
   ['#c5b893', '#829f91', '#4a787a', '#254e5a'],
+  ['#cca575', '#918b66', '#597d70', '#2d5861'],
 ]
 
 // The bank scatter and glints are seeded so that zoom, rerenders and replays

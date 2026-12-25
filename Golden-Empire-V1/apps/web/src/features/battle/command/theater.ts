@@ -30,6 +30,7 @@ export type Company = {
 }
 export type Army = { gold: number; wood: number; energy: number }
 export type Theater = {
+  adaptive?: boolean
   regional?: boolean
   wide: boolean
   mission: number
@@ -204,7 +205,49 @@ export const title = (m: number) => extra[m] ?? boards[m - 1].title
 export const code = (m: number) => `B${String(m).padStart(2, '0')}`
 export const levels = (m: number) => (actOf(m) < 0 ? 0 : era(m) <= 8 ? 5 : era(m) <= 17 ? 6 : 7)
 export const battles = acts.flatMap((a) => a.ids)
-export const missions: Record<number, [keyof typeof rivers, number, string, string]> = {
+export const missions: Record<number, [keyof typeof rivers | 'Mekong', number, string, string]> = {
+  39: [
+    'Mekong',
+    17.9,
+    'River stores',
+    'The baggage train is two days behind. Secure the near-bank camp and the town across the water so the carriers can cross.',
+  ],
+  40: [
+    'Mekong',
+    18.2,
+    'Ravine watch',
+    'A drummer on the ridge has heard a second column. Cover the city on defense and retake the signal post and camp on the counterattack.',
+  ],
+  41: [
+    'Mekong',
+    18.0,
+    'Silent ferry',
+    'The ferrymen have scattered. Recover the river town and its guard post before the garrison runs out of food.',
+  ],
+  42: [
+    'Sittong',
+    18.78,
+    'Rice market',
+    'The council has promised to pay the porters. Keep 125 gold in reserve while securing the mine and the market town.',
+  ],
+  43: [
+    'Ayeyarwady',
+    19.02,
+    'Western pass',
+    'The expedition has stalled. Silence the heights and open the camp for the returning column. No territory is annexed.',
+  ],
+  44: [
+    'Irrawaddy Delta',
+    16.43,
+    'Tidal refuge',
+    'The last transports are still at sea. Protect the evacuation on hold levels and take the shore batteries and town on the others.',
+  ],
+  45: [
+    'Sittong',
+    17.36,
+    'Palace road',
+    'The succession orders travel under seal. Reopen the road to court and keep the city standing through the final assault.',
+  ],
   29: [
     'Sittong',
     18.62,
@@ -472,6 +515,17 @@ export function spawn(s: Theater, side: Side, pos: number, kinds: number[], gene
 // Resample a local stretch of a real river, keeping each pair of bridge approaches reachable.
 function watercourse(m: number, l: number, h: number, w: number) {
   const [basin, lat] = missions[m]
+  // Illustrative bends for the three eastern scenarios, not surveyed coordinates.
+  if (basin === 'Mekong') {
+    const phase = (m - 39) * 1.7 + l * 0.4
+    const line: number[] = []
+    for (let y = 0; y < h; y++) {
+      const prev = line.at(-1) ?? Math.floor(w / 2)
+      const aim = Math.round(w / 2 + 2.3 * Math.sin(phase + y * 0.49) - 0.5 * (y % 2))
+      line.push(Math.min(prev + 1 - (y % 2), Math.max(prev - (y % 2), aim)))
+    }
+    return line
+  }
   const points = rivers[basin]
   const k = points.reduce(
     (j, p, i) => (Math.abs(p[1] - lat) < Math.abs(points[j][1] - lat) ? i : j),
@@ -504,11 +558,15 @@ export function makeField(
   m: number,
   l: number,
   classic = false,
-  edition: 'wide' | 'regional' = 'regional',
+  edition: 'wide' | 'regional' | 'adaptive' = 'adaptive',
 ): Theater {
   if (!levels(m) || l < 1 || l > levels(m) || !Number.isInteger(l))
     throw Error('Unknown battle level')
-  if (!classic || m > 23) return wideField(m, l, edition === 'regional' && actOf(m) < 4)
+  if (!classic || m > 23) {
+    const field = wideField(m, l, edition !== 'wide' && actOf(m) < 4)
+    field.adaptive = (!classic && edition === 'adaptive') || actOf(m) === 5
+    return field
+  }
   const w = 10 + l + Math.floor(m / 10),
     h = 7 + 2 * Math.floor((l - 1) / 3),
     r = Math.floor(h / 2),
@@ -621,6 +679,7 @@ export function makeField(
 // and avoid placing buildings over navigable water, regardless of the bend.
 function wideField(m: number, l: number, regional: boolean): Theater {
   // Only fresh battles use the new geography. Previous journals must keep their original coordinates.
+  const frontier = actOf(m) === 5
   const province = regional ? actOf(m) : -1
   const delta = province === 1,
     highlands = province === 3
@@ -631,7 +690,8 @@ function wideField(m: number, l: number, regional: boolean): Theater {
   const capital = region === 'Walled capital'
   const e = era(m)
   const w = 15 + l + (m % 3) + Number(l >= 5) * 2 + Number(capital)
-  const h = 9 + 2 * Math.floor((l - 1) / 3) + Number(sea) * 2 + Number(highlands) * 2
+  const h =
+    9 + 2 * Math.floor((l - 1) / 3) + Number(sea) * 2 + Number(highlands || (frontier && ridge)) * 2
   const r = Math.floor((h - 1 - (sea ? 2 : 0)) / 2)
   const river = watercourse(m, l, h, w).map((x) =>
     Math.max(6, Math.min(w - 8, x + ((m + l) % 3) - 1)),
@@ -639,6 +699,7 @@ function wideField(m: number, l: number, regional: boolean): Theater {
   const hold =
     l === 2 ||
     (l === 4 && m % 2 === 0) ||
+    (frontier && (([40, 44].includes(m) && [1, 5, 7].includes(l)) || (m === 45 && l === 7))) ||
     ([4, 5, 17, 21, 22, 25, 30, 31, 34, 35].includes(m) && (l === 1 || l === levels(m)))
   const army = () => ({ gold: 190 + l * 10, wood: 115, energy: 9 + Math.floor(l / 2) })
   const pos = (x: number, y: number) => x + y * w
@@ -730,15 +791,15 @@ function wideField(m: number, l: number, regional: boolean): Theater {
   }
   // Leave one navigable berth behind the opening flotilla.
   build(river[r - 1] - 1, r - 1, 'Dock', 'You')
-  build(river[r + 1] - 1, r + 1, 'Camp', 'Neutral')
-  build(river[1] - 2, 1, 'Mine', 'Neutral')
+  const camp = build(river[r + 1] - 1, r + 1, 'Camp', 'Neutral')
+  const mine = build(river[1] - 2, 1, 'Mine', 'Neutral')
   const town = build(
     river[r + 2] + 2,
     r + 2,
     'Town',
     l >= 3 || sea || capital ? 'Enemy' : 'Neutral',
   )
-  build(river[r - 1] + 2, r - 1, l >= 4 || capital ? 'Fort' : 'Tower', 'Enemy')
+  const post = build(river[r - 1] + 2, r - 1, l >= 4 || capital ? 'Fort' : 'Tower', 'Enemy')
   if (l > 3) build(river[bank - 1] - 2, bank - 1, 'Timber', 'Neutral')
   const wall = w - 4
   const wing = capital || l >= 4 || m === 23 ? 2 : 1
@@ -747,6 +808,15 @@ function wideField(m: number, l: number, regional: boolean): Theater {
   if (l >= 5) build(wall + 1, east + wing, 'Wall', 'Enemy')
   if (hold) build(3, r - 1, 'Tower', 'You')
   s.targets = l >= 4 || m === 23 ? [town, s.target] : [s.target]
+  if (frontier && !hold) {
+    // Limited supply and withdrawal objectives. The enemy capital is only a goal on the palace road.
+    if (m === 39) s.targets = [camp, town]
+    if (m === 40 || m === 43) s.targets = [camp, post]
+    if (m === 41 || m === 44) s.targets = [post, town]
+    if (m === 42) s.targets = [mine, town]
+    if (m === 45) s.targets = [town, s.target]
+    if (m !== 45) s.limit -= 3
+  }
   function place(x: number, y: number, side: Side, kinds: number[], officer = -1) {
     const origin = pos(x, y)
     const safe = (i: number) =>

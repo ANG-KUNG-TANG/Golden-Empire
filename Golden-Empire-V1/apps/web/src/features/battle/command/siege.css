@@ -527,7 +527,7 @@
 }
 .fl-acts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
 }
 .fl-acts button {
@@ -683,5 +683,34 @@
   }
   .cr-shell .fl-name {
     font-size: 13px;
+  }
+}
+
+.cr-shell .act-tally {
+  font: 600 11px var(--body, sans-serif);
+  letter-spacing: 0.08em;
+  color: #e4c98a;
+}
+.cr-shell .frontier-banner {
+  box-shadow: inset 0 0 0 200px #0e161a6b;
+  background-repeat: no-repeat;
+}
+.cr-shell .intel-note {
+  border-left: 3px solid #e1bb74;
+  background: #162a28;
+  padding: 10px 16px;
+  margin: 12px 0;
+}
+.cr-shell .intel-note p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+@media (max-width: 560px) {
+  .fl-acts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cr-shell .fl-acts button {
+    flex-direction: row;
+    gap: 6px;
   }
 }

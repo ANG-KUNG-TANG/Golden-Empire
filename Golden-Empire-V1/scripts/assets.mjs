@@ -17,6 +17,8 @@ const acts = [
 ]
 const fieldUpgrade = ['provinces', 'region-pieces', 'battle-seasons', 'vanguard']
 const inventory = [
+  ['frontier', '/assets/art/frontier.webp', ['B39', 'B40', 'B41', 'B42', 'B43', 'B44', 'B45']],
+  ['mekong', '/assets/art/mekong.webp', ['B39', 'B40', 'B41', 'B42', 'B43', 'B44', 'B45']],
   ...fieldUpgrade.map((name) => [
     name,
     `/assets/art/${name}.webp`,
@@ -79,6 +81,10 @@ async function describe([assetId, url, relatedContentIds]) {
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,
     fallbackId: model ? 'toungoo-portrait' : null,
+  }
+  if (assetId === 'mekong' || assetId === 'frontier') {
+    record.era = 'Act VI'
+    record.sourceRefs = ['Original generated landscape for the tactical campaign, 0.7.7']
   }
   if (fieldUpgrade.includes(assetId)) {
     record.era = assetId === 'vanguard' ? 'Acts I–V' : 'Acts I–IV'

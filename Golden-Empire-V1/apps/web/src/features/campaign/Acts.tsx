@@ -62,11 +62,13 @@ export function Acts({
   open,
   unsafe,
   guide,
+  frontier,
 }: {
   snapshot: BattleView['snapshot']
   open: (index?: number) => void
   unsafe: boolean
   guide: () => void
+  frontier: () => void
 }) {
   const { battle, cleared } = snapshot
   const current = battle && !battle.result ? battle.mission : Math.min(22, cleared)
@@ -76,7 +78,7 @@ export function Acts({
         <div>
           <div className="eyebrow">
             <span className="ornament" />
-            {previewAct() ? 'Preview progress' : 'Campaign progress'} · {cleared} / 23
+            {previewAct() ? 'Preview progress' : 'Story progress'} · {cleared} / 23
           </div>
           <h1>Choose act</h1>
         </div>
@@ -157,6 +159,28 @@ export function Acts({
             </section>
           )
         })}
+        <section
+          className="act-cover"
+          style={{
+            backgroundImage: `linear-gradient(180deg,#10171675,transparent 25%,#091513f5 66%),url(${asset('mekong').url})`,
+            backgroundPosition: 'center',
+          }}
+        >
+          <div className="act-period">
+            <span>Act VI</span>
+            <span>1569–1581</span>
+          </div>
+          <div className="act-copy">
+            <div className="eyebrow">
+              <Flag /> Tactical · B39–B45
+            </div>
+            <h2>The Burden of Empire</h2>
+            <p>7 battles · 49 levels</p>
+            <button type="button" className="secondary" onClick={frontier}>
+              Open Act VI <ArrowRight />
+            </button>
+          </div>
+        </section>
       </div>
       <div className="folio-foot">
         <p>

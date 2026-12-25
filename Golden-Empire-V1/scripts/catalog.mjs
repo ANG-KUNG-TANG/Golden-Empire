@@ -26,6 +26,11 @@ export function validateCatalog(data, manifest = read('manifest.json')) {
   read('campaigns/B01-board.json').forEach((_, i) => {
     ids.add(`B${String(i + 1).padStart(2, '0')}`)
   })
+  for (const [id, title] of Object.entries(read('campaigns/tactical.json'))) {
+    assert.ok(/^[1-9]\d$/.test(id) && title.trim(), 'Invalid tactical battle')
+    assert.ok(!ids.has(`B${id}`), 'Tactical battle conflicts with story')
+    ids.add(`B${id}`)
+  }
   for (const asset of manifest.assets) {
     if (asset.fallbackId) assert.ok(byId.has(asset.fallbackId), 'Missing fallback')
     for (const id of asset.relatedContentIds) assert.ok(ids.has(id), `Unknown content ${id}`)

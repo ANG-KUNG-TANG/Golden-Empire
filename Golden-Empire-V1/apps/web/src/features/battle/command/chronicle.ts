@@ -1,3 +1,4 @@
+import tactical from '../../../../../../content/campaigns/tactical.json'
 // Historical context for the original missions and dramatized engagements. Keep story IDs stable.
 export const acts = [
   {
@@ -45,6 +46,15 @@ export const acts = [
       'Ayutthaya submitted to Bayinnaung in 1564. Resistance resumed and his forces took the city again in 1569. The sack of the city and the displacement of families were part of the human cost of the war.',
     source: 1,
   },
+  {
+    roman: 'VI',
+    title: 'The burden of empire',
+    date: '1569–1581',
+    ids: [39, 40, 41, 42, 43, 44, 45],
+    history:
+      'In Lan Xang, resistance continued even after invading armies reached Vientiane. A distant court could take a city more easily than it could keep roads open and garrisons supplied.',
+    source: 3,
+  },
 ]
 export const sources = [
   {
@@ -61,6 +71,11 @@ export const sources = [
     label: 'UNESCO World Heritage Centre · Chiang Mai',
     detail: 'Monuments, Sites and Cultural Landscape of Chiang Mai, Capital of Lanna',
     href: 'https://whc.unesco.org/en/tentativelists/6003',
+  },
+  {
+    label: 'EBSCO Research Starters · Burmese-Laotian Wars',
+    detail: 'Lan Xang and the campaigns of Bayinnaung',
+    href: 'https://www.ebsco.com/research-starters/history/burmese-laotian-wars/',
   },
 ]
 export const actOf = (id: number) => acts.findIndex((a) => a.ids.includes(id))
@@ -84,31 +99,15 @@ export const era = (id: number) =>
       28: 15,
     }) as Record<number, number>
   )[id] ?? id
-export const extra: Record<number, string> = {
-  24: 'The Delta Approach',
-  25: 'The Chindwin Convoy',
-  26: 'The Watchfires of Ava',
-  27: 'The Salween Narrows',
-  29: 'Reeds at Dawn',
-  30: 'The Salt Fleet',
-  31: 'The Broken Seal',
-  32: 'The Granary Gates',
-  33: 'Mist on the Myitinge',
-  34: 'The Copper Trail',
-  35: 'The Bamboo Watch',
-  36: 'The Lacquer Wharf',
-  37: 'The Southern Causeway',
-  38: 'Bells Before Dawn',
-  28: 'The Ping River Landing',
-}
+export const extra: Record<number, string> = tactical
 export const fieldType = (m: number) =>
-  [3, 8, 19, 23, 24, 28, 30, 36].includes(m)
+  [3, 8, 19, 23, 24, 28, 30, 36, 44].includes(m)
     ? 'Estuary'
-    : [12, 14, 17, 27, 34, 35].includes(m)
+    : [12, 14, 17, 27, 34, 35, 40, 43].includes(m)
       ? 'Mountain pass'
-      : [7, 10, 25, 29, 33].includes(m)
+      : [7, 10, 25, 29, 33, 39, 41].includes(m)
         ? 'River bend'
-        : [4, 9, 11, 15, 20, 26, 32, 38].includes(m)
+        : [4, 9, 11, 15, 20, 26, 32, 38, 45].includes(m)
           ? 'Walled capital'
           : 'Floodplain'
 export const weather = (m: number, l: number) =>
