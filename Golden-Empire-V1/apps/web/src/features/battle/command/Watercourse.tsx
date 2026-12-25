@@ -21,6 +21,7 @@ export function Watercourse({ s, above, below }: { s: Theater; above: number; be
     .filter((t) => (t.kind === 'Mine' || t.kind === 'Timber') && t.side !== 'Neutral')
     .map((t) => t.at)
     .join(',')
+  const tracks = 'roads' in s ? JSON.stringify(s.roads) : ''
   const river = s.river.join(',')
   const { mission, home, level } = s
   useLayoutEffect(() => {
@@ -38,40 +39,45 @@ export function Watercourse({ s, above, below }: { s: Theater; above: number; be
       road = { x: farX, y: farY }
     const roads = bridges.split(',').filter(Boolean).map(Number).map(spot)
     const seed = mission * 14 + level
-    for (const p of roads) {
-      const dy = p.y - row
+    if (tracks) {
+      const routes: number[][] = JSON.parse(tracks)
+      for (const [i, r] of routes.entries()) pathRoad(c, r.map(spot), seed + i, i ? 8 : 13)
+    } else {
+      for (const p of roads) {
+        const dy = p.y - row
+        pathRoad(
+          c,
+          [
+            start,
+            { x: (p.x + start.x) * 0.5, y: p.y + (dy ? Math.sign(dy) * 21 : -12) },
+            p,
+            { x: (road.x + p.x) * 0.5, y: p.y + (dy ? 18 : -9) },
+            road,
+          ],
+          seed + (dy ? 10 : 1),
+          dy ? 9 : 14,
+        )
+      }
+      pathRoad(c, [{ x: -12, y: row + 15 }, start, spot(dock)], seed + 6, 8)
       pathRoad(
         c,
-        [
-          start,
-          { x: (p.x + start.x) * 0.5, y: p.y + (dy ? Math.sign(dy) * 21 : -12) },
-          p,
-          { x: (road.x + p.x) * 0.5, y: p.y + (dy ? 18 : -9) },
-          road,
-        ],
-        seed + (dy ? 10 : 1),
-        dy ? 9 : 14,
+        [spot(town), { x: road.x - 168, y: row + 122 }, road, { x: w + 10, y: row - 32 }],
+        seed + 7,
+        8,
       )
-    }
-    pathRoad(c, [{ x: -12, y: row + 15 }, start, spot(dock)], seed + 6, 8)
-    pathRoad(
-      c,
-      [spot(town), { x: road.x - 168, y: row + 122 }, road, { x: w + 10, y: row - 32 }],
-      seed + 7,
-      8,
-    )
-    for (const site of supplies.split(',').filter(Boolean).map(Number).map(spot)) {
-      const end = site.x < w / 2 ? start : road
-      pathRoad(
-        c,
-        [
-          end,
-          { x: (site.x + end.x) * 0.5 + (site.x < w / 2 ? 22 : -22), y: (site.y + end.y) / 2 },
-          site,
-        ],
-        seed + site.x,
-        6,
-      )
+      for (const site of supplies.split(',').filter(Boolean).map(Number).map(spot)) {
+        const end = site.x < w / 2 ? start : road
+        pathRoad(
+          c,
+          [
+            end,
+            { x: (site.x + end.x) * 0.5 + (site.x < w / 2 ? 22 : -22), y: (site.y + end.y) / 2 },
+            site,
+          ],
+          seed + site.x,
+          6,
+        )
+      }
     }
     const route = river.split(',').map((x, i) => spot(i * cols + Number(x)))
     const points = route.map(({ x, y }, i) => {
@@ -96,6 +102,7 @@ export function Watercourse({ s, above, below }: { s: Theater; above: number; be
     dock,
     town,
     sea,
+    tracks,
     supplies,
   ])
   return (

@@ -1,3 +1,4 @@
+import { Roads } from './features/battle/roads/Roads'
 import { Command } from './features/battle/command/Command'
 import { levels } from './features/battle/command/theater'
 import { WarTable } from './features/battle/command/WarTable'
@@ -123,6 +124,18 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     setPlaying(true)
   }
   if (rules) return <WarTable back={() => showRules(false)} />
+  if (field && !new URLSearchParams(location.search).has('classic'))
+    return (
+      <Roads
+        mission={field}
+        reduced={prefs.reduced}
+        back={() => setField(0)}
+        guide={(n) => {
+          setField(n)
+          showRules(true)
+        }}
+      />
+    )
   if (field)
     return (
       <Command
@@ -216,7 +229,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.7.7</span>
+          <span className="build">V1 · Preview 0.7.8</span>
           <button
             type="button"
             className="icon"
@@ -340,7 +353,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       )}
       {panel === 'Settings' && (
         <Dialog title="Settings" onClose={() => setPanel(null)}>
-          <div className="eyebrow">Golden Empires · 0.7.7</div>
+          <div className="eyebrow">Golden Empires · 0.7.8</div>
           <h2>Display</h2>
           <label>
             Reduce motion

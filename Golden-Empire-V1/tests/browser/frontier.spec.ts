@@ -12,7 +12,7 @@ test('Act VI is reachable from the campaign and saves the new AI turn independen
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 860 })
-  await page.goto('/')
+  await page.goto('/?classic=1')
   await page.getByRole('button', { name: 'Choose act', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Open Act VI' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Act VI' }).click()
@@ -25,7 +25,7 @@ test('Act VI is reachable from the campaign and saves the new AI turn independen
   await page.locator('.cr-stages button').first().click()
   await page.getByRole('button', { name: 'End turn', exact: true }).click()
   await expect(page.locator('.cr-head')).toContainText('Turn 2')
-  await page.goto('/?field=B39')
+  await page.goto('/?classic=1&field=B39')
   await expect(page.locator('.cr-head')).toContainText('Turn 2')
   await page.locator('.cr-objective').click()
   await expect(page.getByRole('dialog')).toContainText('Scouts’ report')
@@ -34,7 +34,7 @@ test('the price of rice and the last defense have distinct objectives on a phone
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/?field=B42')
+  await page.goto('/?classic=1&field=B42')
   await expect(page.locator('.cr-objective')).toContainText('125 gold')
   await page.locator('.cr-heading').click()
   await page.locator('.cr-list button').filter({ hasText: 'B45' }).click()
@@ -51,7 +51,7 @@ test('the last level of Act V leads directly to the frontier', async ({ page }) 
     },
     JSON.stringify(routes['23/7'].split(' ').map(decode)),
   )
-  await page.goto('/?field=B23')
+  await page.goto('/?classic=1&field=B23')
   await page.getByRole('button', { name: /Next battle · B39/ }).click({ timeout: 12000 })
   await expect(page.locator('.cr-heading')).toContainText('Act VI')
 })

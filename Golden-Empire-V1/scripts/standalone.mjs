@@ -149,3 +149,7 @@ writeFileSync(
 <title>How a battle unfolds · Golden Empires</title><style>${styles}</style></head>
 <body><div id="root"></div><script type="module">${flow.replace(/<\/script/gi, '<\\/script')}</script><template id="licenses"><pre>${notices}</pre></template></body></html>`,
 )
+writeFileSync(
+  'dist/Golden_Empires_P7_8_Roads.html',
+  html.replace('<head>', '<head><meta name="field-start" content="B10">'),
+)

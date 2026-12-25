@@ -1,6 +1,12 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · The Burden of Empire · 0.7.7**
+**V1 · The roads we leave behind · 0.7.8**
+
+[Play B10](http://localhost:5173/?field=B10) · [Orders, routes and verification](docs/P7_8.md) · [Resume a P7.7 save](http://localhost:5173/?classic=1&field=B10)
+
+Open **Battle levels**, then select the battlefield title to browse six acts, 42 tactical chapters and 253 playable levels. Both armies buy reinforcements, breach defensive lines and fight for mission objectives. In B10 take the main bridge or feed the convoy at D2 and escort it across the ford. The tactical saves are separate from the existing story campaign.
+
+### Previous campaigns
 
 [Play Act VI](http://localhost:5173/?field=B39) · [P7.7 field guide and save compatibility](docs/P7_7.md)
 

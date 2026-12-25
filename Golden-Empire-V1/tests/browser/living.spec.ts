@@ -6,7 +6,7 @@ test('a 3D direct attack marches, strikes, and restores its two orders when swit
 }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('/?field=B04')
+  await page.goto('/?classic=1&field=B04')
   const canvas = page.locator('canvas.battle-army')
   await expect(canvas).toHaveAttribute('data-active', 'true', { timeout: 18000 })
   const stages = await canvas.evaluateHandle((el) => {
@@ -75,7 +75,7 @@ test('unavailable WebGL preserves the painted battlefield and one-click commands
       },
     })
   })
-  await page.goto('/?field=B04')
+  await page.goto('/?classic=1&field=B04')
   await expect(page.getByRole('button', { name: '3D troops' })).toBeDisabled()
   await expect(page.locator('.cr-map .regalia').first()).toBeVisible()
   await page.locator('[data-hex="G3"]').click()

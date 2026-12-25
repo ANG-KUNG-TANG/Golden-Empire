@@ -79,7 +79,7 @@ export function tacticalSquad(
     ally: u.side === 'Ally',
     yaw: facing(enemy),
     selected: selected === u.at,
-    kinds: u.slots.map((k) => k.kind),
+    kinds: 'cart' in u && u.cart ? [8] : u.slots.map((k) => k.kind),
     motion: m,
   }
   if (!beat) return shot

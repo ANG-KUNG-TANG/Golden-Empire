@@ -1,5 +1,12 @@
 import { useArmy, useFieldAnimation } from '../living/Army'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+} from 'react'
 import { Minus, Plus, Scan, Crosshair, Flag, Crown } from 'lucide-react'
 import { paint, landscapeStyle, regimentId, regiment } from '../terrainArt'
 import { Watercourse } from './Watercourse'
@@ -87,7 +94,29 @@ function Lands({ s, route }: { s: Theater; route: number[] }) {
           return <polygon key={String(n)} points={polygon} transform={`translate(${x} ${y})`} />
         })}
       </g>
+      {'roads' in s &&
+        s.structures
+          .filter((b) => b.kind === 'Wall')
+          .map((b) => {
+            const p = cell(s, b.at)
+            const d = b.hp
+              ? 'M-50,-24 L0,-48 L50,-24 L50,24'
+              : 'M-50,-24 L0,-48 L50,-24 L50,24 L0,48 L-50,24 Z'
+            return (
+              <g key={b.at} transform={`translate(${p.x} ${p.y})`}>
+                <path d={d} fill="none" stroke="#392616" strokeWidth="12" />
+                <path
+                  d={d}
+                  stroke={b.hp ? (b.max === 30 ? '#d29850' : '#ead7af') : '#f8bf54'}
+                  strokeWidth="8"
+                  strokeDasharray={b.hp ? '10 3' : '6 8'}
+                  fill="none"
+                />
+              </g>
+            )
+          })}
       {s.wide &&
+        !('roads' in s) &&
         s.structures.map((v) => {
           if (v.kind !== 'Wall' || !v.hp) return null
           const p = cell(s, v.at)
@@ -156,7 +185,7 @@ function Building({ s, b, shared }: { s: Theater; b: Structure; shared: boolean 
       </span>
       <span className="cr-caption">
         {objective && <Crosshair />}
-        {!b.hp ? 'Ruins' : b.kind}
+        {!b.hp ? (b.kind === 'Wall' ? 'Rubble' : 'Ruins') : 'name' in b ? String(b.name) : b.kind}
         {b.hp > 0 && <i style={{ width: `${(100 * b.hp) / b.max}%` }} />}
         {b.hp > 0 && b.hp < b.max && ` ${b.hp}`}
       </span>
@@ -167,7 +196,8 @@ function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
   const ref = useManeuver(u, s, beat)
   const kinds = u.slots.map((t) => t.kind)
   const signature = kinds.find((k) => [7, 4, 6, 3].includes(k)) ?? kinds[0]
-  const heavy = [7, 4, 6, 3].includes(signature)
+  const cart = 'cart' in u && !!u.cart
+  const heavy = cart || [7, 4, 6, 3].includes(signature)
   // Show large war mounts and ships, or three staggered individual soldiers.
   // The command bar retains a slot-by-slot breakdown for mixed formations.
   const line = heavy ? [signature] : [kinds[1] ?? signature, kinds[2] ?? signature, signature]
@@ -182,7 +212,7 @@ function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
       <i className="cr-ground" />
       <div className="cr-figures">
         {line.map((kind, i) => {
-          const id = regimentId(kind, u.general >= 0 && (heavy || i === 2))
+          const id = cart ? 9 : regimentId(kind, u.general >= 0 && (heavy || i === 2))
           const size = heavy ? (kind === 7 ? 113 : 100) : i === 2 ? (u.general >= 0 ? 81 : 72) : 57
           const x = (heavy ? 50 : [28, 72, 50][i]) - size / 2
           const bottom = heavy ? (kind === 7 || kind === 6 ? 12 : 19) : i === 2 ? 18 : 31
@@ -229,6 +259,8 @@ export function Landscape({
   selected,
   aim,
   routes,
+  overlay,
+  hover,
   approaches,
   choose,
   beat,
@@ -242,6 +274,8 @@ export function Landscape({
   selected: number
   aim: number
   routes: Map<number, { path: number[]; cost: number }>
+  overlay?: (n: number) => ReactNode
+  hover?: (n: number) => void
   approaches?: Map<number, number>
   choose: (n: number, preview: boolean) => void
   beat?: Beat
@@ -304,14 +338,16 @@ export function Landscape({
     }
   }, [frame, pxw, pxh, focusAt, s, width, height, beat, top, bottom])
   const idFor = (u: Company) =>
-    u.side +
-    ' ' +
-    label(u) +
-    ' ' +
-    u.slots.map((k) => arms[k.kind].name).join(' ') +
-    ' ' +
-    hp(u) +
-    ' HP'
+    'name' in u
+      ? `${u.side} ${u.name} ${hp(u)} HP`
+      : u.side +
+        ' ' +
+        label(u) +
+        ' ' +
+        u.slots.map((k) => arms[k.kind].name).join(' ') +
+        ' ' +
+        hp(u) +
+        ' HP'
   return (
     <>
       <div
@@ -379,11 +415,12 @@ export function Landscape({
               const u = at(s, n),
                 b = site(s, n),
                 p = xy(s, n)
-              const direct =
-                own?.side === 'You' &&
-                !own.fired &&
-                [u, b].some((t) => t && forecast(s, own, t) > 0)
-              const from = approaches?.get(n)
+              const direct = overlay
+                ? approaches?.get(n) === selected
+                : own?.side === 'You' &&
+                  !own.fired &&
+                  [u, b].some((t) => t && forecast(s, own, t) > 0)
+              const from = overlay && routes.has(n) ? undefined : approaches?.get(n)
               const step = routes.has(n)
               const attack = !step && (direct || from !== undefined)
               const action =
@@ -396,7 +433,7 @@ export function Landscape({
                 location(s, n) +
                 ' · ' +
                 g +
-                (b ? ` · ${b.side} ${b.kind} ${b.hp} HP` : '') +
+                (b ? ` · ${b.side} ${'name' in b ? b.name : b.kind} ${b.hp} HP` : '') +
                 (u ? ` · ${idFor(u)}` : '')
               return (
                 <div
@@ -406,7 +443,9 @@ export function Landscape({
                   data-variant={(n * 19 + s.mission) % 5}
                 >
                   {['Mountain', 'Hill', 'Forest', 'Bridge'].includes(g) && (
-                    <div className={`cr-land ${g}${u ? ' occupied' : ''}`}>
+                    <div
+                      className={`cr-land ${g}${overlay && g === 'Bridge' && n < s.width ? ' rd-ford' : ''}${u ? ' occupied' : ''}`}
+                    >
                       {actOf(s.mission) < 4 && g !== 'Bridge' ? (
                         <Sprite
                           sheet="region-pieces"
@@ -420,6 +459,7 @@ export function Landscape({
                       )}
                     </div>
                   )}
+                  {overlay?.(n)}
                   {step && <div className="cr-area" />}
                   {b && <Building s={s} b={b} shared={!!u} />}
                   {u && <Formation s={s} u={u} beat={army.studio ? undefined : beat} />}
@@ -437,6 +477,9 @@ export function Landscape({
                     aria-label={name + action}
                     title={name + action}
                     data-strike={from === undefined ? undefined : direct ? 'attack' : 'approach'}
+                    onPointerEnter={() => hover?.(n)}
+                    onPointerLeave={() => hover?.(-1)}
+                    onFocus={() => hover?.(n)}
                     data-hex={location(s, n)}
                     aria-pressed={n === selected}
                     onClick={(e) => {
@@ -471,7 +514,7 @@ export function Landscape({
           aria-label="Center selection"
           onClick={() => {
             setZoom(1)
-            const p = cell(s, selected)
+            const p = cell(s, selected < 0 ? Math.floor(s.terrain.length / 2) : selected)
             ref.current?.scrollTo(
               (p.x * pxw) / width - frame[0] / 2,
               top + (p.y * pxh) / height - frame[1] / 2,
