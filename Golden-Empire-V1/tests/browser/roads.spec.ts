@@ -50,14 +50,20 @@ test('chapter picker previews the final relief mission and works on a phone', as
 test('a direct siege order animates, skips and reloads without duplicating damage', async ({
   page,
 }) => {
+  // Hold the animation while Playwright checks button stability on slow software renderers.
+  const now = Date.now()
+  await page.clock.install({ time: new Date(now) })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/?field=B10')
   const canvas = page.locator('.roads .battle-army')
   await expect(canvas).toHaveAttribute('data-active', 'true')
+  await page.clock.pauseAt(new Date(now + 120000))
   await page.locator('[data-hex="D3"]').click()
   await page.locator('[data-hex="F3"]').click()
   await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible()
   await page.getByRole('button', { name: 'Skip' }).click()
+  await page.clock.resume()
+  await expect(page.locator('.rd-right')).toContainText('Round 1/9')
   await expect(page.locator('[data-hex="F3"]')).toHaveAccessibleName(/Gate 40 HP/)
   await page.reload()
   await expect(page.locator('[data-hex="F3"]')).toHaveAccessibleName(/Gate 40 HP/)

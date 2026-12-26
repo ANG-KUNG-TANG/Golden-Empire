@@ -1,3 +1,4 @@
+import type { Command } from '../roads/dynasty'
 import type { Motion } from '../miniatures'
 import { clamp, smooth } from '../playback'
 import { at, site, arms, type Theater, type Company } from '../command/theater'
@@ -18,6 +19,9 @@ export type Squad = {
   motion: Motion
   firing?: number
   kit?: string[]
+  line?: string
+  king?: boolean
+  palette?: string[]
 }
 export const facing = (enemy: boolean) => (enemy ? -Math.PI + 0.44 : -0.44)
 export const turn = (a: number, b: number, t: number) =>
@@ -70,7 +74,11 @@ export function tacticalSquad(
     hp: 100,
     loss: 0,
   }
+  const era = 'dynasty' in s ? (s.dynasty as Command | undefined) : undefined
   const shot: Squad = {
+    line: era?.id[0],
+    king: !!era && s.commander === u.id,
+    palette: era?.palette,
     ...cell(s, u.at),
     size: site(s, u.at) ? 0.83 : 1,
     key: u.id,

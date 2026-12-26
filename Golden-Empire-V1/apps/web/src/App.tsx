@@ -1,3 +1,4 @@
+import { Companions } from './features/campaign/companions/Companions'
 import { Legacy } from './features/campaign/legacy/Legacy'
 import { restore } from './features/campaign/legacy/journal'
 import { previewAct } from './persistence/preferences'
@@ -144,6 +145,11 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     setDestination({})
     setPlaying(true)
   }
+  const linePage =
+    new URLSearchParams(location.search).get('campaign') ??
+    (document.querySelector('meta[name="companions-start"]') ? 'companions' : 'main')
+  if (['companions', 'bagan', 'konbaung'].includes(linePage))
+    return <Companions page={linePage} reduced={prefs.reduced} />
   if (legacy && match.snapshot.cleared === 23)
     return (
       <Legacy
@@ -260,7 +266,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.8.0</span>
+          <span className="build">V1 · Preview 0.9.0</span>
           <button
             type="button"
             className="icon"

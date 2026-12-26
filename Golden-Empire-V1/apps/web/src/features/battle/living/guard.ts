@@ -20,8 +20,10 @@ const faces = [
   '#1d41a9',
   '#9e2620',
 ]
-export const cloth = (s: Squad) => (s.enemy ? '#dc2416' : s.ally ? '#06967c' : '#164bd0')
-export const dark = (s: Squad) => (s.enemy ? '#6a1017' : s.ally ? '#004142' : '#101d58')
+export const cloth = (s: Squad) =>
+  s.enemy ? '#dc2416' : s.ally ? '#06967c' : (s.palette?.[0] ?? '#164bd0')
+export const dark = (s: Squad) =>
+  s.enemy ? '#6a1017' : s.ally ? '#004142' : (s.palette?.[2] ?? '#101d58')
 const sides = [-1, 1]
 const sin = Math.sin,
   cos = Math.cos
@@ -90,11 +92,17 @@ function head(g: Studio, s: Squad, leader: boolean) {
     if (leader) g.piece('ball', gold, 0.5, -0.1, 3.81 * side, 0.65, 0.95, 0.57)
   }
   if (leader && !long) g.piece('ball', hair, 4, 0.1, 0, 0.88, 0.55, 2.5)
-  if (long) {
+  if (leader && s.king && s.line === 'A') {
+    for (let i = 0; i < 3; i++)
+      g.piece('drum', i === 1 ? bronze : gold, 0, 4.6 + i * 1.55, 0, 5 - i, 1.8, 5 - i)
+    g.piece('cone', shine, 0, 10, 0, 3.1, 5.8, 3.1)
+    g.piece('ball', '#b92015', 4.9, 4.7, 0, 0.65, 1, 1)
+  } else if (long) {
     g.piece('ball', hair, -4, -0.4, 0, 2.6, 6.65, 4.18, -0.36)
     g.piece('drum', gold, 0, 4, 0, 4.6, 1.25, 4.46)
     g.piece('ball', cloth(s), 4.5, 4, 0, 0.74, 1.4, 1.42)
-  } else if (wrap) {
+  } else if (wrap || (leader && s.king && s.line === 'K')) {
+    if (s.king) g.piece('ball', gold, 4.95, 5, 0, 1.2, 1.4, 1.3)
     g.piece('ball', turban, -0.3, 4.7, 0, 5, 3.3, 4.8)
     g.piece('drum', turban, 0, 4, 0, 5.2, 2.52, 5.03, 0.25)
     g.piece('ball', hair, 2, -1.68, 0, 2.63, 2.1, 3.14)
@@ -134,7 +142,14 @@ export function guard(
   const aim = smooth(p / 0.21) - smooth((p - 0.55) / 0.35)
   const color = cloth(s),
     shade = dark(s)
-  const sash = leader && !s.enemy ? (faces[s.officer] ?? color) : color
+  const sash =
+    leader && s.king
+      ? s.line === 'A'
+        ? '#126450'
+        : '#c9361f'
+      : leader && !s.enemy
+        ? (faces[s.officer] ?? color)
+        : color
   const ranged = kind === 2 || kind === 5
   const ride = mounted ? 1 : 0
   const crouch = (kind === 5 ? 2.4 : 0) + wind * 1.85 + m.hurt * 1.6

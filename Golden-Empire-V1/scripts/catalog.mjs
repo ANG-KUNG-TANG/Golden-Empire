@@ -1,3 +1,4 @@
+import { validateCompanions } from './companion-catalog.mjs'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import Ajv from 'ajv'
@@ -47,6 +48,7 @@ export function validateCatalog(data, manifest = read('manifest.json')) {
   assert.equal(seal.source, 'B25')
   assert.equal(seal.administration, 4)
   ids.add(seal.id)
+  for (const id of validateCompanions(read('campaigns/companions.json'), byId)) ids.add(id)
   for (const asset of manifest.assets) {
     if (asset.fallbackId) assert.ok(byId.has(asset.fallbackId), 'Missing fallback')
     for (const id of asset.relatedContentIds) assert.ok(ids.has(id), `Unknown content ${id}`)

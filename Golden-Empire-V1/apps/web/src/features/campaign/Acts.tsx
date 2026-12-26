@@ -202,6 +202,9 @@ export function Acts({
         </section>
       </div>
       <div className="folio-foot">
+        <a className="folio-link cp-link" href="?campaign=companions">
+          Companion campaigns
+        </a>
         <p>
           {unsafe
             ? 'Saving is unavailable. Previews open in a new tab. Keep this tab open to retain progress.'

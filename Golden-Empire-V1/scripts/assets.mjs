@@ -18,6 +18,27 @@ const acts = [
 const fieldUpgrade = ['provinces', 'region-pieces', 'battle-seasons', 'vanguard']
 const inventory = [
   [
+    'dynasties',
+    '/assets/art/dynasties.webp',
+    [
+      'CHR-A01',
+      'CHR-K01',
+      'A01',
+      'A02',
+      'A03',
+      'A04',
+      'A05',
+      'A06',
+      'K01',
+      'K02',
+      'K03',
+      'K04',
+      'K05',
+      'K06',
+      'K07',
+    ],
+  ],
+  [
     'legacy',
     '/assets/art/legacy.webp',
     ['CHR-B01', 'story-B24', 'story-B25', 'story-B26', 'story-B27', 'story-B28', 'W11'],
@@ -86,6 +107,10 @@ async function describe([assetId, url, relatedContentIds]) {
     bytes: data.length,
     fileHash: `sha256:${createHash('sha256').update(data).digest('hex')}`,
     fallbackId: model ? 'toungoo-portrait' : null,
+  }
+  if (assetId === 'dynasties') {
+    record.era = 'Bagan and Konbaung'
+    record.sourceRefs = ['Original generated diptych, 0.9.0 · imagined portraits and settings']
   }
   if (assetId === 'legacy') {
     record.era = 'Act VI'

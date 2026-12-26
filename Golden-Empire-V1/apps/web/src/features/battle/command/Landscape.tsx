@@ -26,6 +26,20 @@ import { fieldType, actOf } from './chronicle'
 import { type Beat, hp, label, forecast } from './orders'
 
 export function CommanderPortrait({ s, u }: { s: Theater; u: Company }) {
+  if ('dynasty' in s && s.dynasty && u.id === s.commander)
+    return (
+      <span
+        aria-hidden="true"
+        className="order-sprite captains"
+        style={{
+          backgroundImage: paint('dynasties'),
+          backgroundSize: '640% auto',
+          backgroundPosition:
+            (s.dynasty as { id: string }).id[0] === 'A' ? '31.5% 18%' : '87.5% 18%',
+          borderRadius: '50%',
+        }}
+      />
+    )
   if ('story' in s && s.story && u.id === s.commander) {
     const heir = s.story === 28
     return (

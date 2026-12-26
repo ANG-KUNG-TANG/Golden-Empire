@@ -2,6 +2,38 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "dynasties",
+      "url": "/assets/art/dynasties.webp",
+      "relatedContentIds": [
+        "CHR-A01",
+        "CHR-K01",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "K01",
+        "K02",
+        "K03",
+        "K04",
+        "K05",
+        "K06",
+        "K07"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Bagan and Konbaung",
+      "sourceRefs": [
+        "Original generated diptych, 0.9.0 · imagined portraits and settings"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 474868,
+      "fileHash": "sha256:db22ebec055799b30180ab15533de84b628a486ca18d409bd1659e4bcb399d15",
+      "fallbackId": null
+    },
+    {
       "assetId": "legacy",
       "url": "/assets/art/legacy.webp",
       "relatedContentIds": [

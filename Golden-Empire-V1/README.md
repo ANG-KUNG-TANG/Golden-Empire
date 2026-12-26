@@ -1,6 +1,12 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · The Burden of Empire · 0.8.0**
+**V1 · Companion campaigns · 0.9.0**
+
+[Choose a campaign](http://localhost:5173/?campaign=companions) · [Chapter guide and rules](docs/P9.md)
+
+Play six chapters as Anawrahta or seven as Alaungpaya. Both kings are available immediately from **Companion campaigns**. Each has a private treasury and a separate local journal. A04 is optional. The full story catalogue contains 41 missions including A04, alongside the tactical levels.
+
+### Act VI · The Burden of Empire
 
 [Play the Act VI story](http://localhost:5173/?act=6) · [Mission guide and save rules](docs/P8.md)
 

@@ -1,3 +1,4 @@
+import { powers, trainingPrice, captain } from './dynasty'
 import { useEffect, useState } from 'react'
 import {
   BookOpen,
@@ -55,6 +56,7 @@ type Panel =
   | 'Dispatches'
   | 'Restart'
   | 'Generals'
+  | 'Powers'
   | 'Orders'
   | 'Report'
   | ''
@@ -217,7 +219,7 @@ export function Roads({
           : b?.train
             ? `${b.side} · ${b.hp} HP · ${queue(s, b)}`
             : u
-              ? `${u.side} · ${u.general >= 0 && u.id !== s.commander && ours ? `${generals[u.general].name} · ` : ''}${u.role} · ${hp(u)} HP · ${u.fired ? 'Committed' : `${u.spent ? 0 : speed(u)} move · ${reach(u)} range`}`
+              ? `${u.side} · ${u.general >= 0 && u.id !== s.commander && ours ? `${s.dynasty ? captain(s) : generals[u.general].name} · ` : ''}${u.role} · ${hp(u)} HP${u.morale !== undefined ? ` · ${u.morale} morale` : ''} · ${u.fired ? 'Committed' : `${u.spent ? 0 : speed(u)} move · ${reach(u)} range`}`
               : b
                 ? `${b.side} · ${b.hp}/${b.max} HP${b.preserve ? ' · Protect' : b.barrier && !b.hp ? ' · Costs 2 move' : ''}`
                 : sel >= 0 && sel === s.cache
@@ -232,7 +234,7 @@ export function Roads({
       className="cr-shell roads"
       data-court={actOf(m) + 1}
       data-grid={sel >= 0 || mode !== 'normal'}
-      data-build="0.8.0"
+      data-build="0.9.0"
     >
       <section className="cr-groundview" aria-label="Battlefield">
         <Landscape
@@ -310,12 +312,14 @@ export function Roads({
             <Atlas />
             <span>
               <small>
-                {story
-                  ? 'Act VI · ' +
-                    (story.practice ? 'Practice' : 'Story') +
-                    ' · ' +
-                    code(s.story ?? m)
-                  : `Act ${a.roman} · ${code(m)} · Level ${s.level}/${levels(m)}`}
+                {s.dynasty
+                  ? `${s.dynasty.id} · ${s.dynasty.king}`
+                  : story
+                    ? 'Act VI · ' +
+                      (story.practice ? 'Practice' : 'Story') +
+                      ' · ' +
+                      code(s.story ?? m)
+                    : `Act ${a.roman} · ${code(m)} · Level ${s.level}/${levels(m)}`}
               </small>
               {story?.title ?? chapters[m][0]}
             </span>
@@ -399,6 +403,11 @@ export function Roads({
                 </button>
               ) : (
                 <>
+                  {!s.result && powers(s).length > 0 && (
+                    <button type="button" onClick={() => show('Powers')}>
+                      {s.dynasty?.id === 'A02' ? 'Irrigation' : 'Skills'}
+                    </button>
+                  )}
                   {fenceSites(s).length > 0 && (
                     <button type="button" onClick={() => chooseMode('fence')}>
                       Free fence
@@ -424,16 +433,18 @@ export function Roads({
                       Offer terms
                     </button>
                   )}
-                  <button
-                    type="button"
-                    disabled={!training.length}
-                    onClick={() => {
-                      visit(sel)
-                      show('Recruit')
-                    }}
-                  >
-                    + Recruit
-                  </button>
+                  {(!s.dynasty || training.length > 0) && (
+                    <button
+                      type="button"
+                      disabled={!training.length}
+                      onClick={() => {
+                        visit(sel)
+                        show('Recruit')
+                      }}
+                    >
+                      + Recruit
+                    </button>
+                  )}
                 </>
               )}
               {s.result ? (
@@ -453,7 +464,7 @@ export function Roads({
         <Dialog title={panel} onClose={() => show('')}>
           <div className="rd-panel">
             <small>
-              Golden Empires · {code(s.story ?? m)} · Round {s.turn}
+              Golden Empires · {s.dynasty?.id ?? code(s.story ?? m)} · Round {s.turn}
             </small>
             <h2>
               {panel === 'Report'
@@ -515,6 +526,24 @@ export function Roads({
                 </button>
               </>
             )}
+            {panel === 'Powers' && (
+              <div className="rd-list">
+                {powers(s).map((p) => (
+                  <button
+                    type="button"
+                    key={p.id}
+                    disabled={!!p.blocked}
+                    onClick={() => issue({ op: 'power', skill: p.id })}
+                  >
+                    <span>
+                      {p.label}
+                      <small>{p.effect}</small>
+                      {p.blocked && <small>{p.blocked}</small>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
             {panel === 'Recruit' && base && (
               <>
                 <div className="rd-row">
@@ -542,7 +571,7 @@ export function Roads({
                     >
                       <Sprite id={kit[role][0]} />
                       <span>
-                        {role} · {kit[role][1]} gold
+                        {role} · {trainingPrice(s, role, kit[role][1])} gold
                         <small>
                           {kit[role][2]} move · {kit[role][3]} range · {kit[role][5]} siege
                         </small>
@@ -559,22 +588,30 @@ export function Roads({
             {panel === 'Generals' && ours && (
               <>
                 <p>
-                  Officers add 7 damage against troops. Mya Hnin extends archer range by one. Nga
-                  Lin adds one movement on water and Yadanar adds one for riders. Assign once before
-                  moving.
+                  {s.dynasty ? (
+                    'Assign one supporting officer before moving for +7 damage against troops.'
+                  ) : (
+                    <>
+                      Officers add 7 damage against troops. Mya Hnin extends archer range by one.
+                      Nga Lin adds one movement on water and Yadanar adds one for riders. Assign
+                      once before moving.
+                    </>
+                  )}
                 </p>
                 <div className="rd-list">
-                  {generals.map((g, i) => (
-                    <button
-                      key={g.name}
-                      type="button"
-                      disabled={s.units.some((v) => v.side === 'You' && v.general === i)}
-                      onClick={() => issue({ op: 'general', general: i, id: u.id })}
-                    >
-                      <Sprite sheet="captains" id={i} />
-                      {g.name}
-                    </button>
-                  ))}
+                  {generals.map((g, i) =>
+                    s.dynasty && i !== 1 ? null : (
+                      <button
+                        key={s.dynasty ? captain(s) : g.name}
+                        type="button"
+                        disabled={s.units.some((v) => v.side === 'You' && v.general === i)}
+                        onClick={() => issue({ op: 'general', general: i, id: u.id })}
+                      >
+                        <Sprite sheet="captains" id={i} />
+                        {s.dynasty ? captain(s) : g.name}
+                      </button>
+                    ),
+                  )}
                 </div>
               </>
             )}

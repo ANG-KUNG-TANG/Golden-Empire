@@ -1,3 +1,4 @@
+import { captain, activate, trainingPrice } from './dynasty'
 import { distance, neighbors, generals } from '../command/theater'
 import {
   type Field,
@@ -40,12 +41,13 @@ export function canTrain(s: Field, b: Work, role: Role, side: Team) {
     b.ordered !== s.turn &&
     !b.queue &&
     stock(b).includes(role) &&
-    gold(s, side) >= kit[role][1]
+    gold(s, side) >= (side === 'You' ? trainingPrice(s, role, kit[role][1]) : kit[role][1])
   )
 }
 export function train(s: Field, b: Work, role: Role, side: Team) {
   if (!canTrain(s, b, role, side)) return false
-  const price = kit[role][1]
+  const price = side === 'You' ? trainingPrice(s, role, kit[role][1]) : kit[role][1]
+  if (s.dynasty && side === 'You' && role === 'Infantry') s.dynasty.discount = 0
   s.funds[side].gold -= price
   b.queue = { role, price, due: s.turn + 1, owner: side }
   b.ordered = s.turn
@@ -75,6 +77,13 @@ export function purchases(s: Field) {
     if (base.train === 'sea' && !seaFirst && balance < 80) continue
     let role = recruit(s, base.at, s.intent)
     if (role === 'Breach team' && balance < 50 && s.turn === s.limit - 1) role = 'Infantry'
+    if (s.dynasty) {
+      const choice =
+        stock(base).find((r) => r === role && kit[r][1] <= balance) ??
+        stock(base).find((r) => kit[r][1] <= balance)
+      if (!choice) continue
+      role = choice
+    }
     if (balance < kit[role][1] || !canTrain(s, base, role, 'Enemy')) continue
     balance -= kit[role][1]
     orders.push({ base, role })
@@ -89,6 +98,15 @@ export function capture(s: Field, u: Force) {
     s.funds[b.queue.owner].gold += b.queue.price
     s.log.push(`${b.queue.owner} refunded ${b.queue.price} gold`)
     b.queue = undefined
+  }
+  if (s.dynasty) {
+    if (u.side === 'You') b.lostPost = false
+    else if (b.side === 'You') b.lostPost = true
+    if (u.side === 'You' && b.train && ['K01', 'K07'].includes(s.dynasty.id)) {
+      // The refuge and withdrawal have no replacement troops, even from a captured camp.
+      b.train = undefined
+      b.roster = []
+    }
   }
   b.side = u.side
   b.active = s.turn + 1
@@ -212,8 +230,10 @@ export function play(before: Field, order: Order, animate = false) {
       work: 'kind' in t ? t.kind : undefined,
     })
     const alive = Math.max(0, ('slots' in t ? hp(t) : t.hp) - power)
-    if ('slots' in t) t.slots[0].hp = alive
-    else t.hp = alive
+    if ('slots' in t) {
+      t.slots[0].hp = alive
+      if (t.morale !== undefined) t.morale = Math.max(0, t.morale - 10)
+    } else t.hp = alive
     s.log.push(`${u.side} ${u.role} hit ${t.name} at ${where(s, to)} · −${power}`)
     if (!alive) {
       emit({
@@ -225,7 +245,7 @@ export function play(before: Field, order: Order, animate = false) {
         work: 'kind' in t ? t.kind : undefined,
       })
       if ('slots' in t) {
-        if (s.story && t.side === 'You') s.losses = (s.losses ?? 0) + 1
+        if ((s.story || s.dynasty) && t.side === 'You') s.losses = (s.losses ?? 0) + 1
         if (t.protected && !s.fallen) s.fallen = t.name
         if (t.side === 'You' && isSupply(t)) s.casualties++
         s.units = s.units.filter((v) => v.id !== t.id)
@@ -285,6 +305,9 @@ export function play(before: Field, order: Order, animate = false) {
     }
   }
   switch (order.op) {
+    case 'power':
+      if (!activate(s, order.skill)) return invalid()
+      break
     case 'end':
       enemy()
       break
@@ -307,6 +330,7 @@ export function play(before: Field, order: Order, animate = false) {
       const u = s.units.find((v) => v.id === order.id && v.side === 'You')
       if (!u || u.fired) return invalid()
       if (order.op === 'general') {
+        if (s.dynasty && order.general !== 1) return invalid()
         if (
           u.general >= 0 ||
           !armed(u) ||
@@ -316,7 +340,13 @@ export function play(before: Field, order: Order, animate = false) {
         )
           return invalid()
         u.general = order.general
-        emit({ kind: 'assign', side: 'You', from: u.at, to: u.at, value: generals[u.general].name })
+        emit({
+          kind: 'assign',
+          side: 'You',
+          from: u.at,
+          to: u.at,
+          value: s.dynasty ? captain(s) : generals[u.general].name,
+        })
       } else if (order.op === 'unload') {
         if (!unload(u, order.to)) return invalid()
       } else {
@@ -324,6 +354,7 @@ export function play(before: Field, order: Order, animate = false) {
         if (order.op === 'move') {
           if (!move(u, order.to, ways.get(order.to))) return invalid()
         } else {
+          if (order.op !== 'attack') return invalid()
           const from = aim(s, u, ways).get(order.to)
           if (
             from === undefined ||

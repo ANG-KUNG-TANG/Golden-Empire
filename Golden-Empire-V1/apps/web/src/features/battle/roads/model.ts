@@ -1,3 +1,4 @@
+import { modify, type Command } from './dynasty'
 import {
   type Theater,
   type Company,
@@ -14,6 +15,8 @@ export const chapters: Record<number, string[]> = text.battles
 export const themes = text.acts
 export type Team = 'You' | 'Enemy'
 export type Role =
+  | 'Militia'
+  | 'Matchlocks'
   | 'Infantry'
   | 'Spears'
   | 'Archers'
@@ -27,6 +30,8 @@ export type Role =
   | 'Elephant'
 // sprite, price, movement, reach, unit damage, structural damage
 export const kit: Record<Role, [number, number, number, number, number, number]> = {
+  Militia: [0, 20, 3, 1, 31, 10],
+  Matchlocks: [5, 55, 2, 3, 42, 14],
   Infantry: [0, 30, 3, 1, 42, 15],
   Spears: [1, 30, 3, 1, 38, 15],
   Archers: [2, 40, 3, 3, 31, 8],
@@ -42,6 +47,7 @@ export const kit: Record<Role, [number, number, number, number, number, number]>
 export type Force = Company & {
   role: Role
   name: string
+  morale?: number
   protected?: boolean
   cargo?: number
   cart?: boolean
@@ -55,6 +61,8 @@ export type Work = Structure & {
   train?: 'land' | 'sea'
   active: number
   ordered: number
+  roster?: Role[]
+  lostPost?: boolean
   queue?: Queue
 }
 export type Goal =
@@ -84,6 +92,7 @@ export type Field = Omit<Theater, 'units' | 'structures'> & {
   units: Force[]
   structures: Work[]
   story?: 24 | 25 | 27 | 28
+  dynasty?: Command
   resilience?: number
   losses?: number
   rule: Goal
@@ -108,6 +117,7 @@ export type Field = Omit<Theater, 'units' | 'structures'> & {
   breached: number
 }
 export type Order =
+  | { op: 'power'; skill: string }
   | { op: 'move' | 'attack' | 'unload'; id: number; to: number }
   | { op: 'train'; base: number; role: Role }
   | { op: 'fence'; to: number }
@@ -133,11 +143,12 @@ export const value = (s: Field, team: Team) =>
 export const isSupply = (u: Force) => ['Cart', 'Barge', 'Envoy'].includes(u.role)
 export const sides: Team[] = ['You', 'Enemy']
 export const stock = (b: Work): Role[] =>
-  b.train === 'sea'
+  b.roster ??
+  (b.train === 'sea'
     ? ['Boat']
     : b.train === 'land'
       ? ['Infantry', 'Spears', 'Archers', 'Breach team', 'Riders', 'Guns', 'Elephant']
-      : []
+      : [])
 export function spawn(
   s: Field,
   side: Team,
@@ -160,6 +171,8 @@ export function spawn(
     cool: 0,
     boost: false,
   }
+  if (s.dynasty && side === 'You')
+    u.morale = 75 + s.dynasty.morale + (s.dynasty.trained.includes(role) ? 5 : 0)
   s.units.push(u)
   return u
 }
@@ -214,7 +227,15 @@ export function damage(s: Field, u: Force, t: Force | Work, from = u.at) {
   if (!gap || gap > reach(u) || u.fired || !armed(u) || u.side === t.side) return 0
   if (!('slots' in t)) {
     if (t.side === 'Neutral' || !t.hp || troop(s, t.at)) return 0
-    return kit[u.role][5]
+    return (
+      kit[u.role][5] +
+      (s.dynasty &&
+      u.role === 'Guns' &&
+      u.side === 'You' &&
+      ['Wall', 'Fort', 'Tower'].includes(t.kind)
+        ? s.dynasty.cannon
+        : 0)
+    )
   }
   const k = kit[u.role]
   let dmg = k[4]
@@ -234,6 +255,7 @@ export function damage(s: Field, u: Force, t: Force | Work, from = u.at) {
     )
   )
     dmg *= 1.15
+  if (s.dynasty) dmg = modify(s, u, t, dmg)
   if (s.terrain[t.at] === 'Hill' || s.terrain[t.at] === 'Forest') dmg *= 0.8
   if (owns(s, t.at, t.side === 'Enemy' ? 'Enemy' : 'You')) dmg *= 0.85
   return Math.round(dmg)

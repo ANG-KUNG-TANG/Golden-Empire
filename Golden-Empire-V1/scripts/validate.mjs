@@ -137,5 +137,5 @@ for (const [id, gate] of [
 ])
   assert.equal(realm.gear.find((g) => g.id === id).gate, gate)
 console.log(
-  'Validated 23 original boards, five succession missions, training kits, court decisions and gear.',
+  'Validated 41 story missions, including 13 companion chapters, era restrictions and campaign gear.',
 )

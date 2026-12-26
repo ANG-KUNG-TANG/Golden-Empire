@@ -33,6 +33,13 @@ export function objective(s: Field) {
     return `Withdraw ${s.delivered}/2 companies to ${where(s, s.home)} · Leave a rear guard`
   const flags = s.targets.map((n) => where(s, n)).join(' · ')
   const control = `Hold ${s.need}/${s.targets.length} at ${flags} (${held(s)} held)`
+  const d = s.dynasty
+  if (d?.id === 'A02') return `Hold ${flags} · Sluices ${d.sluices}/2 · Round 5`
+  if (d?.id === 'K07')
+    return `Withdraw to ${where(s, s.home)} · ${s.delivered}/3 · King ${d.kingOut ? 'safe' : 'in field'}`
+  if (d?.id === 'K01')
+    return `Guard refuge · Rally ${s.papers.map((n) => where(s, n)).join(' + ') || 'complete'}`
+  if (d && s.rule === 'terms') return control + (s.terms ? ' · Terms sent' : ' · Offer terms')
   const go = where(s, s.exit)
   const delivery = `${s.delivered}/${s.need} to ${go}`
   switch (s.rule) {
@@ -107,6 +114,7 @@ export function resolve(s: Field, nextGold: number) {
       (s.rule === 'fleet' && exit.role === 'Barge') ||
       (s.rule === 'guns' && exit.role === 'Guns'))
   ) {
+    if (s.dynasty?.id === 'K07' && exit.id === s.commander) s.dynasty.kingOut = true
     s.delivered++
     if (s.delivered < s.need || s.rule === 'pass') s.units = s.units.filter((u) => u.id !== exit.id)
     s.log.push(`${exit.name} reached ${where(s, s.exit)}`)
@@ -115,6 +123,8 @@ export function resolve(s: Field, nextGold: number) {
     (b) => b.preserve && (!b.hp || (s.mission === 36 && b.side !== 'You')),
   )
   if (s.story === 24 && !heldCamp(s)) return finish(s, false, 'The supply camp was lost.')
+  if (s.dynasty && s.structures.some((b) => b.preserve && b.side !== 'You'))
+    return finish(s, false, 'A protected settlement fell.')
   if (s.fallen || lost) return finish(s, false, `${s.fallen || lost?.name} lost`)
   if (!s.units.some((u) => u.side === 'You' && armed(u)))
     return finish(s, false, 'No fighting company remains')
@@ -157,6 +167,8 @@ export function resolve(s: Field, nextGold: number) {
       break
   }
   if (s.rule === 'escort' && s.mission === 20) win = win && exit?.role === 'Envoy'
+  if (s.dynasty?.id === 'A02') win = win && s.dynasty.sluices === 2
+  if (s.dynasty?.id === 'K07') win = win && s.dynasty.kingOut
   if (s.food === 0 && !(s.rule === 'escort' && win)) return finish(s, false, 'Supplies exhausted')
   if (s.story === 27 && s.rule === 'flags' && win) {
     s.rule = 'pass'
@@ -174,7 +186,11 @@ export function resolve(s: Field, nextGold: number) {
     return finish(
       s,
       true,
-      s.hold ? 'The relief column arrived.' : 'The objective survived the enemy reply.',
+      s.dynasty?.id === 'K07'
+        ? 'The king reached the pass.'
+        : s.hold
+          ? 'The relief column arrived.'
+          : 'The objective survived the enemy reply.',
     )
   }
   if (s.turn >= s.limit) finish(s, false, 'The last round ended before the objective was secured.')
@@ -196,7 +212,9 @@ export const markers = (s: Field, n: number) =>
       : s.papers.includes(n)
         ? s.rule === 'dispatch'
           ? 'Seal'
-          : 'Patrol'
+          : s.dynasty?.id === 'K01'
+            ? 'Families'
+            : 'Patrol'
         : work(s, n)?.queue
           ? 'Training'
           : ''

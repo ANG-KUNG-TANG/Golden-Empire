@@ -163,3 +163,7 @@ writeFileSync(
     () => `<head><script type="application/json" id="legacy-checkpoint">${finalAct}</script>`,
   ),
 )
+writeFileSync(
+  'dist/Golden_Empires_P9.html',
+  html.replace('<head>', '<head><meta name="companions-start" content="1">'),
+)

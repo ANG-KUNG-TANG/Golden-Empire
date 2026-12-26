@@ -65,6 +65,9 @@ export function Campaign({
           <button type="button" className="choose-act" onClick={chooseAct}>
             <Layers3 /> Choose act
           </button>
+          <a className="choose-act cp-link" href="?campaign=companions">
+            Companion campaigns
+          </a>
         </div>
       </div>
       <section className="summary" aria-label="Mission details">
