@@ -17,7 +17,7 @@ import {
   Shield,
 } from 'lucide-react'
 import { Dialog } from '../../../state/ui/Dialog'
-import { Landscape, Sprite } from '../command/Landscape'
+import { CommanderPortrait, Landscape, Sprite } from '../command/Landscape'
 import { acts, actOf } from '../command/chronicle'
 import { battles, levels, code, generals } from '../command/theater'
 import { duration } from '../command/Motion'
@@ -74,23 +74,34 @@ function queue(s: Field, b: Work) {
 }
 export function Roads({
   mission,
+  story,
   reduced,
   back,
   guide,
 }: {
   mission: number
+  story?: {
+    practice: boolean
+    field: Field
+    title: string
+    brief: string
+    save: (order: Order, field: Field) => boolean
+    restart: () => Field
+    accept: () => void
+  }
   reduced: boolean
   back: () => void
   guide: (n: number) => void
 }) {
-  const [s, set] = useState(() => load(mission))
+  const [s, set] = useState(() => story?.field ?? load(mission))
   useEffect(() => {
+    if (story) return
     try {
       const url = new URL(location.href)
       url.searchParams.set('field', code(mission))
       history.replaceState(null, '', url)
     } catch {}
-  }, [mission])
+  }, [mission, story])
   const [book, update] = useState(readLedger)
   const [sel, select] = useState(-1),
     [hover, point] = useState(-1)
@@ -130,6 +141,12 @@ export function Roads({
     show('')
   }
   function start(n: number, l: number, fresh = false) {
+    if (story) {
+      reset()
+      set(story.restart())
+      scale(1)
+      return
+    }
     const field = fresh
       ? openField(n, l, available(book, n) || (s.mission === n && s.level === l && s.token))
       : load(n, l)
@@ -150,9 +167,12 @@ export function Roads({
     if (beat) return
     const { state, beats, ok } = play(s, o, !fast)
     if (!ok) return
-    const revised = record(book, state)
-    update(revised)
-    save(store(state, revised))
+    if (story) save(story.save(o, state))
+    else {
+      const revised = record(book, state)
+      update(revised)
+      save(store(state, revised))
+    }
     set(state)
     animate(beats)
     reset()
@@ -174,6 +194,10 @@ export function Roads({
     select(sel === n ? -1 : n)
   }
   function chapter(n = m) {
+    if (story) {
+      show('Orders')
+      return
+    }
     pick(n)
     level(n === m ? s.level : 1)
     show('Chapters')
@@ -181,7 +205,7 @@ export function Roads({
   const example = panel === 'Chapters' ? openField(draft, stage) : s
   const info =
     sel < 0
-      ? chapters[m][0]
+      ? (story?.title ?? chapters[m][0])
       : `${where(s, sel)} · ${u?.name ?? b?.name ?? (markers(s, sel) || s.terrain[sel])}`
   const detail =
     mode === 'fence'
@@ -197,7 +221,9 @@ export function Roads({
               : b
                 ? `${b.side} · ${b.hp}/${b.max} HP${b.preserve ? ' · Protect' : b.barrier && !b.hp ? ' · Costs 2 move' : ''}`
                 : sel >= 0 && sel === s.cache
-                  ? 'Collect once with your cart'
+                  ? s.mission === 10
+                    ? 'Collect once with your cart'
+                    : 'Stop a ground company here for +3 food'
                   : sel < 0
                     ? 'Select a company, then its destination or target.'
                     : 'Select a company to issue orders.'
@@ -206,7 +232,7 @@ export function Roads({
       className="cr-shell roads"
       data-court={actOf(m) + 1}
       data-grid={sel >= 0 || mode !== 'normal'}
-      data-build="0.7.8"
+      data-build="0.8.0"
     >
       <section className="cr-groundview" aria-label="Battlefield">
         <Landscape
@@ -279,14 +305,19 @@ export function Roads({
             type="button"
             onClick={() => chapter()}
             disabled={!!beat}
-            title="Choose a chapter and level"
+            title={story ? 'Mission orders' : 'Choose a chapter and level'}
           >
             <Atlas />
             <span>
               <small>
-                Act {a.roman} · {code(m)} · Level {s.level}/{levels(m)}
+                {story
+                  ? 'Act VI · ' +
+                    (story.practice ? 'Practice' : 'Story') +
+                    ' · ' +
+                    code(s.story ?? m)
+                  : `Act ${a.roman} · ${code(m)} · Level ${s.level}/${levels(m)}`}
               </small>
-              {chapters[m][0]}
+              {story?.title ?? chapters[m][0]}
             </span>
           </button>
         </div>
@@ -324,7 +355,7 @@ export function Roads({
           <button
             type="button"
             aria-label="Restart battle"
-            disabled={!!beat}
+            disabled={!!beat || !!(story && s.result === 'Victory')}
             onClick={() => show('Restart')}
           >
             <RotateCcw />
@@ -344,7 +375,7 @@ export function Roads({
       <div className="rd-bottom">
         <div className="rd-wood rd-card" aria-live="polite">
           {u && u.general >= 0 && ours ? (
-            <Sprite sheet="captains" id={u.general} />
+            <CommanderPortrait u={u} s={s} />
           ) : u && !u.cart ? (
             <Sprite id={kit[u.role][0]} />
           ) : (
@@ -422,7 +453,7 @@ export function Roads({
         <Dialog title={panel} onClose={() => show('')}>
           <div className="rd-panel">
             <small>
-              Golden Empires · {code(m)} · {s.level} · Round {s.turn}
+              Golden Empires · {code(s.story ?? m)} · Round {s.turn}
             </small>
             <h2>
               {panel === 'Report'
@@ -583,7 +614,10 @@ export function Roads({
             {panel === 'Orders' && (
               <>
                 <h3>{objective(s)}</h3>
-                <p>{s.hold ? 'Keep the marked positions until relief.' : chapters[m][1]}</p>
+                <p>
+                  {story?.brief ??
+                    (s.hold ? 'Keep the marked positions until relief.' : chapters[m][1])}
+                </p>
                 {m === 10 && s.level === 1 && (
                   <p>
                     Keep Bayinnaung and the cart alive. Cross E3 and breach F3, or collect three
@@ -608,38 +642,66 @@ export function Roads({
                   see its queue. Crossed swords mark the intended assault. Every mission resolves
                   after the enemy reply.
                 </p>
-                <div className="rd-row">
-                  <button type="button" onClick={() => chapter()}>
-                    Chapters
+                {story ? (
+                  <button type="button" onClick={back}>
+                    Return to court
                   </button>
-                  <button type="button" onClick={() => guide(m)}>
-                    <BookOpen size={16} /> Field guide
-                  </button>
-                  <a href={`?classic=1&field=${code(m)}`}>P7.7 battles</a>
-                </div>
+                ) : (
+                  <div className="rd-row">
+                    <button type="button" onClick={() => chapter()}>
+                      Chapters
+                    </button>
+                    <button type="button" onClick={() => guide(m)}>
+                      <BookOpen size={16} /> Field guide
+                    </button>
+                    <a href={`?classic=1&field=${code(m)}`}>P7.7 battles</a>
+                  </div>
+                )}
               </>
             )}
             {panel === 'Report' && (
               <>
                 <p>{s.reason}</p>
-                {available(book, next) && <p>A reserve fence awaits at {code(next)}.</p>}
-                <div className="rd-row">
-                  {s.result === 'Victory' && (s.level < levels(m) || next) && (
-                    <button
-                      type="button"
-                      className="rd-gold"
-                      onClick={() => (s.level < levels(m) ? start(m, s.level + 1) : start(next, 1))}
-                    >
-                      Continue
+                {story ? (
+                  <div className="rd-row">
+                    {s.result === 'Victory' ? (
+                      <button type="button" className="rd-gold" onClick={story.accept}>
+                        {story.practice ? 'Finish practice' : 'Record victory'}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => start(m, s.level, true)}>
+                        Retry mission
+                      </button>
+                    )}
+                    <button type="button" onClick={back}>
+                      Return to court
                     </button>
-                  )}
-                  <button type="button" onClick={() => start(m, s.level, true)}>
-                    Replay
-                  </button>
-                  <button type="button" onClick={() => chapter()}>
-                    Chapters
-                  </button>
-                </div>
+                  </div>
+                ) : (
+                  <>
+                    {' '}
+                    {available(book, next) && <p>A reserve fence awaits at {code(next)}.</p>}
+                    <div className="rd-row">
+                      {s.result === 'Victory' && (s.level < levels(m) || next) && (
+                        <button
+                          type="button"
+                          className="rd-gold"
+                          onClick={() =>
+                            s.level < levels(m) ? start(m, s.level + 1) : start(next, 1)
+                          }
+                        >
+                          Continue
+                        </button>
+                      )}
+                      <button type="button" onClick={() => start(m, s.level, true)}>
+                        Replay
+                      </button>
+                      <button type="button" onClick={() => chapter()}>
+                        Chapters
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </div>

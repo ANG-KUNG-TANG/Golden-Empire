@@ -83,6 +83,9 @@ export type Intent = {
 export type Field = Omit<Theater, 'units' | 'structures'> & {
   units: Force[]
   structures: Work[]
+  story?: 24 | 25 | 27 | 28
+  resilience?: number
+  losses?: number
   rule: Goal
   need: number
   streak: number
@@ -218,6 +221,7 @@ export function damage(s: Field, u: Force, t: Force | Work, from = u.at) {
   if (u.role === 'Spears' && ['Riders', 'Elephant'].includes(t.role)) dmg += 30
   if (u.role === 'Riders' && ['Archers', 'Guns'].includes(t.role)) dmg += 22
   if (u.general >= 0) dmg += 7
+  if (s.resilience && t.id === s.commander) dmg -= s.resilience
   if (
     gap === 1 &&
     s.units.some(

@@ -1,0 +1,593 @@
+.lg-page {
+  --lg-accent: #edc784;
+  --lg-line: #cdab6d65;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background-size: cover;
+  background-position: 68% 50%;
+  background-color: #0c1919;
+  color: #fff1d7;
+  font-family: Inter, sans-serif;
+}
+.lg-page:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #041212f5, #061516d9 23%, #0714159e 39%, transparent 66%),
+    linear-gradient(0deg, #071313ee, transparent 35%, transparent 76%, #080c0c99);
+}
+.lg-top,
+.lg-nav,
+.lg-top button,
+.lg-join,
+.lg-actions,
+.lg-actions span,
+.lg-context,
+.lg-path,
+.lg-path nav,
+.lg-path button,
+.lg-preview,
+.lg-stat,
+.legacy-door {
+  display: flex;
+  align-items: center;
+}
+.lg-top {
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--lg-line);
+  background: #080f0f55;
+  padding: 14px 4vw;
+}
+.lg-top button {
+  color: var(--lg-accent);
+  gap: 10px;
+  min-height: 42px;
+}
+.lg-home {
+  font:
+    600 clamp(17px, 1.6vw, 25px) Cinzel,
+    serif;
+  text-align: left;
+  letter-spacing: 0.03em;
+}
+.lg-home svg + svg {
+  width: 46px;
+  height: 46px;
+}
+.lg-home small {
+  display: block;
+  font:
+    600 9px Inter,
+    sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f7e6bf;
+}
+.lg-nav {
+  gap: clamp(10px, 2vw, 32px);
+  font-size: 14px;
+}
+.lg-nav button span {
+  color: #fff2d7;
+}
+.lg-nav button:hover,
+.lg-home:hover,
+.lg-text:hover,
+.lg-path button:hover:enabled {
+  color: white;
+}
+.lg-center {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: clamp(36px, 6vh, 90px) 6.4vw;
+}
+.lg-copy {
+  max-width: min(48vw, 700px);
+}
+.lg-context,
+.lg-locus,
+.lg-modal small,
+.lg-path small,
+.lg-path > div b {
+  font:
+    600 12px/1.5 Inter,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: var(--lg-accent);
+  text-transform: uppercase;
+  gap: 14px;
+}
+.lg-context i {
+  display: block;
+  background: var(--lg-accent);
+  width: 39px;
+  height: 1px;
+  position: relative;
+}
+.lg-context i:before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -2px;
+  transform: rotate(45deg);
+  width: 5px;
+  height: 5px;
+  background: var(--lg-accent);
+}
+.lg-page h1 {
+  font:
+    500 clamp(56px, 6.35vw, 106px) / 0.98 'EB Garamond',
+    serif;
+  letter-spacing: -0.032em;
+  margin: 21px 0 16px;
+  max-width: 11em;
+  text-wrap: balance;
+  color: #fff0d0;
+}
+.lg-locus {
+  letter-spacing: 0.09em;
+  font-size: 12px;
+}
+.lg-copy blockquote {
+  border-left: 2px solid #c99c55;
+  padding-left: 20px;
+  margin: clamp(23px, 4.6vh, 50px) 0 22px;
+  max-width: 480px;
+  font:
+    500 clamp(20px, 1.7vw, 28px) / 1.24 'EB Garamond',
+    serif;
+  text-shadow: 0 2px 6px #101514;
+}
+.lg-copy cite {
+  display: block;
+  margin-top: 9px;
+  font:
+    500 12px/1.5 Inter,
+    sans-serif;
+  color: #d5bc8c;
+}
+.lg-copy > p,
+.lg-modal p {
+  font:
+    400 15px/1.65 Inter,
+    sans-serif;
+  color: #e2e3d5;
+}
+.lg-copy > p {
+  max-width: 490px;
+  text-shadow: 0 1px 4px #101311;
+}
+.lg-actions {
+  margin-top: 26px;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.lg-primary,
+.legacy-door {
+  font:
+    600 16px Cinzel,
+    serif;
+  gap: 22px;
+  padding: 15px 27px;
+  background: linear-gradient(#ffe3a4, #d6a159);
+  border: 1px solid #fede98;
+  box-shadow:
+    inset 0 0 0 3px #eabe76,
+    inset 0 0 0 4px #895b2a,
+    0 4px 16px #090a0959;
+  color: #28170a;
+}
+.lg-text,
+.lg-actions span,
+.lg-preview,
+.lg-page a {
+  color: #e9c98d;
+  font-size: 13px;
+  gap: 7px;
+}
+.lg-preview {
+  font-size: 12px;
+  color: #cbccc0;
+  margin-top: 23px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lg-preview button {
+  font-size: 12px;
+  text-decoration: underline;
+}
+.lg-path {
+  border-top: 1px solid var(--lg-line);
+  background: #071211de;
+  min-height: 110px;
+  gap: 4%;
+  padding: 24px 5vw;
+}
+.lg-path > div {
+  display: grid;
+  gap: 5px;
+}
+.lg-path > div span {
+  color: #e3dfd1;
+  font-size: 14px;
+}
+.lg-path nav {
+  position: static;
+  transform: none;
+  height: auto;
+  min-width: 0;
+  flex: 1;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lg-path button {
+  height: auto;
+  min-height: 48px;
+  letter-spacing: normal;
+  gap: 12px;
+  font:
+    500 clamp(17px, 1.45vw, 24px) / 1.2 'EB Garamond',
+    serif;
+  text-align: left;
+  justify-content: start;
+}
+.lg-path button:disabled {
+  opacity: 0.64;
+}
+.lg-path button span {
+  display: grid;
+  place-items: center;
+  height: 37px;
+  width: 37px;
+  border: 1px solid #c6a56c99;
+  transform: rotate(45deg);
+  background: #131e1c;
+  color: #dab878;
+}
+.lg-path button svg {
+  transform: rotate(-45deg);
+  height: 17px;
+  width: 17px;
+}
+.lg-path button[aria-current] span {
+  background: #edc889;
+  color: #2e1b10;
+  outline: 1px solid #eec686;
+  outline-offset: 3px;
+  box-shadow: 0 0 23px #bd873259;
+}
+.lg-path button div {
+  padding-left: 5px;
+}
+.lg-path small {
+  display: block;
+  font-size: 11px;
+}
+.lg-page dialog {
+  width: min(94vw, 715px);
+  max-height: 90dvh;
+  overflow: auto;
+  position: fixed;
+  color: #fff1d7;
+  border: 1px solid #be9a60;
+  background: linear-gradient(150deg, #192927, #0a1213 60%);
+  box-shadow:
+    inset 0 0 0 4px #0b1516,
+    inset 0 0 0 5px #bb95544f,
+    0 12px 75px #000a;
+}
+.lg-page dialog::backdrop {
+  background: #030a0bb8;
+  backdrop-filter: blur(5px);
+}
+.lg-modal {
+  text-align: left;
+  padding: 2px;
+}
+.lg-modal h2 {
+  color: #fff0d0;
+  font:
+    500 clamp(33px, 3vw, 48px) / 1.06 'EB Garamond',
+    serif;
+  margin: 10px 0 17px;
+}
+.lg-modal h3 {
+  font:
+    500 25px/1.1 'EB Garamond',
+    serif;
+  color: #edcb8d;
+  margin: 20px 0 10px;
+}
+.lg-modal p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.lg-modal .lg-danger,
+.lg-modal [role='alert'],
+.lg-modal .lg-metrics [data-low='true'] b {
+  color: #f3ae8a;
+}
+.lg-modal small {
+  display: block;
+  font:
+    400 12px/1.45 Inter,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #d1c5ac;
+}
+.lg-modal .lg-primary {
+  margin-top: 20px;
+  width: 100%;
+}
+.lg-modal a {
+  display: block;
+  margin: 10px 0;
+}
+.lg-options,
+.lg-pair,
+.lg-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin: 12px 0;
+}
+.lg-options button,
+.lg-pair button,
+.lg-stat button,
+.lg-toggle {
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 15px;
+  font-size: 14px;
+  text-align: left;
+  color: #f5e4c6;
+  background: #050a0c6b;
+  border: 1px solid var(--lg-line);
+  border-radius: 3px;
+}
+.lg-modal button[aria-pressed='true'] {
+  background: #99602433;
+  border-color: #dfb566;
+}
+.lg-modal button:hover:enabled:not(.lg-primary) {
+  background: #ffffff0f;
+}
+.lg-stat,
+.lg-modal article {
+  padding: 15px 0;
+  border-top: 1px solid var(--lg-line);
+  justify-content: space-between;
+}
+.lg-stat button {
+  padding: 9px;
+}
+.lg-toggle {
+  width: 100%;
+  padding: 9px;
+  margin: 12px 0;
+}
+.lg-regalia {
+  display: inline-block;
+  width: 42px;
+  aspect-ratio: 1;
+  background-size: 768% auto;
+  background-position: 46.5% 82.4%;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--lg-accent);
+}
+.lg-metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+.lg-metrics span {
+  font:
+    500 13px Inter,
+    sans-serif;
+  color: #decbab;
+}
+.lg-modal .lg-metrics b {
+  display: block;
+  font:
+    500 24px 'EB Garamond',
+    serif;
+  color: #baddac;
+}
+.lg-pair button {
+  display: block;
+  padding: 11px;
+}
+.lg-pair small,
+.lg-options small {
+  margin-top: 5px;
+}
+.lg-modal article h3 {
+  margin-top: 0;
+}
+.lg-modal article .lg-text {
+  padding: 10px 0 0;
+}
+.lg-score > div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 30px;
+  gap: 15px;
+  align-items: center;
+  font-size: 14px;
+  margin: 11px 0;
+}
+.lg-score meter {
+  width: 100%;
+}
+.lg-score meter::-webkit-meter-optimum-value {
+  background: #eac47a;
+}
+.lg-score small {
+  display: inline;
+}
+.legacy-door {
+  margin: 10px auto;
+  font-size: 14px;
+  padding: 10px 20px;
+}
+@media (max-width: 1050px) {
+  .lg-path > div {
+    display: none;
+  }
+  .lg-path {
+    padding: 18px 4vw;
+    min-height: 90px;
+  }
+  .lg-copy {
+    max-width: 52vw;
+  }
+  .lg-page:before {
+    background:
+      linear-gradient(90deg, #061311f5, #081818cd 36%, #070e1111 80%),
+      linear-gradient(0deg, #051211bc, transparent 65%);
+  }
+}
+@media (max-width: 760px) {
+  .lg-page {
+    background-size: auto 59vh;
+    background-position: 81% top;
+    background-repeat: no-repeat;
+  }
+  .lg-page:before {
+    background: linear-gradient(
+      #0614146b,
+      transparent 15vh,
+      #08181844 25vh,
+      #081818ff 55vh,
+      #061313 100%
+    );
+  }
+  .lg-top {
+    padding: 10px 4vw;
+  }
+  .lg-home svg + svg {
+    display: none;
+  }
+  .lg-home small {
+    font-size: 7px;
+  }
+  .lg-home {
+    font-size: 14px;
+  }
+  .lg-nav button span {
+    display: none;
+  }
+  .lg-nav {
+    gap: 14px;
+    font-size: 11px;
+  }
+  .lg-nav button {
+    gap: 5px;
+  }
+  .lg-nav button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .lg-top button {
+    min-height: 28px;
+    gap: 4px;
+  }
+  .lg-copy {
+    max-width: 100%;
+  }
+  .lg-center {
+    padding: 28vh 6vw 30px;
+    align-items: flex-end;
+  }
+  .lg-context,
+  .lg-locus {
+    font-size: 10px;
+    gap: 7px;
+  }
+  .lg-page h1 {
+    font-size: clamp(42px, 11vw, 68px);
+    margin: 12px 0;
+    text-shadow: 0 3px 9px #000;
+  }
+  .lg-copy blockquote {
+    font-size: 20px;
+    margin: 17px 0;
+  }
+  .lg-copy > p {
+    font-size: 14px;
+  }
+  .lg-actions {
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .lg-primary {
+    font-size: 14px;
+    padding: 13px 18px;
+    gap: 14px;
+  }
+  .lg-path {
+    padding: 14px 6vw;
+  }
+  .lg-path button {
+    flex-direction: column;
+    font-size: 0;
+    gap: 10px;
+  }
+  .lg-path button span {
+    width: 26px;
+    height: 26px;
+  }
+  .lg-path button div {
+    padding: 0;
+  }
+  .lg-path button svg {
+    width: 13px;
+    height: 13px;
+  }
+  .lg-preview {
+    font-size: 10px;
+    gap: 9px;
+    margin-top: 16px;
+  }
+  .lg-preview a,
+  .lg-preview button {
+    font-size: 10px;
+  }
+  .lg-page .dialog-body {
+    padding: 27px 19px;
+  }
+  .lg-options,
+  .lg-pair {
+    grid-template-columns: 1fr;
+  }
+  .lg-pair button {
+    padding: 8px;
+  }
+  .lg-pair small {
+    margin-top: 2px;
+  }
+}
+@media (max-height: 570px) and (min-width: 761px) {
+  .lg-center {
+    padding: 22px 5vw;
+  }
+  .lg-page h1 {
+    font-size: 42px;
+    margin: 10px 0;
+  }
+  .lg-copy blockquote {
+    margin: 12px 0;
+  }
+  .lg-actions {
+    margin-top: 15px;
+  }
+  .lg-path {
+    padding: 12px 5vw;
+  }
+}

@@ -31,6 +31,22 @@ export function validateCatalog(data, manifest = read('manifest.json')) {
     assert.ok(!ids.has(`B${id}`), 'Tactical battle conflicts with story')
     ids.add(`B${id}`)
   }
+  // Story and tactical numbers overlap in Act VI. Give the new story
+  // chapters their own namespace so art cannot bind to a tactical level.
+  const succession = read('campaigns/succession.json')
+  assert.deepEqual(
+    succession.map((c) => c.id),
+    [24, 25, 26, 27, 28],
+  )
+  for (const mission of succession) {
+    assert.ok(mission.name && mission.brief && mission.risk && mission.outcome)
+    assert.equal(mission.choices.length, mission.id === 26 ? 0 : 2)
+    ids.add(`story-B${mission.id}`)
+  }
+  const seal = read('equipment/W11.json')
+  assert.equal(seal.source, 'B25')
+  assert.equal(seal.administration, 4)
+  ids.add(seal.id)
   for (const asset of manifest.assets) {
     if (asset.fallbackId) assert.ok(byId.has(asset.fallbackId), 'Missing fallback')
     for (const id of asset.relatedContentIds) assert.ok(ids.has(id), `Unknown content ${id}`)

@@ -25,6 +25,24 @@ import { cell, dims, xy, Effects, useManeuver, Damage } from './Motion'
 import { fieldType, actOf } from './chronicle'
 import { type Beat, hp, label, forecast } from './orders'
 
+export function CommanderPortrait({ s, u }: { s: Theater; u: Company }) {
+  if ('story' in s && s.story && u.id === s.commander) {
+    const heir = s.story === 28
+    return (
+      <span
+        aria-hidden="true"
+        className="order-sprite captains"
+        style={{
+          backgroundImage: paint('legacy'),
+          backgroundPosition: heir ? '98% 4%' : '81% 27%',
+          backgroundSize: heir ? '818% auto' : '630% auto',
+          borderRadius: '50%',
+        }}
+      />
+    )
+  }
+  return <Sprite id={u.general} sheet="captains" />
+}
 export function Sprite({
   sheet = 'companies',
   id,
@@ -239,11 +257,7 @@ function Formation({ u, s, beat }: { u: Company; s: Theater; beat?: Beat }) {
       </div>
       {u.general >= 0 && (
         <div className="fl-bust">
-          {u.side === 'Enemy' ? (
-            <Flag fill="currentColor" />
-          ) : (
-            <Sprite id={u.general} sheet="captains" />
-          )}
+          {u.side === 'Enemy' ? <Flag fill="currentColor" /> : <CommanderPortrait u={u} s={s} />}
           {u.side !== 'Enemy' && <Crown />}
         </div>
       )}

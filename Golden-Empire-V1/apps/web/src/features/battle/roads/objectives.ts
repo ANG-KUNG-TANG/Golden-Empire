@@ -12,6 +12,25 @@ import {
 } from './model'
 
 export function objective(s: Field) {
+  if (s.story === 24)
+    return (
+      'Guard ' +
+      where(s, s.targets[0]) +
+      ' · Hold ' +
+      where(s, s.targets[1]) +
+      ' (' +
+      held(s) +
+      '/2)'
+    )
+  if (s.story === 25)
+    return (
+      'Guard ' +
+      s.targets.map((n) => where(s, n)).join(' + ') +
+      (s.cache >= 0 ? ` · Collect food at ${where(s, s.cache)}` : ' · Food supplied')
+    )
+  if (s.story === 28) return `Protect Nanda and ${where(s, s.home)} through round ${s.limit}`
+  if (s.story === 27 && s.rule === 'pass')
+    return `Withdraw ${s.delivered}/2 companies to ${where(s, s.home)} · Leave a rear guard`
   const flags = s.targets.map((n) => where(s, n)).join(' · ')
   const control = `Hold ${s.need}/${s.targets.length} at ${flags} (${held(s)} held)`
   const go = where(s, s.exit)
@@ -68,6 +87,10 @@ export function arrive(s: Field, u: Force) {
   if (s.rule === 'dispatch' && u.at === s.home && !s.papers.length && armed(u) && !afloat(u))
     s.delivered = 1
 }
+function heldCamp(s: Field) {
+  const b = work(s, s.targets[0])
+  return b?.side === 'You' && b.hp > 0
+}
 function finish(s: Field, win: boolean, why: string) {
   s.result = win ? 'Victory' : 'Defeat'
   s.reason = why
@@ -91,6 +114,7 @@ export function resolve(s: Field, nextGold: number) {
   const lost = s.structures.find(
     (b) => b.preserve && (!b.hp || (s.mission === 36 && b.side !== 'You')),
   )
+  if (s.story === 24 && !heldCamp(s)) return finish(s, false, 'The supply camp was lost.')
   if (s.fallen || lost) return finish(s, false, `${s.fallen || lost?.name} lost`)
   if (!s.units.some((u) => u.side === 'You' && armed(u)))
     return finish(s, false, 'No fighting company remains')
@@ -134,6 +158,17 @@ export function resolve(s: Field, nextGold: number) {
   }
   if (s.rule === 'escort' && s.mission === 20) win = win && exit?.role === 'Envoy'
   if (s.food === 0 && !(s.rule === 'escort' && win)) return finish(s, false, 'Supplies exhausted')
+  if (s.story === 27 && s.rule === 'flags' && win) {
+    s.rule = 'pass'
+    s.targets = []
+    s.exit = s.home
+    s.need = 2
+    s.limit = s.turn + 6
+    s.food = -1
+    s.cache = -1
+    s.log.push('The pass is open. Withdraw two companies to the home camp in six rounds.')
+    return
+  }
   if (win) {
     if (s.rule === 'treasury') s.funds.You.gold += nextGold
     return finish(

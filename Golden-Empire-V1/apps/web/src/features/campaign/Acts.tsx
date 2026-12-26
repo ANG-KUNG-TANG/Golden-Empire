@@ -47,7 +47,8 @@ export function PreviewBanner({ unsafe }: { unsafe: boolean }) {
     <div className="save-strip">
       <span>
         <Eye />
-        Act {acts[act - 1].numeral} preview · {unsafe ? 'Session only' : 'Separate save'}
+        Act {act === 6 ? 'VI' : acts[act - 1].numeral} preview ·{' '}
+        {unsafe ? 'Session only' : 'Separate save'}
       </span>
       <a href={campaignURL('main')} target={unsafe ? '_blank' : undefined} rel="noopener">
         <ArrowLeft />
@@ -63,12 +64,16 @@ export function Acts({
   unsafe,
   guide,
   frontier,
+  legacy,
+  finished,
 }: {
   snapshot: BattleView['snapshot']
   open: (index?: number) => void
   unsafe: boolean
   guide: () => void
   frontier: () => void
+  legacy: () => void
+  finished: number
 }) {
   const { battle, cleared } = snapshot
   const current = battle && !battle.result ? battle.mission : Math.min(22, cleared)
@@ -78,7 +83,7 @@ export function Acts({
         <div>
           <div className="eyebrow">
             <span className="ornament" />
-            {previewAct() ? 'Preview progress' : 'Story progress'} · {cleared} / 23
+            {previewAct() ? 'Preview progress' : 'Story progress'} · {cleared + finished} / 28
           </div>
           <h1>Choose act</h1>
         </div>
@@ -175,7 +180,21 @@ export function Acts({
               <Flag /> Tactical · B39–B45
             </div>
             <h2>The Burden of Empire</h2>
-            <p>7 battles · 49 levels</p>
+            <p>Story · B24–B28 · {finished}/5</p>
+            {cleared === 23 ? (
+              <button type="button" className="primary" onClick={legacy}>
+                Act VI story <ArrowRight />
+              </button>
+            ) : (
+              <a
+                className="secondary"
+                href={campaignURL(6)}
+                target={unsafe ? '_blank' : undefined}
+                rel="noopener"
+              >
+                <Eye /> Preview Act VI story
+              </a>
+            )}
             <button type="button" className="secondary" onClick={frontier}>
               Open Act VI <ArrowRight />
             </button>

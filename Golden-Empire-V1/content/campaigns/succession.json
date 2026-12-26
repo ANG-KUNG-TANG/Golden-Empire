@@ -1,0 +1,79 @@
+[
+  {
+    "id": 24,
+    "name": "The Kingdom of Lan Xang",
+    "year": "1569–1570",
+    "place": "The Mekong valley",
+    "voice": "Bayinnaung",
+    "speech": "A banner at the ferry means little if no rice crosses the river.",
+    "brief": "Keep the near camp supplied and secure the far town. Setthathirath’s forces can retake the crossing.",
+    "risk": "Losing the supply camp or running out of food ends the expedition.",
+    "prize": "Open the supply route",
+    "outcome": "The boats cross at dusk. The court controls a route through Lan Xang, while the uplands remain contested.",
+    "choices": [
+      ["Pay the boat crews", "+2 food · lower resistance"],
+      ["Requisition barges", "+30 field gold · higher resistance"]
+    ]
+  },
+  {
+    "id": 25,
+    "name": "The Unbroken Resistance",
+    "year": "1571–1574",
+    "place": "Vientiane approaches",
+    "voice": "Regional governor",
+    "speech": "The village granaries hold enough for one harvest. Whose children will eat it?",
+    "brief": "Guard both garrisons for seven rounds. Stop a ground company on the marked food cache before your stores run out.",
+    "risk": "Lose either garrison at the end of a round or let the food fall to zero and the ferry closes.",
+    "prize": "W11 · Council seal",
+    "outcome": "The last garrison receives its rice. A messenger carries the governors’ terms and a new seal back to court.",
+    "choices": [
+      ["Recognize local councils", "Lower resistance · stronger loyalty"],
+      ["Collect the royal levy", "+30 field gold · greater treasury"]
+    ]
+  },
+  {
+    "id": 26,
+    "name": "The Imperial Council",
+    "year": "1575–1579",
+    "place": "Hanthawaddy",
+    "voice": "Keeper of accounts",
+    "speech": "We counted the towns twice, Majesty. Once for their taxes, once for the cost of holding them.",
+    "brief": "Set the rice levy, appoint judges and fund the roads. Meet all three targets in one session.",
+    "risk": "A failed vote returns the proposals for revision. No treasury is spent until the council agrees.",
+    "prize": "Imperial Sovereign · Level cap 50",
+    "outcome": "The council has sealed the reforms. The western commanders now send their petitions to a single court.",
+    "choices": []
+  },
+  {
+    "id": 27,
+    "name": "The Last Frontier",
+    "year": "1580–1581",
+    "place": "The western marches",
+    "voice": "Commander of the rear guard",
+    "speech": "We can still bring the army home. Give the order before the rains close the pass.",
+    "brief": "Secure the pass and staging camp together. Then march two armed land companies back to the home camp, one per round.",
+    "risk": "The road closes six rounds after you secure it. Leave a fighting company in the field.",
+    "prize": "Withdraw the expedition",
+    "outcome": "The expedition turns back. No claim over Arakan enters the royal register.",
+    "choices": [
+      ["Send the wagons first", "+2 food · safeguard villagers"],
+      ["Cover the retreat", "+30 field gold · preserve the army"]
+    ]
+  },
+  {
+    "id": 28,
+    "name": "The King’s Legacy",
+    "year": "1581",
+    "place": "The royal capital",
+    "voice": "Nanda Bayin",
+    "speech": "Father, which promises shall I keep when your messengers no longer ride?",
+    "brief": "Choose the terms of succession. Defend the home city for eight rounds while Nanda Bayin receives the seal.",
+    "risk": "The heir and the city must survive every enemy reply.",
+    "prize": "Succession · Chronicle · Epilogue",
+    "outcome": "Nanda Bayin takes the seal. The registers record the people, stores and obligations passed to the new king.",
+    "choices": [
+      ["Renew provincial oaths", "Favor loyalty and local authority"],
+      ["Secure the royal guard", "+30 field gold · stronger garrison"]
+    ]
+  }
+]

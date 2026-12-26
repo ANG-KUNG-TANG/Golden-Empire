@@ -1,6 +1,12 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · The roads we leave behind · 0.7.8**
+**V1 · The Burden of Empire · 0.8.0**
+
+[Play the Act VI story](http://localhost:5173/?act=6) · [Mission guide and save rules](docs/P8.md)
+
+Finish B23 and select **Continue to Act VI** to complete Bayinnaung’s 28-mission campaign. The preview link starts B24 with its own save. Secure a rice route, defend two garrisons, pass three reforms, withdraw through the western pass and protect the succession. The royal chronicle explains the five factors behind your ending.
+
+### Tactical battles · The roads we leave behind
 
 [Play B10](http://localhost:5173/?field=B10) · [Orders, routes and verification](docs/P7_8.md) · [Resume a P7.7 save](http://localhost:5173/?classic=1&field=B10)
 
@@ -10,7 +16,7 @@ Open **Battle levels**, then select the battlefield title to browse six acts, 42
 
 [Play Act VI](http://localhost:5173/?field=B39) · [P7.7 field guide and save compatibility](docs/P7_7.md)
 
-Open **Campaign → Choose act → Open Act VI** or select the battlefield name in combat. Capture the marked camp and town in B39. Keep a legion on the stores while the rest cross the river. The new tactical act has seven battles with seven levels each. Your story still spans B01–B23.
+Open **Campaign → Choose act → Open Act VI** or select the battlefield name in combat. Capture the marked camp and town in B39. Keep a legion on the stores while the rest cross the river. The new tactical act has seven battles with seven levels each. Use the separate Act VI story button for the B24–B28 campaign.
 
 [Open the 3D battlefield](http://localhost:5173/?field=B04) · [Mac installation and 3D controls](docs/P7_5.md)
 
@@ -30,7 +36,7 @@ Acts I–IV have new regional campaign art, terrain, formations and tactical lay
 
 **Act IV · Beyond the Mountains** adds the eastern pass, Chiang Mai, a two-court negotiation and the border defense. Continue after B13 or [start the Act IV preview](http://localhost:5173/?act=4) with a separate save. Open **Armory → Elephants → Test charge** to see the 3D training model. See [P6 installation, rules and walkthrough](docs/P6.md).
 
-Select **Campaign → Choose act** to open an earned act or try a separate Act II, III, IV or V preview. **Generals** shows the active commander. **Troops** lets you compare formations and equipment. **Field Guide** lets you try routes, fort defenses and council choices without altering your save. See [P5.1 installation and checks](docs/P5_1.md).
+Select **Campaign → Choose act** to open an earned act or try a separate Act II, III, IV, V or VI preview. **Generals** shows the active commander. **Troops** lets you compare formations and equipment. **Field Guide** lets you try routes, fort defenses and council choices without altering your save. See [P5.1 installation and checks](docs/P5_1.md).
 
 The Northern Kingdoms adds B10–B13. [Start Act III](http://localhost:5173/?act=3) using the default development port, or continue the main campaign after B09. The shortcut has a separate save. See [Phase 5 setup and walkthrough](docs/P5.md) for ZIP installation, code locations and a tested route through all four missions.
 

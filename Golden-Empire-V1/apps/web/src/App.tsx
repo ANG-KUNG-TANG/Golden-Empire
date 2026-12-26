@@ -1,3 +1,6 @@
+import { Legacy } from './features/campaign/legacy/Legacy'
+import { restore } from './features/campaign/legacy/journal'
+import { previewAct } from './persistence/preferences'
 import { Roads } from './features/battle/roads/Roads'
 import { Command } from './features/battle/command/Command'
 import { levels } from './features/battle/command/theater'
@@ -53,6 +56,24 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     const n = Number(requested?.replace(/^B/i, ''))
     return levels(n) ? n : 0
   })
+  const [legacy, setLegacy] = useState(() => {
+    const p = new URLSearchParams(location.search)
+    return p.get('story') === '6' || (previewAct() === 6 && !p.has('story') && !field)
+  })
+  const [finished, mark] = useState(() =>
+    match.snapshot.cleared === 23
+      ? restore(match.snapshot, game.battle.save()).state.ledger.length
+      : 0,
+  )
+  function openLegacy(on = true) {
+    try {
+      const url = new URL(location.href)
+      url.searchParams.set('story', on ? '6' : 'map')
+      url.searchParams.delete('field')
+      history.replaceState(null, '', url)
+    } catch {}
+    setLegacy(on)
+  }
   const [rules, showRules] = useState(new URLSearchParams(location.search).has('rules'))
   const [playing, setPlaying] = useState(battlePreview)
   const [warning, setWarning] = useState(corrupt)
@@ -123,6 +144,16 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
     setDestination({})
     setPlaying(true)
   }
+  if (legacy && match.snapshot.cleared === 23)
+    return (
+      <Legacy
+        save={game.battle.save()}
+        snapshot={match.snapshot}
+        reduced={prefs.reduced}
+        mark={mark}
+        close={() => openLegacy(false)}
+      />
+    )
   if (rules) return <WarTable back={() => showRules(false)} />
   if (field && !new URLSearchParams(location.search).has('classic'))
     return (
@@ -229,7 +260,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
           ))}
         </nav>
         <div className="tools">
-          <span className="build">V1 · Preview 0.7.8</span>
+          <span className="build">V1 · Preview 0.8.0</span>
           <button
             type="button"
             className="icon"
@@ -243,6 +274,8 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       <PreviewBanner unsafe={storageError || corrupt} />
       {page === 'Acts' && (
         <Acts
+          legacy={() => openLegacy()}
+          finished={finished}
           frontier={() => setField(39)}
           snapshot={match.snapshot}
           open={campaign}
@@ -267,6 +300,8 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       {page === 'Campaign' &&
         (match.snapshot.cleared >= 4 ? (
           <Restoration
+            legacy={() => openLegacy()}
+            finished={finished}
             expand={setField}
             key={String(destination.index) + destination.tab}
             chooseAct={chooseAct}

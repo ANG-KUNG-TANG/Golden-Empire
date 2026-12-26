@@ -225,6 +225,7 @@ export function play(before: Field, order: Order, animate = false) {
         work: 'kind' in t ? t.kind : undefined,
       })
       if ('slots' in t) {
+        if (s.story && t.side === 'You') s.losses = (s.losses ?? 0) + 1
         if (t.protected && !s.fallen) s.fallen = t.name
         if (t.side === 'You' && isSupply(t)) s.casualties++
         s.units = s.units.filter((v) => v.id !== t.id)

@@ -153,3 +153,13 @@ writeFileSync(
   'dist/Golden_Empires_P7_8_Roads.html',
   html.replace('<head>', '<head><meta name="field-start" content="B10">'),
 )
+const finalAct = JSON.stringify(
+  JSON.parse(readFileSync('scripts/b24-checkpoint.json', 'utf8')),
+).replaceAll('<', '\\u003c')
+writeFileSync(
+  'dist/Golden_Empires_P8_Legacy.html',
+  html.replace(
+    '<head>',
+    () => `<head><script type="application/json" id="legacy-checkpoint">${finalAct}</script>`,
+  ),
+)

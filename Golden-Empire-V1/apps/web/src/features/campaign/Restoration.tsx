@@ -50,6 +50,8 @@ const tabs = [
 export type Tab = (typeof tabs)[number][0]
 type Proposal = { title: string; details: string; action: Order; gold?: number; materials?: number }
 type Props = {
+  legacy: () => void
+  finished: number
   expand: (mission: number) => void
   chooseAct: () => void
   initialIndex?: number
@@ -64,6 +66,8 @@ function signed(n: number) {
   return n > 0 ? `+${n}` : String(n)
 }
 export function Restoration({
+  legacy,
+  finished,
   expand,
   snapshot,
   earlier,
@@ -168,6 +172,17 @@ export function Restoration({
           </span>
         </div>
       </div>
+      {cleared === 23 && south && tab === 'Campaign map' && (
+        <button className="legacy-door" type="button" onClick={legacy}>
+          <Crown />{' '}
+          {finished === 5
+            ? 'Read the royal chronicle'
+            : finished
+              ? 'Resume Act VI'
+              : 'Continue to Act VI'}{' '}
+          · {finished}/5 <ArrowRight />
+        </button>
+      )}
       <div className="realm-tabs">
         {tabs.map(([name, Icon]) => (
           <button

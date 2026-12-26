@@ -2,6 +2,30 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "assetId": "legacy",
+      "url": "/assets/art/legacy.webp",
+      "relatedContentIds": [
+        "CHR-B01",
+        "story-B24",
+        "story-B25",
+        "story-B26",
+        "story-B27",
+        "story-B28",
+        "W11"
+      ],
+      "revision": 1,
+      "owner": "Art",
+      "era": "Act VI",
+      "sourceRefs": [
+        "Original generated illustration for The King’s Legacy, 0.8.0 · fictionalized court scene"
+      ],
+      "license": "Existing project illustration, rights review pending",
+      "status": "concept",
+      "bytes": 314026,
+      "fileHash": "sha256:8cde605c808b19205328c5bf869bc2dbbf42a645f155c4494edfad01d36da265",
+      "fallbackId": null
+    },
+    {
       "assetId": "frontier",
       "url": "/assets/art/frontier.webp",
       "relatedContentIds": [
