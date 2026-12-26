@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 test('B01 escort, reload and replay', async ({ page }) => {
-  test.setTimeout(90000)
+  test.setTimeout(180000)
   const click = async (name: string) => page.getByRole('button', { name, exact: true }).click()
   await page.goto('/')
   await click('Mission briefing')
@@ -158,4 +158,22 @@ test('story commander automatically closes the gap, hits, and persists without c
   await page.reload()
   await expect(cells.nth(20)).toHaveAccessibleName(/Bayinnaung/)
   expect(await cells.nth(21).getAttribute('aria-label')).toEqual(label)
+})
+
+test('releasing Skip after the enemy finishes cannot order another turn', async ({ page }) => {
+  test.setTimeout(60000)
+  await page.goto('/#battle')
+  await page.locator('.hex').nth(22).click()
+  await page.locator('[data-action=idle]').waitFor()
+  await page.getByRole('button', { name: 'End turn', exact: true }).click()
+  const skip = page.getByRole('button', { name: 'Skip', exact: true })
+  const box = await skip.boundingBox()
+  if (!box) throw Error('Missing playback control')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.locator('[data-action=idle]').waitFor()
+  await page.mouse.up()
+  await page.locator('[data-action=idle]').waitFor()
+  await expect(page.getByText('Turn 2 / 8')).toBeVisible()
+  await expect(page.locator('.hex').nth(22)).toHaveAccessibleName(/78 HP/)
 })

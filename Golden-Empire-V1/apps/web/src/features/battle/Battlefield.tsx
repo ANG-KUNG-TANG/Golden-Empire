@@ -607,13 +607,16 @@ export function Battlefield({ expand, view, battle: b, order, back, reduced, err
             </button>
           )}
         </div>
+        {/* A press held through the last animation frame must never release
+            onto the next turn's action. Give each control its own DOM node. */}
         {busy ? (
-          <button type="button" className="end-turn" onClick={skip}>
+          <button key="skip" type="button" className="end-turn" onClick={skip}>
             Skip <SkipForward />
           </button>
         ) : (
           <button
             type="button"
+            key="end-turn"
             className="end-turn"
             disabled={!!b.result}
             onClick={() => (food === 1 ? warn(true) : issue({ type: 'EndTurn' }))}
