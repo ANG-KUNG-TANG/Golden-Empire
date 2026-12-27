@@ -1,0 +1,180 @@
+{
+  "acts": [
+    "A commander earns trust by bringing people home. The court counts captured ports, but the boat crews remember which commander protected them.",
+    "The king is dead. Rival captains carry competing seals. Bayinnaung must decide which towns can be trusted with a garrison.",
+    "The northern expedition outruns its rice boats. A rescued caravan lets the army choose where to cross before Ava can close the river.",
+    "A mountain road leads to Chiang Mai. Local leaders judge the new administration by whether its promises survive the next raid.",
+    "A royal demand becomes a war. The first settlement proves fragile. When fighting resumes, the roads that brought troops in must carry families out.",
+    "The empire can still take cities. The harder question is whether it can keep the roads open once its armies leave."
+  ],
+  "battles": {
+    "1": [
+      "A Commander Rises",
+      "Escort the column through the stockade or take the orchard road. Enemy spears breach the rear fence to reach the carts."
+    ],
+    "29": [
+      "Reeds at Dawn",
+      "Light both reed beacons before the third dawn. Enemy boats land archers behind your river stakes."
+    ],
+    "2": [
+      "Brothers in Arms",
+      "Relieve the isolated ally and hold the ford together. Enemy infantry split the allied line at the timber gate."
+    ],
+    "3": [
+      "The Southern Campaign",
+      "Capture the ferry town and its crossing. Enemy riders strike the bridgehead while archers cover the gate."
+    ],
+    "24": [
+      "The Delta Approach",
+      "Open either delta channel and land infantry on the quay. Enemy crews replace lost boats until the wharf falls."
+    ],
+    "30": [
+      "The Salt Fleet",
+      "Escort two of three salt boats to port. Enemy gunners smash the harbor chain to intercept them."
+    ],
+    "4": [
+      "The King’s Champion",
+      "Keep Tabinshwehti alive and hold two of three approaches for six rounds. The enemy switches its assault to the least defended gate."
+    ],
+    "5": [
+      "The Fallen Kingdom",
+      "Hold the refuge through round five and rally two companies. Enemy axes attack the enclosure farthest from your commander."
+    ],
+    "31": [
+      "The Broken Seal",
+      "Collect two dispatches and return them to camp. Enemy riders break the courier gate and race for the second letter."
+    ],
+    "6": [
+      "Return to Toungoo",
+      "Occupy Toungoo’s gatehouse and offer terms with the palace intact. The garrison recruits guards to retake the courtyard."
+    ],
+    "7": [
+      "The Road to Prome",
+      "Bring a provision wagon into Prome. Enemy cavalry bypass the outer wall to attack the depot."
+    ],
+    "32": [
+      "The Granary Gates",
+      "Hold two granaries through a dawn. Enemy infantry breach the weaker storehouse fence while reserves defend the other."
+    ],
+    "8": [
+      "Return to Hanthawaddy",
+      "Take Pegu’s military quarter without destroying either civilian district. The enemy deploys archers inside the second wall."
+    ],
+    "9": [
+      "The Golden Throne",
+      "Seat the council by holding the palace and two district halls for two rounds. Loyalist troops reopen the old river gate."
+    ],
+    "10": [
+      "The Northern Frontier",
+      "Deliver the cart to I3 and survive the reply. Enemy riders hunt the depot while sappers break the convoy screen."
+    ],
+    "25": [
+      "The Chindwin Convoy",
+      "Bring two rice barges to the north bank. Enemy boats attack the boom and try to divide the convoy."
+    ],
+    "33": [
+      "Mist on the Myitinge",
+      "Occupy the fogbound lookout and ford. Enemy scouts reopen a blocked trail to retake the tower."
+    ],
+    "11": [
+      "The Kingdom of Ava",
+      "Take Ava’s gate and inner fort with one reserve company intact. The defenders buy spears when cavalry approach."
+    ],
+    "26": [
+      "The Watchfires of Ava",
+      "Keep two of three signal towers lit through two dawns. Enemy archers cover raiders dismantling the signal fences."
+    ],
+    "34": [
+      "The Copper Trail",
+      "Escort a copper shipment out of the gorge. Enemy miners break the side barricade to reach the wagons."
+    ],
+    "12": [
+      "Lords of the Mountains",
+      "Control two passes with food remaining. A mountain levy retakes the cheaper route while a second force threatens your supply fence."
+    ],
+    "14": [
+      "Through the Eastern Mountains",
+      "Reach the frontier camp with two supply loads. Enemy skirmishers open the upper pass behind the column."
+    ],
+    "27": [
+      "The Salween Narrows",
+      "Move three companies through the narrows. Enemy crews break the downstream boom to flank the ferry."
+    ],
+    "35": [
+      "The Bamboo Watch",
+      "Keep both watch posts standing until relief on round six. Assault teams target the post with fewer guards."
+    ],
+    "15": [
+      "The Kingdom of Lan Na",
+      "Occupy Chiang Mai’s gatehouse and bring an envoy to the hall. Enemy reserves defend the hall until terms are offered."
+    ],
+    "28": [
+      "The Ping River Landing",
+      "Secure a landing and unload two units. Enemy boats breach the landing stakes before attacking transports."
+    ],
+    "36": [
+      "The Lacquer Wharf",
+      "Protect two workshops and control the wharf. Enemy infantry breach the warehouse wall to isolate workers."
+    ],
+    "17": [
+      "The Distant Frontier",
+      "Rescue both border patrols and hold one settlement. The enemy recruits at the opposite end of the valley from your strongest army."
+    ],
+    "19": [
+      "The Road to Ayutthaya",
+      "Secure two road depots before food runs out. Enemy cavalry cut through the fieldworks to recapture the first."
+    ],
+    "37": [
+      "The Southern Causeway",
+      "Get the guns across the causeway. Enemy archers protect a barrier while fresh infantry circle behind the guns."
+    ],
+    "20": [
+      "The First Submission",
+      "Control the outer gates and escort negotiators to the court. Enemy guards try to seal the route behind them."
+    ],
+    "21": [
+      "A Kingdom in Revolt",
+      "Evacuate three civilian groups by river. Enemy troops breach the quay fence to seize the dock."
+    ],
+    "22": [
+      "The Alliance of Kings",
+      "Keep both allied commanders alive and link their camps. Enemy reserves attack the central palisade to keep them apart."
+    ],
+    "38": [
+      "Bells Before Dawn",
+      "Ring two bells before the fourth dawn. Enemy sappers open a shortcut to the bell tower you secured first."
+    ],
+    "23": [
+      "The Siege of Ayutthaya",
+      "Breach the military perimeter and hold the citadel while preserving both residential districts. Enemy dock recruits counterattack through the canals."
+    ],
+    "39": [
+      "The Road to Lan Xang",
+      "Hold the near camp and far town together. Enemy ferries send recruits through the broken riverside fence."
+    ],
+    "40": [
+      "Drums in the Ravine",
+      "Take the lookout and ravine camp. Enemy infantry clear the rear barricade and try to trap the advance."
+    ],
+    "41": [
+      "The Unbroken Resistance",
+      "Reopen the ferry by holding lookout and river town. Enemy recruits attack the weaker bank when your army crosses."
+    ],
+    "42": [
+      "The Price of Rice",
+      "Hold mine and town with 125 gold at dawn. Enemy raiders break the mine fence to deny the last payment."
+    ],
+    "43": [
+      "The Last Frontier",
+      "Secure the pass and staging camp for withdrawal. Enemy riders breach the rearguard barricade and pursue the returning column."
+    ],
+    "44": [
+      "The Homeward Tide",
+      "Take both batteries and the town under naval fire. Enemy crews clear the boom to land behind your artillery."
+    ],
+    "45": [
+      "The Royal Seal",
+      "Retake town and city. On the final level defend the home city until relief with a surviving legion. The enemy spends its last reserve on a breach team."
+    ]
+  }
+}

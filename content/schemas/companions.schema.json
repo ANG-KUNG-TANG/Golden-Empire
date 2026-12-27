@@ -1,0 +1,235 @@
+{
+  "type": "object",
+  "properties": {
+    "kings": {
+      "type": "object",
+      "properties": {
+        "A": {
+          "type": "object",
+          "properties": {
+            "slug": { "type": "string", "minLength": 1 },
+            "faction": { "type": "string", "minLength": 1 },
+            "name": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 },
+            "period": { "type": "string", "minLength": 1 },
+            "seat": { "type": "string", "minLength": 1 },
+            "intro": { "type": "string", "minLength": 1 },
+            "ending": { "type": "string", "minLength": 1 },
+            "attributes": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "slug",
+            "faction",
+            "name",
+            "title",
+            "period",
+            "seat",
+            "intro",
+            "ending",
+            "attributes"
+          ]
+        },
+        "K": {
+          "type": "object",
+          "properties": {
+            "slug": { "type": "string", "minLength": 1 },
+            "faction": { "type": "string", "minLength": 1 },
+            "name": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 },
+            "period": { "type": "string", "minLength": 1 },
+            "seat": { "type": "string", "minLength": 1 },
+            "intro": { "type": "string", "minLength": 1 },
+            "ending": { "type": "string", "minLength": 1 },
+            "attributes": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "slug",
+            "faction",
+            "name",
+            "title",
+            "period",
+            "seat",
+            "intro",
+            "ending",
+            "attributes"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["A", "K"]
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "place": { "type": "string", "minLength": 1 },
+          "year": { "type": "string", "minLength": 1 },
+          "brief": { "type": "string", "minLength": 1 },
+          "goal": { "type": "string", "minLength": 1 },
+          "effect": { "type": "string", "minLength": 1 },
+          "cast": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "pattern": "^(A0[1-6]|K0[1-7])$" },
+          "mode": {
+            "enum": ["court", "hold", "flags", "terms", "siege", "rally", "rescue", "pass"]
+          },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 16 },
+          "optional": { "type": "boolean" },
+          "targets": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "place",
+          "year",
+          "brief",
+          "goal",
+          "effect",
+          "cast",
+          "id",
+          "mode",
+          "limit"
+        ]
+      },
+      "minItems": 13,
+      "maxItems": 13
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "anyOf": [{ "type": "string" }, { "type": "integer", "minimum": 0, "maximum": 100 }]
+        },
+        "minItems": 4,
+        "maxItems": 4
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "anyOf": [{ "type": "string" }, { "type": "integer", "minimum": 0, "maximum": 100 }]
+        },
+        "minItems": 6,
+        "maxItems": 6
+      },
+      "minItems": 12,
+      "maxItems": 12
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "anyOf": [{ "type": "string" }, { "type": "integer", "minimum": 0, "maximum": 100 }]
+        },
+        "minItems": 2,
+        "maxItems": 4
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "anyOf": [{ "type": "string" }, { "type": "integer", "minimum": 0, "maximum": 100 }]
+        },
+        "minItems": 4,
+        "maxItems": 4
+      },
+      "minItems": 18,
+      "maxItems": 18
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "Bagan": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Toungoo": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Konbaung": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Shan": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Ayutthaya": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Lan Na": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Lan Xang": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Mrauk-U": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "Bagan",
+        "Toungoo",
+        "Konbaung",
+        "Shan",
+        "Ayutthaya",
+        "Lan Na",
+        "Lan Xang",
+        "Mrauk-U"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": ["kings", "chapters", "skills", "equipment", "units", "characters", "colors"],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
