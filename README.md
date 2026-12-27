@@ -1,6 +1,25 @@
 # Golden Empires · Chronicles of Myanmar
 
-**V1 · Companion campaigns · 0.9.0**
+A turn-based strategy game set in Myanmar and neighboring kingdoms. Command armies on hex maps, defend supply routes and negotiate settlements across three campaigns.
+
+![Bagan and Konbaung campaign artwork](apps/web/public/assets/art/dynasties.webp)
+
+## Quick start
+
+Use Node.js 24 and run these commands from the folder containing this README.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite. The campaign home offers Bayinnaung’s story and a **Companion campaigns** link. Progress stays in your browser.
+
+**Upgrading from P9 or earlier?** Open the outer repository folder in VS Code. The game now runs directly from that folder. See the [migration guide](docs/P9_1.md) before applying older patches.
+
+[Project layout](#where-to-work) · [Testing and builds](#verify-or-build) · [Deployment](#static-preview) · [MIT license](LICENSE)
+
+## V1 · Companion campaigns · 0.9.0
 
 [Choose a campaign](http://localhost:5173/?campaign=companions) · [Chapter guide and rules](docs/P9.md)
 
@@ -54,9 +73,9 @@ B01 is playable. Select Mission briefing, then Begin mission. Move Bayinnaung on
 
 ## Run the project
 
-Use Node.js 24.24.0 with npm. The ZIP includes the compiled WebAssembly bindings and models. You can run the web app without a Rust or Blender installation.
+Use Node.js 24.24.0 with npm. The repository includes the compiled WebAssembly bindings and models. You can run the web app without a Rust or Blender installation.
 
-1. Unzip the project. Open the **Golden-Empire-V1** folder in VS Code.
+1. Open the **Golden-Empire** repository root in VS Code.
 2. In its terminal, run the two commands below. Install dependencies once. The initial install needs internet access.
 3. Open the local URL printed by Vite, normally [http://localhost:5173](http://localhost:5173). Stop the development server with Ctrl+C.
 
@@ -69,7 +88,7 @@ Choose **Mission briefing** to see both objectives. Close with Escape. Select **
 
 Open [the battle directly](http://localhost:5173/#battle) on the default Vite port. To see the first clash, choose E3 with Bayinnaung selected, confirm the move and end your turn. For an escort victory, follow the route in [P2](docs/P2.md#optional-walkthrough).
 
-Run `npm run standalone` for ten portable files. Open `dist/Golden_Empires_P7_2_Siege.html` for the wide battlefields. Open `dist/Golden_Empires_P7_B18.html` to begin Act V. Open `dist/Golden_Empires_P6_B14.html` to begin Act IV. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
+Run `npm run standalone` for portable files. Open `dist/Golden_Empires_P7_2_Siege.html` for the wide battlefields. Open `dist/Golden_Empires_P7_B18.html` to begin Act V. Open `dist/Golden_Empires_P6_B14.html` to begin Act IV. Open `dist/Golden_Empires_P5_B10.html` to begin Act III. Open `dist/Golden_Empires_P4_B05.html` to begin Act II. Open `dist/Golden_Empires_P2_Battle.html` directly in Chrome for the battlefield or `dist/Golden_Empires_V1_Preview.html` for the campaign. These include all art, fonts, code and Wasm. Saves depend on browser storage and may be separate for different local files and origins.
 
 ## Where to work
 
@@ -140,4 +159,4 @@ Review the binary and manifest changes before committing. Keep the source genera
 
 ## Static preview
 
-The repository contains a Vercel configuration for the root project. It installs from the lockfile and builds `apps/web/dist`. GitHub Actions is configured to upload the tested static artifact. Publishing is a separate step. This package has no linked Vercel project or deployment credentials.
+Set the Vercel Root Directory to the repository root (leave the override empty). The root vercel.json supplies the build settings. It installs from the lockfile and builds `apps/web/dist`. GitHub Actions is configured to upload the tested static artifact. Publishing is a separate step. This package has no linked Vercel project or deployment credentials.
