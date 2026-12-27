@@ -70,3 +70,23 @@ test('all nine rig types animate joints, balance their transform stacks and leav
   ).toBeGreaterThan(0.9)
   expect(s).toEqual(before)
 })
+
+test('sculpted sections have finite normals, valid triangles and outward-facing surfaces', async () => {
+  const { forms } = await import('../../apps/web/src/features/battle/living/forms')
+  for (const make of Object.values(forms)) {
+    const shape = make()
+    const points = shape.getAttribute('position')
+    const normals = shape.getAttribute('normal')
+    const triangles = shape.getIndex()
+    if (!triangles) throw Error('Unindexed form')
+    expect(triangles.count % 3).toBe(0)
+    expect(Math.max(...triangles.array)).toBeLessThan(points.count)
+    expect([...points.array, ...normals.array].every(Number.isFinite)).toBe(true)
+    const ring = Array.from({ length: points.count }, (_, i) => i).find(
+      (i) => points.getY(i) > points.getY(0),
+    )
+    if (!ring) throw Error('Missing cross-section')
+    expect(normals.getX(ring)).toBeGreaterThan(0)
+    shape.dispose()
+  }
+})
