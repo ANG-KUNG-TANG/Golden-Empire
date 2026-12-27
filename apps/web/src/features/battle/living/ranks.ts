@@ -56,7 +56,7 @@ export function drawSquad(g: Studio, s: Squad) {
         0,
         direction + idle * 0.09 * Math.sin(m.time * 2.4 + i * 1.9),
         tilt,
-        leader ? 1.48 : i === 2 ? 1.26 : 1.07,
+        leader ? 1.39 : i === 2 ? 1.19 : 1.04,
       )
       g.shadow(-2, 2, 12, 6)
       guard(g, strike || leader ? s : { ...s, motion: { ...m, attack: 0 } }, k, i, leader)

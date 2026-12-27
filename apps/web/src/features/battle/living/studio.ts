@@ -1,3 +1,5 @@
+import { surface } from './surface'
+import { forms } from './forms'
 // Each joint writes to a shared primitive batch. No individual React components,
 // draw calls or WebGL contexts per soldier, even across a full army.
 import {
@@ -25,8 +27,7 @@ import {
 
 export type V = [number, number, number]
 const up = new Vector3(0, 1, 0)
-const incline = 0.425
-const depth = Math.sin(incline)
+
 const cache = new Map<string, Color>()
 function tint(hex: string) {
   let c = cache.get(hex)
@@ -90,10 +91,22 @@ export class Studio {
   private scene = new Scene()
   private eye = new OrthographicCamera(-1, 1, 1, -1, 1, 30000)
   private metal = new MeshPhongMaterial({ shininess: 26, specular: 0x494135 })
-  private contact = new MeshBasicMaterial({ transparent: true, opacity: 0.39, depthWrite: false })
+  private matte = new MeshPhongMaterial({ shininess: 8, specular: 0x120e0c })
+  private contact = new MeshBasicMaterial({ transparent: true, opacity: 0.29, depthWrite: false })
+  private lacquer = surface(true)
+  private weave = surface(false)
   private batches = {
+    face: new Batch(this.scene, forms.face(), this.matte, 96),
+    cuirass: new Batch(this.scene, forms.cuirass(), this.lacquer, 96),
+    shin: new Batch(this.scene, forms.shin(), this.matte, 256),
+    cap: new Batch(this.scene, forms.cap(), this.metal, 96),
+    wrap: new Batch(this.scene, forms.wrap(), this.weave, 96),
+    dha: new Batch(this.scene, forms.dha(), this.metal, 96),
+    fabric: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 16), this.matte, 512),
+    flesh: new Batch(this.scene, new SphereGeometry(1, 10, 7), this.matte, 512),
     ball: new Batch(this.scene, new SphereGeometry(1, 9, 6), this.metal, 1024),
     drum: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 10), this.metal, 1024),
+    rim: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 32), this.metal, 128),
     cone: new Batch(this.scene, new ConeGeometry(1, 1, 10), this.metal, 256),
     skirt: new Batch(this.scene, new CylinderGeometry(0.69, 1, 1, 10), this.metal, 256),
     box: new Batch(this.scene, new BoxGeometry(1, 1, 1), this.metal, 512),
@@ -112,13 +125,14 @@ export class Studio {
   constructor(
     readonly canvas: HTMLCanvasElement,
     context: WebGL2RenderingContext,
+    private incline = 0.425,
   ) {
     this.renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true })
-    const sun = new DirectionalLight(0xffedd5, 2.12),
-      edge = new DirectionalLight(0xffe8b7, 2.35)
+    const sun = new DirectionalLight(0xffecd4, 2.02),
+      edge = new DirectionalLight(0xffdfac, 2.04)
     sun.position.set(-4, 8, 5)
     edge.position.set(3, 4, -7)
-    this.scene.add(new HemisphereLight(0xfffaff, 0xc49c94, 1.53), sun, edge)
+    this.scene.add(new HemisphereLight(0xe6f1ff, 0x98806e, 1.29), sun, edge)
   }
   begin(w: number, h: number, pixels: number) {
     const scale = Math.min(pixels, 4096 / w, 4096 / h, Math.sqrt(4400000 / (w * h)))
@@ -128,12 +142,13 @@ export class Studio {
     if (w !== this.width || h !== this.height) {
       this.width = w
       this.height = h
-      const c = this.eye
+      const c = this.eye,
+        depth = Math.sin(this.incline)
       c.left = -w / 2
       c.right = w / 2
       c.top = h / 2
       c.bottom = -h / 2
-      c.position.set(w / 2, 11000 * depth, h / (2 * depth) + 11000 * Math.cos(incline))
+      c.position.set(w / 2, 11000 * depth, h / (2 * depth) + 11000 * Math.cos(this.incline))
       c.lookAt(w / 2, 0, h / (2 * depth))
       c.updateProjectionMatrix()
     }
@@ -147,6 +162,11 @@ export class Studio {
     for (const b of Object.values(this.batches)) {
       b.mesh.dispose()
       b.shape.dispose()
+    }
+    this.matte.dispose()
+    for (const surface of [this.lacquer, this.weave]) {
+      surface.map?.dispose()
+      surface.dispose()
     }
     this.metal.dispose()
     this.contact.dispose()
@@ -177,7 +197,7 @@ export class Studio {
     this.index--
   }
   place(x: number, y: number, k: number) {
-    this.joint(x, 0, y / depth, 0, 0, 0, k)
+    this.joint(x, 0, y / Math.sin(this.incline), 0, 0, 0, k)
   }
   piece(
     shape: keyof Studio['batches'],
@@ -194,7 +214,13 @@ export class Studio {
   ) {
     this.batches[shape].add(this.matrix(x, y, z, w, h, d, rx, ry, rz), color)
   }
-  rod(color: string, a: V, b: V, r: number, shape: 'drum' | 'cone' | 'skirt' = 'drum') {
+  rod(
+    color: string,
+    a: V,
+    b: V,
+    r: number,
+    shape: 'drum' | 'cone' | 'skirt' | 'shin' | 'fabric' = 'drum',
+  ) {
     const v = this.axis.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
     const length = v.length()
     if (length < 0.001) return
