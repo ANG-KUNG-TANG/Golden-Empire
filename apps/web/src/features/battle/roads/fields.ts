@@ -48,8 +48,13 @@ const budget = () => ({ gold: 60, wood: 0, energy: 0 })
 export function openField(m: number, level = 1, token = false): Field {
   if (!chapters[m] || level < 1 || level > levels(m) || !Number.isInteger(level))
     throw Error('Unknown chapter or level')
+  return deploy(m, level, token)
+}
+
+// Shared opening formation. Wide chapters add their own geography and goals.
+export function deploy(m: number, level: number, token: boolean): Field {
   const first = m === 10 && level === 1
-  const naval = [21, 23, 24, 25, 27, 28, 29, 30, 36, 39, 41, 44].includes(m)
+  const naval = [21, 23, 24, 25, 27, 28, 29, 30, 36, 39, 41, 44, 46, 48, 49, 51, 52].includes(m)
   const width = first ? 9 : 11 + Math.floor(level / 3) * 2,
     r = first ? 2 : level >= 4 ? 4 : 3
   const height = r * 2 + 1 + (naval ? 2 : 0),

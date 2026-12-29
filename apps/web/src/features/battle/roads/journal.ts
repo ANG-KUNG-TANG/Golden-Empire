@@ -1,7 +1,8 @@
-import { battles, levels, code } from '../command/theater'
+import { frontBattles as battles, frontLevels as levels } from './atlas'
+import { code } from '../command/theater'
 import { previewAct } from '../../../persistence/preferences'
 import type { Field } from './model'
-import { openField } from './fields'
+import { openFront } from './fronts'
 import { bonusEligible } from './objectives'
 
 export type Ledger = { completed: string[]; earned: number[]; spent: number[] }
@@ -56,5 +57,5 @@ export function load(m: number, l?: number) {
       }
     }
   } catch {}
-  return openField(m, l ?? 1, available(book, m))
+  return openFront(m, l ?? 1, available(book, m))
 }

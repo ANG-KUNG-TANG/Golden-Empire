@@ -79,6 +79,7 @@ export const sources = [
   },
 ]
 export const actOf = (id: number) => acts.findIndex((a) => a.ids.includes(id))
+export const artRegion = (m: number) => (m >= 53 && m <= 59 ? 3 : m >= 46 && m <= 52 ? 4 : actOf(m))
 export const era = (id: number) =>
   (
     ({

@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test'
+test.setTimeout(100000)
+test('new tactical acts open from the campaign and resume through the atlas', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Choose act', exact: true }).click()
+  await page.getByRole('button', { name: /delta leagues/i }).click()
+  await expect(page.locator('.rd-name')).toContainText('B46')
+  await expect(page.locator('.cr-site.City')).toHaveCount(2)
+  await page.getByRole('button', { name: 'End turn' }).click()
+  await expect(page.locator('.rd-right')).toContainText('Round 2/')
+  await page.reload()
+  await expect(page.locator('.rd-right')).toContainText('Round 2/')
+  await page.locator('.rd-name button').last().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Act VIII', exact: true }).click()
+  await dialog.getByRole('button', { name: /B59/ }).click()
+  await dialog.getByRole('button', { name: 'Lv 7' }).click()
+  await expect(dialog.locator('figure')).toContainText('2 cities')
+  await dialog.getByRole('button', { name: /Open B59/ }).click()
+  await expect(page.locator('.rd-name')).toContainText('Act VIII · B59 · Level 7/7')
+  await expect(page.locator('.rd-strip')).toContainText('Hold 4/4')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(
+    page.locator('.cr-map [data-hex][aria-label*="Bayinnaung"]').first(),
+  ).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'End turn' })).toBeInViewport()
+  expect(errors).toEqual([])
+})

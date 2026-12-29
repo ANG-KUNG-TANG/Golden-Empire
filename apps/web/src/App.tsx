@@ -4,6 +4,7 @@ import { restore } from './features/campaign/legacy/journal'
 import { previewAct } from './persistence/preferences'
 import { Roads } from './features/battle/roads/Roads'
 import { Command } from './features/battle/command/Command'
+import { frontLevels } from './features/battle/roads/atlas'
 import { levels } from './features/battle/command/theater'
 import { WarTable } from './features/battle/command/WarTable'
 import { Restoration, type Tab } from './features/campaign/Restoration'
@@ -55,7 +56,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         ? null
         : document.querySelector('meta[name="field-start"]')?.getAttribute('content'))
     const n = Number(requested?.replace(/^B/i, ''))
-    return levels(n) ? n : 0
+    return frontLevels(n) ? n : 0
   })
   const [legacy, setLegacy] = useState(() => {
     const p = new URLSearchParams(location.search)
@@ -161,7 +162,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
       />
     )
   if (rules) return <WarTable back={() => showRules(false)} />
-  if (field && !new URLSearchParams(location.search).has('classic'))
+  if (field && (!levels(field) || !new URLSearchParams(location.search).has('classic')))
     return (
       <Roads
         mission={field}
@@ -282,7 +283,7 @@ export function App({ game, initial, db, corrupt, battlePreview }: Props) {
         <Acts
           legacy={() => openLegacy()}
           finished={finished}
-          frontier={() => setField(39)}
+          frontier={setField}
           snapshot={match.snapshot}
           open={campaign}
           unsafe={storageError || corrupt}

@@ -1,4 +1,5 @@
-import { provinceStyle } from '../battle/terrainArt'
+import { frontActs } from '../battle/roads/atlas'
+import { landscapeStyle, provinceStyle } from '../battle/terrainArt'
 import { ArrowLeft, ArrowRight, BookOpen, Check, LockKeyhole, Eye, Flag } from 'lucide-react'
 import type { BattleView } from '../../adapters/wasm/battle'
 import { asset, battleId } from '../../catalog'
@@ -71,7 +72,7 @@ export function Acts({
   open: (index?: number) => void
   unsafe: boolean
   guide: () => void
-  frontier: () => void
+  frontier: (m: number) => void
   legacy: () => void
   finished: number
 }) {
@@ -195,11 +196,27 @@ export function Acts({
                 <Eye /> Preview Act VI story
               </a>
             )}
-            <button type="button" className="secondary" onClick={frontier}>
+            <button type="button" className="secondary" onClick={() => frontier(39)}>
               Open Act VI <ArrowRight />
             </button>
           </div>
         </section>
+      </div>
+      <div className="wide-acts">
+        {frontActs.slice(6).map((a) => (
+          <button
+            type="button"
+            key={a.roman}
+            style={landscapeStyle(a.ids[0])}
+            onClick={() => frontier(a.ids[0])}
+          >
+            <span>
+              <small>Act {a.roman} · Tactical fiction · 7 battles</small>
+              {a.title}
+            </span>
+            <ArrowRight />
+          </button>
+        ))}
       </div>
       <div className="folio-foot">
         <a className="folio-link cp-link" href="?campaign=companions">

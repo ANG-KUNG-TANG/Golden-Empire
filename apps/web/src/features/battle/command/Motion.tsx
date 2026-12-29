@@ -86,7 +86,7 @@ export function useManeuver(u: Company, s: Theater, beat?: Beat) {
   return ref
 }
 
-export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
+export function Effects({ s, beat, animated }: { s: Theater; beat: Beat; animated?: boolean }) {
   const a = cell(s, beat.from),
     b = cell(s, beat.to),
     [w, h] = dims(s)
@@ -101,11 +101,14 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
     fall = beat.kind === 'fall'
   const melee = hit && beat.weapon !== undefined && arms[beat.weapon].range === 1
   const shell = beat.weapon === 6 || beat.weapon === 7
+  const heavy = animated && hit && shell
   const bow = beat.weapon === 2 || beat.weapon === undefined
   const high = bow ? 53 : shell ? 35 : 3
   const volley = Array.from({ length: bow ? 5 : shell ? 2 : 3 }, (_, i) => i)
   const fire = fall && beat.work
-  const ship = at(s, beat.from)?.slots[0].kind === 7
+  const company = at(s, beat.from)
+  const ship = company?.slots[0].kind === 7
+  const ramming = animated && company && 'role' in company && company.role === 'Breach team'
   return (
     <div className="cr-effects" aria-hidden="true">
       <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -156,6 +159,7 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
         )}
         {hit &&
           !melee &&
+          !heavy &&
           volley.map((i) => {
             const dy = (i - (volley.length - 1) / 2) * 7
             const course = `M${a.x} ${a.y + dy - 13} Q${(a.x + b.x) / 2 + dy} ${(a.y + b.y) / 2 - high * 2 + dy} ${b.x + dy * 0.83} ${b.y - dy}`
@@ -199,7 +203,7 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
               </g>
             )
           })}
-        {melee && (
+        {melee && !ramming && (
           <g className="fl-slash" transform={`translate(${b.x} ${b.y})`}>
             <path
               d="M-40 -38Q-22 2 38 25Q-10 -2 -40 -38 M35 -40Q19 0 -31 21Q2 5 35 -40"
@@ -209,7 +213,7 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
             />
           </g>
         )}
-        {(hit || fall) && (
+        {(hit || fall) && !heavy && !(animated && fire) && (
           <g transform={`translate(${b.x} ${b.y})`}>
             <circle r="6" fill="none" stroke="#ffe99a" strokeWidth="4" opacity="0">
               <animate
@@ -257,11 +261,13 @@ export function Effects({ s, beat }: { s: Theater; beat: Beat }) {
           </g>
         )}
       </svg>
-      {(hit || fire) && <div className={`fl-blast ${fire ? 'fl-collapse' : ''}`} style={target} />}
+      {(hit || fire) && !heavy && !(animated && fire) && (
+        <div className={`fl-blast ${fire ? 'fl-collapse' : ''}`} style={target} />
+      )}
       {['deploy', 'assign', 'skill', 'banner'].includes(beat.kind) && (
         <div className="fl-rally" style={target} />
       )}
-      {hit && !bow && !melee && <div className="fl-gun" style={xy(s, beat.from)} />}
+      {hit && !heavy && !bow && !melee && <div className="fl-gun" style={xy(s, beat.from)} />}
       <strong
         style={{ ...target, '--life': `${duration(beat)}ms` } as CSSProperties}
         className={beat.kind}

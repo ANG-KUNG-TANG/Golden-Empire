@@ -321,7 +321,15 @@ export function guard(
         cut * 0.6,
       j * 6.21,
     ]
-    if (ranged) {
+    if (kind === 6) {
+      // Crew brace at the waist instead of performing a swordsman's cut.
+      const reach = s.equipment === 'ram' ? cut : wind
+      elbow[0] = 4 + reach * 2
+      elbow[1] = 7 + reach
+      hand[0] = 9 + reach * 3
+      hand[1] = (right ? 8 : 10) + reach * 1.6
+      hand[2] = j * 4.6
+    } else if (ranged) {
       const offset = kind === 2 ? draw * 8 : 4 * release
       elbow[0] = right ? -1 - offset * 0.6 : 7 + aim * 1.55
       elbow[1] = 7 + aim * 6
@@ -391,7 +399,13 @@ export function guard(
       0.42,
     )
 
-    if (right && kind === 0 && !mounted) {
+    if (kind === 6 && s.equipment !== 'ram' && !right && s.kinds.includes(6)) {
+      g.joint(...hand, 0, -0.25, -0.34 - 0.34 * wind + 0.72 * cut)
+      g.rod(teak, [-6, 0, 0], [12, 0, 0], 0.6)
+      g.rod(iron, [11, 0, 0], [13, 0, 0], 0.91)
+      g.piece('ball', gold, 13, 0, 0, 0.83, 0.85, 0.85)
+      g.pop()
+    } else if (right && kind === 0 && !mounted) {
       g.joint(hand[0], hand[1], hand[2] + 1, 0, 0.84, -lean)
       shield(g, leader ? bronze : color, leader, detail)
       g.pop()

@@ -9,8 +9,8 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
   const m = s.motion,
     time = m.time + s.key * 0.39,
     chief = s.officer >= 0
-  const ivory = chief ? '#f1daae' : '#94919a'
-  const hide = tusk ? ivory : chief ? '#ebd4b2' : '#9d4923'
+  const ivory = chief ? '#f1daae' : '#736b65'
+  const hide = tusk ? ivory : chief ? '#ebd4b2' : '#86412b'
   const edge = tusk ? '#77655f' : teak
   const color = cloth(s)
   const bump = smooth(m.attack / 0.48) - smooth((m.attack - 0.58) / 0.29)
@@ -20,7 +20,10 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
   // Legs keep the far and near pairs out of phase, with fixed hooves at rest.
   for (const j of sides)
     for (const i of sides) {
-      const step = m.stride + (j === i ? Math.PI : 0) + (i === 1 ? 0.53 : 0)
+      // Elephants walk in four beats. Horses trot in diagonal pairs.
+      const step =
+        m.stride +
+        (tusk ? (j === 1 ? Math.PI : 0) + (i === 1 ? Math.PI / 2 : 0) : j === i ? Math.PI : 0)
       const x = i * (tusk ? 15 : 13),
         z = j * (tusk ? 8 : 6)
       const gait = m.walk * sin(step),
@@ -28,15 +31,28 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
       const toe: V = [x + gait * (tusk ? 5 : 10) + i * 2, 2 + rise * (tusk ? 4 : 8), z]
       const knee: V = [x + gait * 4 + i * (tusk ? 1 : 3 + rise * 5), 12 + rise * 3, z]
       const r = tusk ? 4.84 : 2.32
-      g.rod(hide, [x, body, z], knee, r * 1.22)
+      g.rod(hide, knee, [x, body, z], r * 1.22, 'haunch')
       g.piece('ball', hide, ...knee, r, r * 1.24, r)
-      g.rod(hide, knee, toe, r)
-      g.piece('drum', gold, toe[0], toe[1] + 2, toe[2], r * 1.1, 2.6, r * 1.1)
+      g.rod(hide, knee, toe, r, 'fetlock')
+      if (tusk) {
+        for (const nail of [-1, 0, 1])
+          g.piece(
+            'ball',
+            '#c3ac8c',
+            toe[0] + 4.9 - 0.6 * Math.abs(nail),
+            toe[1] - 0.6,
+            z + nail * 2,
+            0.85,
+            1,
+            0.95,
+          )
+      } else g.piece('ball', edge, toe[0], toe[1] + 2, z, 2.45, 2.6, 2.3)
       g.piece('ball', tusk ? '#ae9479' : hair, ...toe, r * 1.15, 2.32, r * 1.09)
     }
   g.joint(0, body, 0, 0.043 * sin(m.stride) * m.walk, 0, 0.16 * bump - 0.1 * m.hurt)
-  g.piece('ball', hide, 0, 0, 0, 24, tusk ? 14 : 10, tusk ? 15 : 9)
-  g.piece('ball', hide, -14, -1, 0, 10, tusk ? 12 : 10, tusk ? 14 : 10)
+  g.piece('barrel', hide, 0, 0, 0, tusk ? 1.42 : 1, tusk ? 1.1 : 1, tusk ? 1.62 : 1, -Math.PI / 2)
+  for (const side of sides)
+    g.piece('ball', hide, 13, -1, side * (tusk ? 8 : 5), 7, 9, tusk ? 6 : 4, -0.24)
   g.joint(-21, 2, 0, 0.23 * sin(time * 2.2), 0, -0.35 - 0.6 * m.walk)
   g.rod(tusk ? edge : hair, [0, 0, 0], [0, -19, 0], tusk ? 1.1 : 3.6, 'skirt')
   g.piece('ball', hair, 0, -17, 0, 2.2, 4.8, 2)
@@ -46,7 +62,9 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
     const z = j * (tusk ? 14 : 9)
     g.piece('box', dark(s), -2, 1, z, 26, 20, 1.3)
     g.piece('box', gold, -2, 1, z + j, 24, 18, 1.2)
-    g.piece('box', color, -2, 1, z + 1.5 * j, 22, 16, 1)
+    g.piece('textile', color, -2, 1, z + 1.7 * j, 0.87, 0.82, 1)
+    for (const side of sides)
+      g.piece('box', shine, -2 + side * 8, 1, z + 2.2 * j, 2.5, 2.5, 0.55, Math.PI / 4)
     g.piece('box', gold, -2, 1, z + 2 * j, 7, 7, 0.88, 0.78)
     g.piece('ball', bronze, -2, 1, z + 2.5 * j, 2.6, 2.6, 1.1)
     for (let i = -5; i <= 5; i++)
@@ -65,36 +83,16 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
   if (tusk) {
     // Reuse the training elephant's six-segment curl, ear flare and head lift.
     g.joint(21, 6, 0, 0, 0, 0.04 * sin(time * 2) + bump * 0.27 - 0.075 * m.walk)
-    g.piece('ball', hide, 3, 0, 0, 12, 12, 11.8)
+    g.piece('bull', hide, 0, 0, 0, 1, 1, 1)
     g.piece('ball', color, 4, 8, 0, 11.23, 6.3, 11.91)
     g.piece('ball', gold, 5, 9, 0, 11.23, 4.9, 11.94)
     g.piece('box', gold, 14, 6, 0, 2.5, 8, 8, 0, 0, 0.78)
     for (const j of sides) {
-      g.piece('ball', hair, 12, 1, 7.03 * j, 1.28, 1.48, 1)
-      g.piece(
-        'ball',
-        hide,
-        -5,
-        0,
-        j * 11.5,
-        8.88,
-        11.85,
-        2.67,
-        0.23,
-        j * (0.28 + 0.15 * sin(time * 2) + bump * 0.47),
-      )
-      g.piece(
-        'ball',
-        edge,
-        -5,
-        0.5,
-        j * 13.3,
-        6.6,
-        9.44,
-        1.57,
-        0.23,
-        j * (0.28 + 0.15 * sin(time * 2) + bump * 0.47),
-      )
+      g.piece('ball', hair, 11, 1, 8 * j, 1, 0.85, 0.9)
+      const fan = j * (0.25 + 0.15 * sin(time * 2) + bump * 0.47)
+      g.piece('pinna', hide, -4, 0, j * 11, 1, 1, 1, 0.23, fan)
+      g.piece('pinna', '#996e5c', -4, 0, j * 12, 0.78, 0.83, 0.65, 0.23, fan)
+      g.rod(bronze, [7, 6, j * 9], [12, 3, j * 8], 0.52)
       g.rod(gold, [8, -4, 7 * j], [13, -7, 7 * j], 2.48)
       g.rod('#fff6d5', [12, -6.6, 7 * j], [19, -9, 7 * j], 1.94, 'skirt')
       g.rod('#fff6d5', [18, -9, 7 * j], [28, -6, 7 * j], 1.56, 'cone')
@@ -110,13 +108,16 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
         0,
         v + 0.06 * sin(time * 2 - i * 0.43) + bump * 0.235,
       )
-      g.piece('ball', hide, 0, -1.8, 0, 4.12 - 0.37 * i, 4.04, 4.05 - 0.38 * i)
+      const width = 4.6 - i * 0.51
+      g.piece('trunk', hide, 0, -2, 0, width, 5.5, width)
+      if (i === 5) g.piece('ball', edge, 0, -4.7, 0, 1.35, 0.35, 1.25)
     })
     for (let i = 0; i < 8; i++) g.pop()
     g.piece('box', teak, -4, 14, 0, 24, 5, 21)
     g.piece('box', gold, -4, 17, 0, 25, 1.56, 21.89)
     for (const j of sides) {
-      g.piece('box', bronze, -4, 21, j * 10, 23, 6.8, 1.5)
+      for (let k = -2; k <= 2; k++) g.piece('box', teak, -4 + k * 5, 21, j * 10, 1.65, 7, 1.65)
+      g.piece('box', bronze, -4, 21, j * 10, 23, 1.2, 1.3)
       g.piece('box', gold, -4, 25, j * 10, 25, 2.16, 2.36)
       for (const i of sides) g.piece('cone', shine, -4 + i * 11.4, 29, j * 10, 1.95, 8, 1.83)
     }
@@ -141,16 +142,21 @@ export function mount(g: Studio, s: Squad, tusk: boolean) {
     g.pop()
   } else {
     g.joint(13, 5, 0, 0, 0, 0.06 * sin(time * 2) + 0.1 * m.walk * sin(m.stride) - 0.26 * bump)
-    g.rod(hide, [0, 0, 0], [8, 16, 0], 8.74, 'skirt')
-    g.piece('ball', hair, 1, 11, 0, 4.6, 12, 6, -0.48)
-    g.piece('ball', hide, 12, 13, 0, 6.88, 11, 5.66, 0.71)
-    g.piece('ball', edge, 18, 6, 0, 5.69, 4.37, 4.63)
-    g.piece('drum', gold, 16.4, 9, 0, 5.5, 1.84, 5.42, 0.71)
+    g.piece('crest', hide, 0, 0, 0, 1, 1, 1)
+    for (let k = 0; k < 7; k++)
+      g.piece('ball', hair, -8 + k * 2.06, 2 + k * 2.6, 0, 2.5, 4.6, 2.5, -0.58)
+    g.piece('equine', hide, 0, 0, 0, 1, 1, 1)
+    g.piece('ball', '#402a23', 18, 5, 0, 4.35, 3, 3.8)
+    g.piece('drum', bronze, 16.3, 8, 0, 4.55, 1.35, 4.05, 0.67)
     for (const j of sides) {
       g.piece('cone', hide, 7, 23, j * 3.1, 2.24, 7, 1.37, 0.19)
-      g.piece('ball', hair, 13, 15, 5.34 * j, 1, 1, 0.73)
+      g.piece('ball', hair, 13, 15, 4.5 * j, 0.94, 0.85, 0.7)
       g.rod(gold, [8, 21, 5 * j], [19, 8, 4 * j], 0.78)
-      g.rod(teak, [19, 7, 4 * j], [-6, 14, 5 * j], 0.78)
+      g.piece('ball', hair, 20.8, 5.4, 2.45 * j, 1, 0.65, 0.45)
+      const slack: V = [5, 6 + sin(time * 3) * 0.5, 7 * j]
+      g.rod(teak, [19, 7, 4 * j], slack, 0.48)
+      g.rod(teak, slack, [-10, 13, 5 * j], 0.48)
+      g.piece('ball', shine, 19, 7, j * 4, 1.1, 1.1, 0.6)
     }
     g.pop()
   }

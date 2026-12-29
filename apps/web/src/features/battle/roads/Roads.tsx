@@ -19,8 +19,16 @@ import {
 } from 'lucide-react'
 import { Dialog } from '../../../state/ui/Dialog'
 import { CommanderPortrait, Landscape, Sprite } from '../command/Landscape'
-import { acts, actOf } from '../command/chronicle'
-import { battles, levels, code, generals } from '../command/theater'
+import {
+  frontActs as acts,
+  frontActOf as actOf,
+  frontBattles as battles,
+  frontLevels as levels,
+  frontChapters as chapters,
+  frontThemes as themes,
+} from './atlas'
+import { Survey } from './Survey'
+import { code, generals } from '../command/theater'
 import { duration } from '../command/Motion'
 import {
   type Order,
@@ -28,8 +36,6 @@ import {
   type Field,
   type Work,
   type Route,
-  chapters,
-  themes,
   work,
   troop,
   where,
@@ -44,7 +50,7 @@ import {
   reach,
   hp,
 } from './model'
-import { openField } from './fields'
+import { openFront } from './fronts'
 import { objective, markers, canOffer } from './objectives'
 import { purchases, canTrain, play, fenceSites, dropZones } from './engine'
 import { key, load, store, record, readLedger, available } from './journal'
@@ -150,7 +156,7 @@ export function Roads({
       return
     }
     const field = fresh
-      ? openField(n, l, available(book, n) || (s.mission === n && s.level === l && s.token))
+      ? openFront(n, l, available(book, n) || (s.mission === n && s.level === l && s.token))
       : load(n, l)
     reset()
     set(field)
@@ -204,11 +210,12 @@ export function Roads({
     level(n === m ? s.level : 1)
     show('Chapters')
   }
-  const example = panel === 'Chapters' ? openField(draft, stage) : s
+  const example = panel === 'Chapters' ? load(draft, stage) : s
   const info =
     sel < 0
       ? (story?.title ?? chapters[m][0])
       : `${where(s, sel)} · ${u?.name ?? b?.name ?? (markers(s, sel) || s.terrain[sel])}`
+  const yieldText = b?.income && b.hp ? ` · +${b.income} gold/round` : ''
   const detail =
     mode === 'fence'
       ? 'Place your free fence on a lit hex'
@@ -217,11 +224,11 @@ export function Roads({
         : mode === 'siege'
           ? 'Strike a structure instead of occupying it'
           : b?.train
-            ? `${b.side} · ${b.hp} HP · ${queue(s, b)}`
+            ? `${b.side} · ${b.hp} HP${yieldText} · ${queue(s, b)}`
             : u
               ? `${u.side} · ${u.general >= 0 && u.id !== s.commander && ours ? `${s.dynasty ? captain(s) : generals[u.general].name} · ` : ''}${u.role} · ${hp(u)} HP${u.morale !== undefined ? ` · ${u.morale} morale` : ''} · ${u.fired ? 'Committed' : `${u.spent ? 0 : speed(u)} move · ${reach(u)} range`}`
               : b
-                ? `${b.side} · ${b.hp}/${b.max} HP${b.preserve ? ' · Protect' : b.barrier && !b.hp ? ' · Costs 2 move' : ''}`
+                ? `${b.side} · ${b.hp}/${b.max} HP${yieldText}${b.preserve ? ' · Protect' : b.barrier && !b.hp ? ' · Costs 2 move' : ''}`
                 : sel >= 0 && sel === s.cache
                   ? s.mission === 10
                     ? 'Collect once with your cart'
@@ -263,9 +270,12 @@ export function Roads({
                     <Shield size={13} fill="currentColor" />
                   </span>
                 )}
-                {scene.mission === 10 && scene.level === 1 && (n === 4 || n === 22) && !company && (
-                  <span className="rd-cross">{n === 4 ? 'E1 · Ford' : 'E3 · Bridge'}</span>
-                )}
+                {scene.mission === 10 &&
+                  scene.level === 1 &&
+                  (n === 4 || n === 2 * scene.width + 4) &&
+                  !company && (
+                    <span className="rd-cross">{n === 4 ? 'E1 · Ford' : 'E3 · Bridge'}</span>
+                  )}
                 {mark && (
                   <span className={`rd-mark ${mark === 'Training' ? 'hammer' : ''}`}>
                     {mark === 'Training' ? <Hammer size={18} /> : mark}
@@ -467,11 +477,7 @@ export function Roads({
               Golden Empires · {s.dynasty?.id ?? code(s.story ?? m)} · Round {s.turn}
             </small>
             <h2>
-              {panel === 'Report'
-                ? s.result
-                : panel === 'Chapters'
-                  ? 'The roads we leave behind'
-                  : panel}
+              {panel === 'Report' ? s.result : panel === 'Chapters' ? 'Campaign atlas' : panel}
             </h2>
             {panel === 'Chapters' && (
               <>
@@ -487,43 +493,55 @@ export function Roads({
                     </button>
                   ))}
                 </div>
-                <p>{themes[actOf(draft)]}</p>
-                <div className="rd-list">
-                  {acts[actOf(draft)].ids.map((id) => (
-                    <button
-                      type="button"
-                      key={id}
-                      aria-pressed={draft === id}
-                      onClick={() => chapter(id)}
-                    >
-                      {code(id)} · {chapters[id][0]}
-                    </button>
-                  ))}
-                </div>
-                <div className="rd-row">
-                  {Array.from({ length: levels(draft) }, (_, i) => i + 1).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      aria-pressed={stage === l}
-                      onClick={() => level(l)}
-                    >
-                      Lv {l}
-                      {book.completed.includes(key(draft, l)) ? ' ✓' : ''}
-                    </button>
-                  ))}
-                </div>
                 <p>
-                  {example.hold
-                    ? 'Guard your positions and protected companies until relief.'
-                    : chapters[draft][1]}
+                  <strong>{acts[actOf(draft)].title}</strong> · {themes[actOf(draft)]}
                 </p>
-                <p>
-                  {objective(example)} · {example.limit} rounds
-                </p>
-                <button type="button" className="rd-gold" onClick={() => start(draft, stage)}>
-                  Open {code(draft)} · Level {stage}
-                </button>
+                <div className="rd-atlas">
+                  <div>
+                    <div className="rd-list">
+                      {acts[actOf(draft)].ids.map((id) => (
+                        <button
+                          type="button"
+                          key={id}
+                          aria-pressed={draft === id}
+                          onClick={() => chapter(id)}
+                        >
+                          {code(id)} · {chapters[id][0]}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="rd-row">
+                      {Array.from({ length: levels(draft) }, (_, i) => i + 1).map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          aria-pressed={stage === l}
+                          onClick={() => level(l)}
+                        >
+                          Lv {l}
+                          {book.completed.includes(key(draft, l)) ? ' ✓' : ''}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Survey field={example} />
+                    {example.width < 17 && (
+                      <p>Saved map · Restart this level to switch to the wide battlefield.</p>
+                    )}
+                    <p>
+                      {example.hold
+                        ? 'Guard your positions and protected companies until relief.'
+                        : chapters[draft][1]}
+                    </p>
+                    <p>
+                      {objective(example)} · {example.limit} rounds
+                    </p>
+                    <button type="button" className="rd-gold" onClick={() => start(draft, stage)}>
+                      Open {code(draft)} · Level {stage}
+                    </button>
+                  </div>
+                </div>
               </>
             )}
             {panel === 'Powers' && (
@@ -620,6 +638,7 @@ export function Roads({
                 <p>
                   Restore the opening positions, treasury and defenses for this level? This replaces
                   the current round.
+                  {!story && s.width < 17 && ' Your new battle will use the wide map.'}
                 </p>
                 <button type="button" className="rd-gold" onClick={() => start(m, s.level, true)}>
                   Restart level
@@ -675,9 +694,9 @@ export function Roads({
                   site instead. A broken wall costs two movement.
                 </p>
                 <p>
-                  Recruit at camps and docks. A hammer marks training. Select the enemy barracks to
-                  see its queue. Crossed swords mark the intended assault. Every mission resolves
-                  after the enemy reply.
+                  Capture towns for income and recruit at cities, camps and docks from the next
+                  dawn. A hammer marks training. Select the enemy barracks to see its queue. Crossed
+                  swords mark the intended assault. Every mission resolves after the enemy reply.
                 </p>
                 {story ? (
                   <button type="button" onClick={back}>
@@ -691,7 +710,7 @@ export function Roads({
                     <button type="button" onClick={() => guide(m)}>
                       <BookOpen size={16} /> Field guide
                     </button>
-                    <a href={`?classic=1&field=${code(m)}`}>P7.7 battles</a>
+                    {m < 46 && <a href={`?classic=1&field=${code(m)}`}>P7.7 battles</a>}
                   </div>
                 )}
               </>

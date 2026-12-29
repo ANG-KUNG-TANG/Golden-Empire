@@ -18,6 +18,8 @@ export type Squad = {
   kinds: number[]
   motion: Motion
   firing?: number
+  equipment?: 'ram' | 'barge'
+  loaded?: boolean
   kit?: string[]
   line?: string
   king?: boolean
@@ -76,6 +78,15 @@ export function tacticalSquad(
   }
   const era = 'dynasty' in s ? (s.dynasty as Command | undefined) : undefined
   const shot: Squad = {
+    equipment:
+      'role' in u
+        ? u.role === 'Breach team'
+          ? 'ram'
+          : u.role === 'Barge'
+            ? 'barge'
+            : undefined
+        : undefined,
+    loaded: 'cargo' in u && !!u.cargo,
     line: era?.id[0],
     king: !!era && s.commander === u.id,
     palette: era?.palette,

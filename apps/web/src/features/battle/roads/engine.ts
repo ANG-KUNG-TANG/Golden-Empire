@@ -144,7 +144,7 @@ export function dropZones(s: Field, u: Force) {
       !troop(s, n) &&
       !work(s, n) &&
       (u.side === 'Enemy'
-        ? n % s.width < s.river[0]
+        ? n % s.width < s.river[Math.floor(n / s.width)]
         : s.rule === 'land' && distance(s, n, s.exit) <= 1),
   )
 }

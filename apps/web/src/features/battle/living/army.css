@@ -35,3 +35,19 @@ canvas.battle-army {
 .cr-map:has(.battle-army[data-active='true']) .cr-troop.spent .cr-strength {
   filter: saturate(0.58);
 }
+
+/* Leave structure labels and pointer targets in the DOM in both modes. */
+.cr-map:has(.battle-army[data-active='true']) :is(.cr-site.Wall, .cr-site.broken) > .order-sprite,
+.cr-map:has(.battle-army[data-active='true']) :is(.rd-rubble, .barrier-outline) {
+  visibility: hidden;
+}
+.cr-map:has(.battle-army[data-active='true']) :is(.cr-site.Wall, .cr-site.broken) {
+  z-index: 6;
+}
+
+.cr-map:has(.battle-army[data-active='true']) .cr-cell:has(.cr-troop) .rd-mark:not(.hammer) {
+  top: 14%;
+  left: 86%;
+  font-size: 10px;
+  padding: 1px 4px;
+}

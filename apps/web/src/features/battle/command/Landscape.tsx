@@ -22,7 +22,7 @@ import {
   water,
 } from './theater'
 import { cell, dims, xy, Effects, useManeuver, Damage } from './Motion'
-import { fieldType, actOf } from './chronicle'
+import { fieldType, artRegion } from './chronicle'
 import { type Beat, hp, label, forecast } from './orders'
 
 export function CommanderPortrait({ s, u }: { s: Theater; u: Company }) {
@@ -135,7 +135,7 @@ function Lands({ s, route }: { s: Theater; route: number[] }) {
               ? 'M-50,-24 L0,-48 L50,-24 L50,24'
               : 'M-50,-24 L0,-48 L50,-24 L50,24 L0,48 L-50,24 Z'
             return (
-              <g key={b.at} transform={`translate(${p.x} ${p.y})`}>
+              <g className="barrier-outline" key={b.at} transform={`translate(${p.x} ${p.y})`}>
                 <path d={d} fill="none" stroke="#392616" strokeWidth="12" />
                 <path
                   d={d}
@@ -206,8 +206,8 @@ function Building({ s, b, shared }: { s: Theater; b: Structure; shared: boolean 
       }
       style={{ '--size': size } as CSSProperties}
     >
-      {b.kind === 'City' && actOf(s.mission) < 4 ? (
-        <Sprite sheet="region-pieces" id={actOf(s.mission) * 4 + 3} />
+      {b.kind === 'City' && artRegion(s.mission) < 4 ? (
+        <Sprite sheet="region-pieces" id={artRegion(s.mission) * 4 + 3} />
       ) : (
         <Sprite sheet="citadels" id={sites.indexOf(b.kind)} />
       )}
@@ -337,6 +337,22 @@ export function Landscape({
     obs.observe(box)
     return () => obs.disconnect()
   }, [])
+  // Start a wide chapter on the player's formation, including on phones.
+  // Keep manual panning intact throughout the turn.
+  const opened = useRef('')
+  useLayoutEffect(() => {
+    const el = ref.current
+    const key = `${s.mission}/${s.level}/${s.width}/${frame[0]}/${frame[1]}`
+    if (!el || !overlay || s.width < 17 || opened.current === key || el.clientWidth !== frame[0])
+      return
+    opened.current = key
+    const p = cell(s, s.units.find((u) => u.id === s.commander)?.at ?? s.home)
+    el.scrollTo({
+      left: p.x * sx - frame[0] * 0.45,
+      top: top + p.y * sy + parseFloat(getComputedStyle(el).paddingTop) - frame[1] * 0.52,
+      behavior: 'instant',
+    })
+  }, [frame, s, sx, sy, top, overlay])
   const focusAt = beat?.to ?? focus
   useEffect(() => {
     if (focusAt < 0) return
@@ -474,10 +490,12 @@ export function Landscape({
                     <div
                       className={`cr-land ${g}${overlay && g === 'Bridge' && n < s.width ? ' rd-ford' : ''}${u ? ' occupied' : ''}`}
                     >
-                      {actOf(s.mission) < 4 && g !== 'Bridge' ? (
+                      {artRegion(s.mission) < 4 && g !== 'Bridge' ? (
                         <Sprite
                           sheet="region-pieces"
-                          id={actOf(s.mission) * 4 + (g === 'Mountain' ? 0 : g === 'Hill' ? 2 : 1)}
+                          id={
+                            artRegion(s.mission) * 4 + (g === 'Mountain' ? 0 : g === 'Hill' ? 2 : 1)
+                          }
                         />
                       ) : (
                         <Sprite
@@ -519,6 +537,7 @@ export function Landscape({
             })}
             {beat && (
               <Effects
+                animated={!!army.studio}
                 key={`${beat.kind}-${beat.from}-${beat.to}-${beat.value}`}
                 s={s}
                 beat={beat}

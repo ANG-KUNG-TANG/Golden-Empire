@@ -1,12 +1,18 @@
 import type { Studio } from './studio'
 import type { Squad } from './motion'
 import { guard, pennant, dark, gold, shine } from './guard'
+import { heavyScale } from './ballistics'
 import { mount } from './cavalry'
-import { carriage, vessel } from './transport'
+import { carriage, vessel, ram } from './transport'
 
 export function drawSquad(g: Studio, s: Squad) {
   const { kinds, officer, motion: m } = s
-  const heavy = kinds.find((k) => [3, 4, 6, 7, 8].includes(k))
+  const heavy =
+    s.equipment === 'ram'
+      ? 'ram'
+      : s.firing === 6
+        ? 6
+        : kinds.find((k) => [3, 4, 6, 7, 8].includes(k))
   const royal = officer >= 0
   if (m.fall >= 0.995) return
   const tilt = m.fall * -1.42
@@ -21,8 +27,9 @@ export function drawSquad(g: Studio, s: Squad) {
   const idle = (1 - m.walk) * (1 - m.hurt) * (m.attack ? 0 : 1)
   const direction = s.yaw + idle * 0.055 * Math.sin(m.time * 1.75 + s.key)
   if (heavy !== undefined) {
-    g.joint(0, 0, 0, 0, direction, tilt, heavy === 4 ? 1.06 : heavy === 3 ? 1.21 : 1.06)
+    g.joint(0, 0, 0, 0, direction, tilt, heavy === 3 ? 1.21 : heavyScale)
     if (heavy === 3 || heavy === 4) mount(g, s, heavy === 4)
+    else if (heavy === 'ram') ram(g, s)
     else if (heavy === 7) vessel(g, s)
     else carriage(g, s, heavy === 8)
     g.pop()
