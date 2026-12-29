@@ -167,3 +167,7 @@ writeFileSync(
   'dist/Golden_Empires_P9.html',
   html.replace('<head>', '<head><meta name="companions-start" content="1">'),
 )
+writeFileSync(
+  'dist/Wide_Fronts.html',
+  html.replace('<head>', '<head><meta name="field-start" content="B46">'),
+)

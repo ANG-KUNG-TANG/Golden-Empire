@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Studio } from './studio'
 import { drawSquad } from './ranks'
-import { tacticalSquad } from './motion'
+import { drawSiege } from './siege'
+import { tacticalSquad, type Squad } from './motion'
 import { cell, dims } from '../command/Motion'
 import type { Theater } from '../command/theater'
 import type { Beat } from '../command/orders'
@@ -135,7 +136,8 @@ export function useFieldAnimation({ studio, s, beat, selected, pxw, pxh, still }
     const render = (now: number) => {
       if (now - last >= (beat ? 15 : 40)) {
         last = now
-        studio.begin(ww, wh, Math.max(1.18, window.devicePixelRatio))
+        studio.begin(ww, wh, Math.max(1.18, window.devicePixelRatio), size < 1.45)
+        let source: Squad | undefined
         for (const u of s.units) {
           const item = tacticalSquad(
             s,
@@ -154,11 +156,24 @@ export function useFieldAnimation({ studio, s, beat, selected, pxw, pxh, still }
           item.x = (item.x * pxw) / w - left
           item.y = (item.y * pxh) / h - top + size * (item.size < 0.9 ? 7 : 19)
           item.size *= size
+          if (beat?.from === u.at && beat.kind === 'hit' && item.firing !== undefined) source = item
           const margin = 85 * size
           if (item.x < -margin || item.x > ww + margin || item.y < -margin || item.y > wh + margin)
             continue
           drawSquad(studio, item)
         }
+        drawSiege(
+          studio,
+          s,
+          beat,
+          now - timeline.current.start,
+          size,
+          (n) => {
+            const pos = cell(s, n)
+            return { x: (pos.x * pxw) / w - left, y: (pos.y * pxh) / h - top }
+          },
+          source,
+        )
         studio.finish()
       }
       if (!still || beat) frame = requestAnimationFrame(render)

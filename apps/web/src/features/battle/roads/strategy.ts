@@ -73,8 +73,11 @@ export function plan(s: Field): Intent {
     at = asset.at
     strategy = 'Stop delivery'
   } else if (m === 10) {
-    const north = asset && asset.at < s.width * Math.floor(s.height / 2)
-    at = north ? s.river[0] : s.river[0] + s.width * Math.floor(s.height / 2)
+    const row = Math.floor(s.home / s.width)
+    const north = asset && asset.at < s.width * row
+    const crossings = s.terrain.flatMap((g, n) => (g === 'Bridge' ? [n] : []))
+    const bridge = row * s.width + s.river[row]
+    at = north ? (crossings.filter((n) => n < row * s.width).at(-1) ?? bridge) : bridge
     strategy = north ? 'Riders to the ford' : 'Cover the bridge'
     if (s.turn >= 3 && asset) {
       at = asset.at
@@ -138,6 +141,22 @@ export function plan(s: Field): Intent {
     at = s.home
     strategy = 'Cut the rear road'
   }
+  if (m >= 46 && !s.hold && weak === undefined) {
+    if (s.rule === 'dispatch' || s.rule === 'rescue') {
+      at = s.papers.at(-1) ?? s.exit
+      if (at < 0) at = s.targets[0]
+      strategy = s.papers.length ? 'Intercept the scouts' : 'Block the return'
+    } else if (s.rule === 'guns' || s.rule === 'pass') {
+      at = s.exit
+      strategy = 'Seal the pass'
+    } else if (s.rule === 'land') {
+      at = s.exit
+      strategy = 'Defend the quay'
+    } else if (s.rule === 'fleet' && asset) {
+      at = asset.at
+      strategy = 'Intercept the barges'
+    }
+  }
   if (s.hold && weak !== undefined) {
     at = weak
     strategy = 'Storm the weakest post'
@@ -166,7 +185,8 @@ export function counter(s: Field, u: Force, intent: Intent) {
   if (intent.strategy === 'Stop delivery' && !afloat(u)) return intent.at
   if (boom && ((afloat(u) && [25, 27, 28, 44].includes(m)) || (m === 30 && u.role === 'Guns')))
     return boom.at
-  if (afloat(u) && u.cargo && [29, 39, 44].includes(m)) return (s.height - 3) * s.width + 3
+  if (afloat(u) && u.cargo && [29, 39, 44].includes(m))
+    return (s.height - 3) * s.width + (s.home % s.width) + 3
   if (afloat(u))
     return (
       nearest(
@@ -175,11 +195,15 @@ export function counter(s: Field, u: Force, intent: Intent) {
         u.at,
       ) ?? intent.at
     )
-  if (s.turn <= 2 && [1, 5, 10, 14, 31, 34, 40, 43].includes(m) && u.at % s.width <= 3) {
+  if (
+    s.turn <= 2 &&
+    [1, 5, 10, 14, 31, 34, 40, 43].includes(m) &&
+    u.at % s.width <= (s.home % s.width) + 3
+  ) {
     const b = screen.find((b) => b.max === 30 && b.name !== 'Boom')
     if (b) return b.at
   }
-  if (m === 10 && u.role === 'Riders' && u.at % s.width <= 3) return s.home
+  if (m === 10 && u.role === 'Riders' && u.at % s.width <= (s.home % s.width) + 3) return s.home
   if (
     [12, 32, 42].includes(m) &&
     screen.length &&
@@ -190,7 +214,27 @@ export function counter(s: Field, u: Force, intent: Intent) {
     const fieldworks = screen.find((b) => b.name === 'Mine fence' || b.name === 'Supply fence')
     if (fieldworks) return fieldworks.at
   }
-  if (s.level > 1 && u.id % 3 === 0 && u.at % s.width > s.river[0] && s.turn < 4)
+  // A detachment can claim unguarded trade towns while the main army presses the objective.
+  if (
+    s.width >= 17 &&
+    !s.hold &&
+    s.limit > 5 &&
+    s.turn <= 4 &&
+    u.id % 3 === 0 &&
+    intent.strategy !== 'Stop delivery'
+  ) {
+    const markets = s.structures
+      .filter((b) => b.kind === 'Town' && b.income && b.side !== 'Enemy' && !troop(s, b.at))
+      .map((b) => b.at)
+    const town = nearest(s, markets, u.at)
+    if (town !== undefined && distance(s, u.at, town) <= 6) return town
+  }
+  if (
+    s.level > 1 &&
+    u.id % 3 === 0 &&
+    u.at % s.width > s.river[Math.floor(u.at / s.width)] &&
+    s.turn < 4
+  )
     return s.terrain.indexOf('Bridge')
   return intent.at
 }

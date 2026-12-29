@@ -1,4 +1,6 @@
+import { finish } from './grain'
 import { surface } from './surface'
+import { gunTube, longboat } from './shipyard'
 import { forms } from './forms'
 // Each joint writes to a shared primitive batch. No individual React components,
 // draw calls or WebGL contexts per soldier, even across a full army.
@@ -45,6 +47,7 @@ class Batch {
     public shape: BufferGeometry,
     public material: Material,
     size: number,
+    public distant?: BufferGeometry,
   ) {
     this.mesh = this.create(size)
   }
@@ -60,6 +63,7 @@ class Batch {
     if (this.mesh.count === this.mesh.instanceMatrix.count) {
       const old = this.mesh
       this.mesh = this.create(old.count * 2)
+      this.mesh.geometry = old.geometry
       this.mesh.instanceMatrix.array.set(old.instanceMatrix.array)
       this.mesh.setColorAt(0, tint(color))
       if (old.instanceColor) this.mesh.instanceColor?.array.set(old.instanceColor.array)
@@ -92,21 +96,62 @@ export class Studio {
   private eye = new OrthographicCamera(-1, 1, 1, -1, 1, 30000)
   private metal = new MeshPhongMaterial({ shininess: 26, specular: 0x494135 })
   private matte = new MeshPhongMaterial({ shininess: 8, specular: 0x120e0c })
+  private light = new MeshBasicMaterial()
   private contact = new MeshBasicMaterial({ transparent: true, opacity: 0.29, depthWrite: false })
+  private stone = finish(true)
+  private wood = finish(false)
   private lacquer = surface(true)
   private weave = surface(false)
   private batches = {
+    barrel: new Batch(this.scene, forms.barrel(), this.matte, 64),
+    crest: new Batch(this.scene, forms.crest(), this.matte, 64),
+    equine: new Batch(this.scene, forms.equine(), this.matte, 64),
+    bull: new Batch(this.scene, forms.bull(), this.matte, 32),
+    pinna: new Batch(this.scene, forms.pinna(), this.matte, 64),
+    fetlock: new Batch(this.scene, forms.fetlock(), this.matte, 256),
+    haunch: new Batch(this.scene, forms.haunch(), this.matte, 256),
+    trunk: new Batch(this.scene, forms.trunk(), this.matte, 192),
+    textile: new Batch(this.scene, forms.textile(), this.weave, 128),
+    hull: new Batch(this.scene, longboat(), this.matte, 32),
+    ordnance: new Batch(this.scene, gunTube(), this.metal, 64),
+    beam: new Batch(this.scene, new BoxGeometry(1, 1, 1), this.wood, 512),
+    brick: new Batch(this.scene, new BoxGeometry(1, 1, 1), this.stone, 512),
+    spark: new Batch(this.scene, new SphereGeometry(1, 8, 5), this.light, 128),
     face: new Batch(this.scene, forms.face(), this.matte, 96),
     cuirass: new Batch(this.scene, forms.cuirass(), this.lacquer, 96),
     shin: new Batch(this.scene, forms.shin(), this.matte, 256),
     cap: new Batch(this.scene, forms.cap(), this.metal, 96),
     wrap: new Batch(this.scene, forms.wrap(), this.weave, 96),
     dha: new Batch(this.scene, forms.dha(), this.metal, 96),
-    fabric: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 16), this.matte, 512),
-    flesh: new Batch(this.scene, new SphereGeometry(1, 10, 7), this.matte, 512),
-    ball: new Batch(this.scene, new SphereGeometry(1, 9, 6), this.metal, 1024),
+    fabric: new Batch(
+      this.scene,
+      new CylinderGeometry(1, 1, 1, 16),
+      this.matte,
+      512,
+      new CylinderGeometry(1, 1, 1, 7),
+    ),
+    flesh: new Batch(
+      this.scene,
+      new SphereGeometry(1, 10, 7),
+      this.matte,
+      512,
+      new SphereGeometry(1, 6, 4),
+    ),
+    ball: new Batch(
+      this.scene,
+      new SphereGeometry(1, 9, 6),
+      this.metal,
+      1024,
+      new SphereGeometry(1, 6, 4),
+    ),
     drum: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 10), this.metal, 1024),
-    rim: new Batch(this.scene, new CylinderGeometry(1, 1, 1, 32), this.metal, 128),
+    rim: new Batch(
+      this.scene,
+      new CylinderGeometry(1, 1, 1, 32),
+      this.metal,
+      128,
+      new CylinderGeometry(1, 1, 1, 14),
+    ),
     cone: new Batch(this.scene, new ConeGeometry(1, 1, 10), this.metal, 256),
     skirt: new Batch(this.scene, new CylinderGeometry(0.69, 1, 1, 10), this.metal, 256),
     box: new Batch(this.scene, new BoxGeometry(1, 1, 1), this.metal, 512),
@@ -134,7 +179,7 @@ export class Studio {
     edge.position.set(3, 4, -7)
     this.scene.add(new HemisphereLight(0xe6f1ff, 0x98806e, 1.29), sun, edge)
   }
-  begin(w: number, h: number, pixels: number) {
+  begin(w: number, h: number, pixels: number, small = false) {
     const scale = Math.min(pixels, 4096 / w, 4096 / h, Math.sqrt(4400000 / (w * h)))
     const pw = Math.max(1, Math.round(w * scale)),
       ph = Math.max(1, Math.round(h * scale))
@@ -152,7 +197,12 @@ export class Studio {
       c.lookAt(w / 2, 0, h / (2 * depth))
       c.updateProjectionMatrix()
     }
-    for (const batch of Object.values(this.batches)) batch.mesh.count = 0
+    // Spend fewer triangles on subpixel curves at tactical zoom. Zooming
+    // back in selects the original shape without allocating fresh buffers.
+    for (const batch of Object.values(this.batches)) {
+      batch.mesh.count = 0
+      if (batch.distant) batch.mesh.geometry = small ? batch.distant : batch.shape
+    }
   }
   finish() {
     for (const batch of Object.values(this.batches)) batch.flush()
@@ -162,14 +212,16 @@ export class Studio {
     for (const b of Object.values(this.batches)) {
       b.mesh.dispose()
       b.shape.dispose()
+      b.distant?.dispose()
     }
     this.matte.dispose()
-    for (const surface of [this.lacquer, this.weave]) {
+    for (const surface of [this.lacquer, this.weave, this.stone, this.wood]) {
       surface.map?.dispose()
       surface.dispose()
     }
     this.metal.dispose()
     this.contact.dispose()
+    this.light.dispose()
     this.renderer.dispose()
   }
   private matrix(
@@ -219,7 +271,7 @@ export class Studio {
     a: V,
     b: V,
     r: number,
-    shape: 'drum' | 'cone' | 'skirt' | 'shin' | 'fabric' = 'drum',
+    shape: 'haunch' | 'fetlock' | 'drum' | 'cone' | 'skirt' | 'shin' | 'fabric' = 'drum',
   ) {
     const v = this.axis.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
     const length = v.length()

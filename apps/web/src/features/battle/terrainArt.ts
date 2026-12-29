@@ -1,5 +1,5 @@
 import { asset } from '../../catalog'
-import { actOf } from './command/chronicle'
+import { artRegion } from './command/chronicle'
 
 export type Point = { x: number; y: number }
 type Brush = CanvasRenderingContext2D
@@ -16,7 +16,7 @@ function quadrant(act: number) {
   return `${act % 2 ? 'right' : 'left'} ${act < 2 ? 'top' : 'bottom'}`
 }
 export function landscapeStyle(mission: number) {
-  const act = actOf(mission)
+  const act = artRegion(mission)
   if (act === 5)
     return {
       backgroundImage: `linear-gradient(135deg, #103d4522, transparent 48%, #33201530), ${paint('frontier')}`,
@@ -175,7 +175,7 @@ export function waterway(
 ) {
   if (!channel.length) return
   const random = dice(mission * 173 + channel.length)
-  const tint = rivers[actOf(mission)]
+  const tint = rivers[artRegion(mission)]
   const first = channel[0],
     last = channel.at(-1) ?? first
   const curve = [
