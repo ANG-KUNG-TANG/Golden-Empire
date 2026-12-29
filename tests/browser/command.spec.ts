@@ -111,49 +111,70 @@ test('assigns an officer and lists seven tactical battles in each act', async ({
   await expect(page.locator('.cr-heading')).toContainText('B29')
 })
 
-test('a cannon volley collapses the wall and persists its ruins', async ({ page }) => {
-  const routes: Record<string, string> = JSON.parse(
-    readFileSync('tests/integration/field-routes.json', 'utf8'),
-  )
-  const before = routes['23/1'].split(' ').slice(0, 74).map(decode)
-  await page.addInitScript((orders) => {
-    const key = 'golden-empires.field.v1.5.23.1.wide'
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(orders))
-  }, before)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/?classic=1&act=5&field=B23')
-  await page.locator('[data-hex="L5"]').click()
-  // Observe the short-lived effect before firing. A busy renderer may have
-  // finished the entire collapse before Playwright's next polling interval.
-  const observed = await page.locator('.cr-map').evaluateHandle((map) => {
-    const result = { collapse: false }
-    const watch = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (
-            node instanceof Element &&
-            (node.matches('.fl-collapse') || node.querySelector('.fl-collapse'))
-          ) {
-            result.collapse = true
-            watch.disconnect()
-            return
+for (const renderer of ['3D', 'painted'])
+  test(`a cannon volley collapses the wall and persists its ruins (${renderer})`, async ({
+    page,
+  }) => {
+    const routes: Record<string, string> = JSON.parse(
+      readFileSync('tests/integration/field-routes.json', 'utf8'),
+    )
+    const before = routes['23/1'].split(' ').slice(0, 74).map(decode)
+    await page.addInitScript((orders) => {
+      const key = 'golden-empires.field.v1.5.23.1.wide'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(orders))
+    }, before)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/?classic=1&act=5&field=B23')
+    const canvas = page.locator('canvas.battle-army')
+    await expect(canvas).toHaveAttribute('data-active', 'true', { timeout: 18000 })
+    if (renderer === 'painted') {
+      await page.getByRole('button', { name: '3D troops' }).click()
+      await expect(canvas).toHaveAttribute('data-active', 'false')
+    }
+    await page.locator('[data-hex="L5"]').click()
+    // Observe the short-lived effect before firing. A busy renderer may have
+    // finished the entire collapse before Playwright's next polling interval.
+    const observed = await page.locator('.cr-map').evaluateHandle((map) => {
+      const result = { collapse: false }
+      const watch = new MutationObserver((records) => {
+        // WebGL draws debris on the canvas and suppresses the painted blast.
+        if (map.querySelector('canvas.battle-army[data-active="true"][data-action="fall"]')) {
+          result.collapse = true
+          watch.disconnect()
+          return
+        }
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (
+              node instanceof Element &&
+              (node.matches('.fl-collapse') || node.querySelector('.fl-collapse'))
+            ) {
+              result.collapse = true
+              watch.disconnect()
+              return
+            }
           }
         }
-      }
+      })
+      watch.observe(map, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-action'],
+      })
+      return result
     })
-    watch.observe(map, { childList: true, subtree: true })
-    return result
+    await page.locator('[data-hex="O3"]').click()
+    await expect(page.locator('.cr-strike')).toHaveCount(0)
+    await expect
+      .poll(async () => (await observed.jsonValue()).collapse, { timeout: 12000 })
+      .toBe(true)
+    await observed.dispose()
+    await expect(canvas).toHaveAttribute('data-active', String(renderer === '3D'))
+    await expect(page.locator('.cr-effects')).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
   })
-  await page.locator('[data-hex="O3"]').click()
-  await expect(page.locator('.cr-strike')).toHaveCount(0)
-  await expect
-    .poll(async () => (await observed.jsonValue()).collapse, { timeout: 12000 })
-    .toBe(true)
-  await observed.dispose()
-  await expect(page.locator('.cr-effects')).toHaveCount(0)
-  await page.reload()
-  await expect(page.locator('[data-hex="O3"]')).toHaveAttribute('aria-label', /Wall 0 HP/)
-})
 
 test('all six acts show their own painting and matching commander controls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 810 })
